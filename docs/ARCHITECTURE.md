@@ -157,7 +157,7 @@ Packages/SlateKit/
     SlateComposition/            AppContainer, URLCommandParser, URLCommandHandler, ServicesProvider, LoginItem
     SlateTestSupport/            Spy<Port> per port, PortSpies, Ports+Spies, TemporaryDirectory, WaitUntil, TestError, VaultFixture (writes a sample vault into a temporary folder)
     SlateCLI/                    SlateCommand (root), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer;
-                                 MCPServerFactory, MCPToolCatalog (34 tools), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects), MCPArguments, MCPArgumentCheck
+                                 MCPCommand (relay by default, `--worker` runs the server), MCPRelay, MCPWorker, ProcessMCPWorker, LineReader, JSONRPCLine, ExecutableStamp, MCPServerFactory, MCPToolCatalog (34 tools), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects), MCPArguments, MCPArgumentCheck
   Tests/
     SlateDomainTests/ SlateDataTests/ (+ Integration/) SlateEditorTests/ SlateUITests/ SlatePresentationTests/
 Scripts/

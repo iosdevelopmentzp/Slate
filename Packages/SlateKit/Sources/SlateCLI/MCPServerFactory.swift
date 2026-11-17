@@ -18,7 +18,7 @@ enum MCPServerFactory {
             name: "slate",
             version: VersionCommand.version,
             instructions: instructions,
-            capabilities: Server.Capabilities(resources: .init(subscribe: false, listChanged: false), tools: .init(listChanged: false))
+            capabilities: Server.Capabilities(resources: .init(subscribe: false, listChanged: false), tools: .init(listChanged: true))
         )
         await server.withMethodHandler(ListTools.self) { _ in
             ListTools.Result(tools: MCPToolCatalog.tools)

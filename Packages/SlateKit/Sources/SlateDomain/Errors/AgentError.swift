@@ -66,7 +66,7 @@ package enum AgentError: LocalizedError, Hashable, Sendable {
         case .unknownTool(let name):
             "Slate has no tool \(name). Ask for the list of tools again."
         case .serverOutdated:
-            "Slate was updated after this session started, and this slate mcp server still runs the old version. Nothing was changed. Ask the owner to reconnect the slate server: in Claude Code, /mcp, slate, Reconnect. Then call the tool again."
+            "Slate was updated during this call. Nothing was changed. Call the tool again: the next call runs on the new version."
         case .noProject(let place, let known):
             "No Slate project belongs to \(place). Projects: \(known.isEmpty ? "none" : known.joined(separator: ", ")). Pass project with one of these names, or ask the owner to link the repository: right click the project in Slate, Link Repository…, or run slate project add <Name> --repo <path>."
         case .noTask(let task):
