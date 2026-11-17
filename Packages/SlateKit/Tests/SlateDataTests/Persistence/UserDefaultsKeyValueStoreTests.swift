@@ -3,7 +3,7 @@ import Testing
 @testable import SlateData
 
 @Suite struct UserDefaultsKeyValueStoreTests {
-    private let suiteName = "slate-tests-\(UUID().uuidString)"
+    private let suiteName = "slate-tests-userdefaults"
 
     @Test func storesAndRemovesValues() throws {
         let defaults = try #require(UserDefaults(suiteName: suiteName))

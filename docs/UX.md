@@ -87,6 +87,7 @@ No hex values outside `Theme`. Both appearances checked in every preview.
 | **Empty editor** | When no note is selected: a soft tinted circle with `note.text`, "Pick a note or press ⌘N." |
 | **Inline confirmation** | "Delete? **Yes** · No" in place of the hover button for 5 s; Esc cancels |
 | **Agent change strip** | Above the text, in the purple tint at 12 %: "An agent changed this note 5 min. ago." with Show Changes (opens Versions with the version before the change selected and "Changes since" shown) and Got It. Either button, or leaving the note, clears the mark |
+| **Ask Claude card** | Under the title, in the purple tint at 8 %, card radius: the sparkles icon and the prompt title, then "Claude is reading the note…" with a small spinner, the answer (selectable, scrolls after 220 pt), or the error in orange. Buttons on the right: Insert and Copy for an answer, Stop while it runs, Close otherwise. The sparkles button next to the title opens the prompts menu (ADR 0027) |
 | **"Changed on disk" banner** | A rounded strip above the text in the warning tint with "Keep mine" and "Take theirs". Never a sheet |
 
 ## 5. States

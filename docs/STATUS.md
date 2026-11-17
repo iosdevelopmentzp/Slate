@@ -1,16 +1,14 @@
 # Status
 
-Last updated: 2026-10-18
+Last updated: 2026-11-17
 
 ## Stage
 
-Phase 2 is built and merged into `main` (S1 Simplify, S2 Folders and the soft look, S3 the rich text editor, S4 Polish, then sub-folders, ADR 0011). **Phase 3 is built: S5 Agents and the notes folder (ADR 0010), S6 Tables level 1 and S7 images in table cells (ADR 0009). Phase 4 is built: S8 Projects and files, S9 Agents and projects (ADR 0014), S10 Versions (ADR 0015).** Next: the owner's manual checks 40 to 68. The owner runs the manual checks below; every item passes or becomes a numbered gap. M0 to M7 stay in `main` (commit `545e0d6` is the last commit before S1 and holds every removed view).
+Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), agents and tables (S5 to S7), projects, agents in projects and versions (S8 to S10). After S10 the work went on feature by feature, without milestones: the editor (callouts, Mermaid, file cards, lists in quotes, section folding, several carets, highlights, Find in Note), links (`[[` completion, backlinks, link cards, section links), files in the window (ADR 0020), self-update from the pushed `main` (ADR 0023), and more `slate mcp` tools (34 now). `CHANGELOG.md` under `[Unreleased]` lists all of it.
 
-Phase 3 run (2026-10-17), what is done and what is left:
+2026-11-17: `slate mcp` restarts its server after an install (decision 215), folder paths and `slate://folder` links for agents (216), the Log archive of task notes (217), and Ask Claude (ADR 0027, decision 218).
 
-1. Done: S5 (`1f625d3`), S6 (`92d6c4e`), S7 (`7e4b5c7`). Every item of the three scopes is built; `Scripts/build.sh` prints `layers: ok` and `Scripts/test.sh` passes 604 tests.
-2. Left for the owner: manual checks 40 to 48 below, among them a real run of Claude Code against `slate mcp`, typing in tables in the running app, and a real drop of an image on a cell.
-3. Left in code: the gaps marked S5, S6 and S7 under Known gaps (for example a card dropped into the note text, keyboard entry into a table, accessibility of table cells, manual column widths).
+Next: the owner's manual checks (open from 40 on, new ones up to 159), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -39,7 +37,7 @@ The Presentation code below was deleted. Domain and Data code and tests stay. To
 | Screen | State | Notes |
 |---|---|---|
 | First launch | real | "Where should Slate keep your notes?", the default path, Choose…, Start. A new folder gets `Notes/` with the welcome note, `_attachments/` and `.slate/spaces.json` only |
-| Panel | real (S2) | Three columns like the window: sidebar (`⌘0` hides it, remembered), the list, the note. The status item: left click toggles the panel, right click shows New Note, Quick Note, Open Window, Settings, Appearance, Quit. The resize grip sits in the bottom-right corner |
+| Panel | removed (ADR 0016) | The window replaced the panel. The menu bar icon and `⌥⌘N` show the window on the current desktop |
 | Window | real (S2) | The same three columns under a transparent title bar; the sidebar title sits next to the window buttons |
 | Sidebar | real (S2) | "Folders" with Open as window (panel) and Settings at the top. All notes, the folders (tinted icon, name, count, soft pill when selected), Trash, and "+ New folder" at the bottom (`⇧⌘N`). Double click renames inline. Right click: Rename, Colour (eight colours with dots), Icon (16 named icons), Move up, Move down, Delete folder. Delete asks in place ("Delete "Ideas"? Its 4 notes move to Notes. Yes · No", 5 s, Esc cancels) and shows a toast with Undo. A note card dropped on a folder moves there. Sub-folders (ADR 0011): a tree with arrows (open state remembered), indented rows with an outline folder icon, New folder inside in every folder menu, Rename and Delete folder for sub-folders, drop a card on a sub-folder |
 | Quick note field | real (S4) | `⌃⌥Space` from any app: a 520 pt rounded card (radius 14, surface colour, the system shadow), "Type a note…", the folder as a tinted chip on the left, "⏎ Save" on the right. Enter saves, `⌘Enter` saves and opens, `⇧Enter` new line, Esc closes and keeps the draft |
@@ -47,10 +45,11 @@ The Presentation code below was deleted. Domain and Data code and tests stay. To
 | Trash | real (S2) | Cards with the folder and the age; Restore and Delete now on hover ("Delete now? Yes · No"); "Notes are removed from the Trash after 30 days." under the list; "The Trash is empty." |
 | Editor | real (S3) | Title field (24 pt bold, up to two lines, placeholder "Title") and the versions button (clock); the format bar (36 pt, radius 10): style menu, Bold, Italic, Strikethrough, Checklist, Bulleted, Numbered, Quote, Link, Image, "…" with Divider and Screenshot. Rich text without marks: title 24, heading 18, subheading 15 semibold, body 15, monospaced 13; round checkboxes, bullets, numbers, quote bar, code and raw blocks on a tint, images as rounded blocks (max 360 pt high), dividers. List keys, typing shortcuts ("- ", "1. ", "[] ", "# ", "> "), `⌘K` link popover, `⌘`-click opens links, double-click on an image opens Quick Look. The text column is at most 720 pt wide; "Saved" fades in for a second after a save. Empty: "Pick a note or press ⌘N." Autosave, journal with Restore and Discard, the "Changed on disk" banner |
 | Versions | real | The clock button lists the versions of the note with Restore. Snapshots run quietly with the stored settings |
+| Ask Claude | real (ADR 0027) | The sparkles button next to the title: Summarize, Open Items, Standup Update, own prompts from `.slate/prompts/`, Ask a Question…. The answer card under the title has Insert, Copy, Close (Stop while it runs) |
 | Search | real (S2) | Titles and text in the current folder, "Search all notes" widens it. Cards show the matched text with the words in bold and the folder name. "No notes match." with Clear search. No filters are offered |
 | Settings | real (S4) | Two pages. General: notes folder with Choose another folder…, Open at login, quick note folder, appearance, text size, "Back up to" (a git address) with "Back up now", Trash days, Check-up (checks, Check again, Activity, Rebuild search). Shortcuts: Open Slate, Quick note, New note |
 | Main menu | real (S3) | While the window is open: Slate, File (New Note, New Folder, Quick Note), Edit (with Find in Note `⌥⌘F`), Format (the five styles, the three lists, Quote, Indent, Outdent, Bold, Italic, Strikethrough, Link, Image, Divider, Screenshot), Note (Pin, Move to Trash), Go (previous and next note and folder, All Notes, folders `⌘1`…`⌘9`), View (sidebar, Appearance), Window |
-| Extension points | real, no UI | `slate://` and the `slate` CLI (`new`, `open`, `append`, `search`, and the parked `today`), Services → Add to Slate (a plain note in the quick note folder) |
+| Extension points | real, no UI | `slate://` (also `slate://folder?path=`) and the `slate` CLI (`new`, `open`, `append`, `search`, and the parked `today`), Services → Add to Slate (a plain note in the quick note folder) |
 
 States: planned, placeholder, mock, real, partial (say what is missing).
 
@@ -328,8 +327,9 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 ## Next steps
 
-1. The owner runs the manual checks below, first 40 to 48 for phase 3 in parallel and reports gaps; fixes come one numbered gap at a time.
-2. M8 ideas only with a new ADR when they widen the v1 scope of ADR 0007.
+1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.
+2. A parked feature of `SPEC.md` 0.9 comes back only with its own ADR (as G6 did in ADR 0027).
+3. The editor row of the Screens table above describes S3; `CHANGELOG.md` has the later editor features.
 
 ## Manual checks (owner)
 
@@ -627,7 +627,7 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 
 ## Known gaps
 
-- `FSEventsVaultWatcherIntegrationTests` (4 tests) fail on this Mac on 2026-11-07, also on commit `7013e4e` from before that day's work, so the cause is the machine, not the code: the events arrive late or not at all. The watcher code did not change. Check again after a restart.
+- `FSEventsVaultWatcherIntegrationTests`: 3 of 4 tests fail in a full `Scripts/test.sh` run and pass when the suite runs alone (`--filter FSEventsVaultWatcherIntegrationTests`, 2026-11-17). Running the suite in a second pass right after the others did not help, so the cause is load on `fseventsd` from the temporary files of the other tests, not this Mac and not the watcher code. Tried: a separate pass in `test.sh` (reverted). The suite already waits for a marker event first (decision 156). Next idea: point the stream at a folder outside `/var/folders`.
 
 - A `slate mcp` started before the install of the relay (decision 215) still refuses calls after the next install. Reconnect it once (`/mcp`, slate, Reconnect); from then on the relay restarts the server by itself.
 - Tables, second round: a drag that starts in the text of the cell being edited selects text only; start the drag on another cell or use Shift-click.
