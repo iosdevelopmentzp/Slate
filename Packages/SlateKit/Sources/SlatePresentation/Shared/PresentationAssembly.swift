@@ -25,6 +25,7 @@ package final class PresentationAssembly {
     let history: HistoryStore
     let versions: VersionsStore
     let backlinks: BacklinksStore
+    let assistant: AssistantStore
 
     package init(ports: Ports, useCases: UseCases, activity: ActivityLog, vaultRoot: URL) {
         events = AppEvents()
@@ -125,6 +126,7 @@ package final class PresentationAssembly {
         )
         backlinks = BacklinksStore(load: useCases.backlinks, navigator: navigator, activity: activity, events: events)
         updates = UpdateStore(updater: ports.updater, clock: ports.clock, toaster: toaster, activity: activity)
+        assistant = AssistantStore(askAssistant: useCases.askAssistant, config: ports.config, toaster: toaster, activity: activity)
         versions = VersionsStore(
             history: ports.history,
             files: ports.files,

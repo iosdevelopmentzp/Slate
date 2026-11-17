@@ -117,6 +117,7 @@ Packages/SlateKit/
       Index/                     GRDBSearchIndex, IndexSchema, SearchSQL, IndexedNoteBuilder (swift-markdown), FTSMatchBuilder
       Watch/                     FSEventsVaultWatcher, ChangeCoalescer
       Shell/                     ShellRunner, ShellResult, CommandFormatter
+      Assistant/                 ClaudeAssistant (ADR 0027)
       History/                   GitHistoryRepository, GitLogParser
       Capture/                   ScreencaptureTool
       Cloud/                     UbiquityStatusProvider
@@ -154,6 +155,7 @@ Packages/SlateKit/
       Features/History/          HistoryStore, Views/
       Features/Settings/         SettingsStore, Views/ (SettingsView, GeneralSettingsView with Check-up, ShortcutSettingsView)
       Features/Activity/         ActivityView
+      Features/Assistant/        AssistantStore, AssistantState, Views/ (AssistantMenu, AssistantCard) (ADR 0027)
     SlateComposition/            AppContainer, URLCommandParser, URLCommandHandler, ServicesProvider, LoginItem
     SlateTestSupport/            Spy<Port> per port, PortSpies, Ports+Spies, TemporaryDirectory, WaitUntil, TestError, VaultFixture (writes a sample vault into a temporary folder)
     SlateCLI/                    SlateCommand (root), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer;
@@ -240,6 +242,7 @@ Protocols with `async throws` methods. Long work returns `AsyncStream`. A port n
 | `WorkspaceOpening` | `open(URL)`, `reveal(URL)`, `quickLook(URL)` | `WorkspaceOpener` |
 | `CommandRecording` | `record(CommandRecord)` | `ActivityLog` conformance in Presentation |
 | `AgentChangeLog` | `record(AgentChange)`, `changes(after: Date)`; written by `slate mcp`, read by the app for the Activity line "Changed by an agent" (S5) | `FileAgentChangeLog` (an actor, `<support>/agent-changes.jsonl`, the last 200 lines) |
+| `AssistantRunning` | `ask(String) -> String`: one question to Claude with no tools (ADR 0027) | `ClaudeAssistant` (`Assistant/`, `claude -p` through `ShellRunner.runCancellable`, the message on standard input) |
 | `RepositoryInspecting` | `inspect(URL) -> RepositoryInfo?`: the checkout root, the main checkout (for a git worktree), the `origin` remote and the current branch (S9, ADR 0014) | `GitRepositoryInspector` (`git rev-parse`, `remote get-url`, `branch --show-current` through `ShellRunner`) |
 
 `Ports` (Domain `Assembly/Ports.swift`) is a struct with one property per port. `Ports.live(root:keyValues:)` in Data (later milestones add the Application Support folder, the shell and the recorder), `Ports.mock()` in Mocks, `Ports.spies(keyValues:)` in TestSupport (the key-value store defaults to `SpyKeyValueStore`).
@@ -411,6 +414,7 @@ package struct EditorHandlers {
 | `VersionsStore` | ADR 0015: the preview of a chosen version (text and diff against now), the versions of a file, the changes of a folder, the clear confirmation; Save Version, Quick Look and Restore of a file version, Clear History of a folder or of everything | `HistoryRepository`, `VaultFileStore`, `NoteExporting`, `WorkspaceOpening`, use cases (snapshot, restoreFileVersion, clearHistory), `Toaster`, `ActivityLog`, `AppEvents` |
 | `EditorStore` | open document, `text`, `title`, dirty flag, autosave (500 ms) and title commit (Enter, focus loss, 1.5 s), the title that follows the first body line for a new untitled note, focus requests, conflict state with Keep mine and Take theirs, `pendingSave()` for quit. M2 and later: selection, attachment import, link resolution, journal | files, index, use cases (save, rename), `Navigator`, `Clock`, `AppEvents`, `ActivityLog` |
 | `SearchStore` | M3: query text, parsed query, results (title matches at once, the index after 80 ms), the folder scope | index, `NoteLookup` (the `NoteListStore`), `Navigator`, `Clock`, `ActivityLog`, `AppEvents` |
+| `AssistantStore` | ADR 0027: the built-in and own prompts, the run (asking, answered, failed), Stop, Copy; closes when another note opens. The editor view inserts the answer through `EditorStore.insert` | `AskAssistantUseCase`, config (`assistantPrompts`), `Toaster`, `ActivityLog` |
 | `CaptureStore` | draft text, target folder, saving; Services → Add to Slate | `QuickCaptureUseCase`, `Navigator`, `Toaster`, `ActivityLog`, `AppEvents` |
 | `HistoryStore` | M5: the history settings, the snapshot loop (every N minutes), the daily Trash purge, the versions of the open note, restore, the quit job, the last snapshot time and the push state; S4: the "Back up to" address (`setRemote`) and "Back up now" (`backUpNow`) | history, `SnapshotHistoryUseCase`, `RestoreVersionUseCase`, `PurgeTrashUseCase`, `KeyValueStore`, `ActivityLog`, `Toaster`, `AppEvents` |
 | `SettingsStore` | text size, appearance, Trash days, the login item, the Check-up and Rebuild search | `KeyValueStore`, config, the login item and system ports, index, `ReindexVaultUseCase`, history |

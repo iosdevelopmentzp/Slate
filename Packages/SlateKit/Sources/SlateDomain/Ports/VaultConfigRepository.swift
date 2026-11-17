@@ -11,4 +11,5 @@ package protocol VaultConfigRepository: Sendable {
     func actions() async throws -> [ActionDefinition]
     func agentPermissions() async throws -> AgentPermissions
     func saveAgentPermissions(_ permissions: AgentPermissions) async throws
+    func assistantPrompts() async throws -> [AssistantPrompt]
 }

@@ -9,6 +9,7 @@ struct EditorView: View {
     @Environment(Toaster.self) private var toaster
     @Environment(VaultStore.self) private var vault
     @Environment(AgentMarks.self) private var agentMarks
+    @Environment(AssistantStore.self) private var assistant
     @State private var showsHistory = false
     @State private var historySince: Date?
     @State private var commands = EditorCommands()
@@ -52,6 +53,22 @@ struct EditorView: View {
                 header(for: document)
                     .frame(maxWidth: Self.textWidth + Self.sidePadding * 2)
                     .frame(maxWidth: .infinity)
+                if assistant.state != .idle {
+                    AssistantCard(
+                        state: assistant.state,
+                        onInsert: { answer in
+                            editor.insert(answer)
+                            assistant.close()
+                        },
+                        onCopy: { assistant.copyAnswer() },
+                        onClose: { assistant.close() }
+                    )
+                    .padding(.horizontal, Self.sidePadding)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: Self.textWidth + Self.sidePadding * 2)
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity)
+                }
                 FormatBar(commands: commands)
                     .padding(.horizontal, Self.sidePadding)
                     .padding(.bottom, 8)
@@ -88,6 +105,13 @@ struct EditorView: View {
             .onChange(of: document.path) { previous, _ in
                 agentMarks.markRead(previous)
             }
+            .onChange(of: document.id) { _, id in
+                assistant.noteChanged(to: id)
+            }
+            .task(id: document.path) {
+                await assistant.loadPrompts()
+            }
+            .animation(Theme.hoverAnimation, value: assistant.state)
             .onChange(of: editor.titleFocusToken) {
                 isTitleFocused = true
             }
@@ -157,6 +181,18 @@ struct EditorView: View {
                 .simultaneousGesture(TapGesture().modifiers(.option).onEnded { editor.copyPath() })
                 .accessibilityLabel("Title")
             BacklinksButton(path: document.path)
+            AssistantMenu(
+                prompts: assistant.prompts,
+                customPrompts: assistant.customPrompts,
+                onPrompt: { prompt in
+                    editor.flushBody()
+                    assistant.ask(prompt, note: document.id, title: document.title, body: editor.text)
+                },
+                onQuestion: { question in
+                    editor.flushBody()
+                    assistant.ask(question: question, note: document.id, title: document.title, body: editor.text)
+                }
+            )
             IconButton(systemImage: "text.magnifyingglass", help: "Find in this note  ⌥⌘F") {
                 commands.perform(.findInNote)
             }

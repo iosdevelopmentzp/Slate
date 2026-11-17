@@ -45,6 +45,9 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | Folders, sidebar, menus, window | `SlatePresentation/Features/Vault/`, `Shell/` (`SidebarView`, `MainMenuBuilder`, `AppWindows`) |
 | Versions and folder changes | `SlatePresentation/Features/History/`, `SlateData/History/` |
 | Search | `SlatePresentation/Features/Search/`, `SlateData/Index/` |
+| Ask Claude (prompts, the answer card, `claude -p`) | `SlatePresentation/Features/Assistant/`, `SlateData/Assistant/`, `AssistantPromptPolicy`, ADR 0027 |
+| `slate mcp` relay (restart after an install) | `SlateCLI/MCPRelay.swift`, `ProcessMCPWorker`, `LineReader`, STATUS decision 215 |
+| Log archive of task notes | `TaskLogArchivePolicy`, `ArchiveTaskLogUseCase`, ADR 0021 amendment |
 | App updates (check, Update Now, progress) | `SlatePresentation/Features/Update/`, `SlateData/Update/`, `Scripts/update.sh`, ADR 0023 |
 | Settings | `SlatePresentation/Features/Settings/` |
 | Shared SwiftUI blocks, colours | `SlateUI/` |

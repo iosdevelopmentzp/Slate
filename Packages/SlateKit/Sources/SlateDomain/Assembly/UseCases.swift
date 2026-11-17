@@ -20,6 +20,7 @@ package struct UseCases: Sendable {
     package let projectTasks: ProjectTasksUseCase
     package let findTask: FindTaskUseCase
     package let logProgress: LogProgressUseCase
+    package let askAssistant: AskAssistantUseCase
     package let linkRepository: LinkRepositoryUseCase
     package let setTaskStatus: SetTaskStatusUseCase
     package let renameSpace: RenameSpaceUseCase
@@ -94,6 +95,7 @@ package struct UseCases: Sendable {
         projectTasks = ProjectTasksUseCase(files: ports.files, index: ports.index)
         findTask = FindTaskUseCase(config: ports.config, projectTasks: projectTasks)
         logProgress = LogProgressUseCase(append: append, archive: ArchiveTaskLogUseCase(files: ports.files, save: save, create: create), clock: ports.clock)
+        askAssistant = AskAssistantUseCase(assistant: ports.assistant)
         linkRepository = LinkRepositoryUseCase(config: ports.config, repositories: ports.repositories, setProject: setProject)
     }
 }

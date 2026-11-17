@@ -19,6 +19,21 @@ import Testing
         }
     }
 
+    @Test func assistantPromptsComeFromTheMarkdownFilesOfThePromptsFolder() async throws {
+        #expect(try await repository.assistantPrompts() == [])
+        try makeFolders([".slate/prompts"])
+        let prompts = folder.url.appendingPathComponent(".slate/prompts")
+        try Data("Write release notes.".utf8).write(to: prompts.appendingPathComponent("Release notes.md"))
+        try Data("Find risks.".utf8).write(to: prompts.appendingPathComponent("10 Risks.md"))
+        try Data("x".utf8).write(to: prompts.appendingPathComponent("notes.txt"))
+        try Data(" ".utf8).write(to: prompts.appendingPathComponent("Empty.md"))
+
+        let found = try await repository.assistantPrompts()
+
+        #expect(found.map(\.title) == ["10 Risks", "Release notes"])
+        #expect(found.map(\.instruction) == ["Find risks.", "Write release notes."])
+    }
+
     @Test func agentPermissionsDefaultWithoutAFileAndRoundTrip() async throws {
         #expect(try await repository.agentPermissions() == AgentPermissions())
 

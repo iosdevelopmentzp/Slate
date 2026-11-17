@@ -41,6 +41,10 @@ actor MockVaultConfigRepository: VaultConfigRepository {
         self.permissions = permissions
     }
 
+    func assistantPrompts() -> [AssistantPrompt] {
+        [AssistantPrompt(id: "file:Release notes.md", title: "Release notes", instruction: "Write release notes from this note.")]
+    }
+
     func actions() -> [ActionDefinition] {
         [ActionDefinition(id: "copy-branch", title: "Copy the branch name", icon: "arrow.branch", command: "printf %s \"$SLATE_BRANCH\"", condition: .hasBranch, output: .clipboard)]
     }

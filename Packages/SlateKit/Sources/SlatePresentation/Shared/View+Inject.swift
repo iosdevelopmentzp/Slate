@@ -22,6 +22,7 @@ extension View {
             .environment(assembly.versions)
             .environment(assembly.backlinks)
             .environment(assembly.updates)
+            .environment(assembly.assistant)
             .environment(\.hintCenter, assembly.hints)
             .environment(\.copyToPasteboard, { value, label in assembly.toaster.copy(value, label: label) })
     }

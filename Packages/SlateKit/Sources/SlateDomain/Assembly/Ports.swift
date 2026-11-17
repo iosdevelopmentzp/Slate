@@ -24,6 +24,7 @@ package struct Ports: Sendable {
     package let agentChanges: any AgentChangeLog
     package let repositories: any RepositoryInspecting
     package let updater: any AppUpdating
+    package let assistant: any AssistantRunning
 
     package init(
         keyValues: any KeyValueStore,
@@ -48,7 +49,8 @@ package struct Ports: Sendable {
         tracker: any IssueTrackerClient,
         agentChanges: any AgentChangeLog,
         repositories: any RepositoryInspecting,
-        updater: any AppUpdating
+        updater: any AppUpdating,
+        assistant: any AssistantRunning
     ) {
         self.keyValues = keyValues
         self.files = files
@@ -73,5 +75,6 @@ package struct Ports: Sendable {
         self.agentChanges = agentChanges
         self.repositories = repositories
         self.updater = updater
+        self.assistant = assistant
     }
 }

@@ -28,6 +28,29 @@ package actor ShellRunner {
         }
     }
 
+    nonisolated package func runCancellable(_ executable: String, _ arguments: [String], input: Data, cwd: String?, environment: [String: String] = [:]) async throws -> ShellResult {
+        let command = CommandFormatter.displayCommand(executable, arguments)
+        let process = Self.makeProcess(executable, arguments, cwd: cwd, environment: environment)
+        let handle = ProcessHandle(process)
+        do {
+            let result = try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { continuation in
+                    Self.blockingQueue.async {
+                        continuation.resume(with: Result { try Self.runBlocking(process, input: input, started: handle.started) })
+                    }
+                }
+            } onCancel: {
+                handle.terminate()
+            }
+            try Task.checkCancellation()
+            recorder.record(CommandRecord(command: command, cwd: cwd, exitCode: result.exitCode, error: nil, outputTail: Array(result.lines.suffix(Self.outputTailCount))))
+            return result
+        } catch {
+            recorder.record(CommandRecord(command: command, cwd: cwd, exitCode: nil, error: error is CancellationError ? "Cancelled" : error.localizedDescription, outputTail: []))
+            throw error
+        }
+    }
+
     nonisolated package func runData(_ executable: String, _ arguments: [String], cwd: String?, environment: [String: String] = [:]) async throws -> (data: Data, exitCode: Int32) {
         let command = CommandFormatter.displayCommand(executable, arguments)
         do {
@@ -87,12 +110,27 @@ package actor ShellRunner {
     }
 
     private static func runBlocking(_ executable: String, _ arguments: [String], cwd: String?, environment: [String: String]) throws -> ShellResult {
-        let process = makeProcess(executable, arguments, cwd: cwd, environment: environment)
+        try runBlocking(makeProcess(executable, arguments, cwd: cwd, environment: environment), input: nil, started: {})
+    }
+
+    private static func runBlocking(_ process: Process, input: Data?, started: () -> Void) throws -> ShellResult {
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
+        let stdinPipe = input.map { _ in Pipe() }
         process.standardOutput = stdoutPipe
         process.standardError = stderrPipe
+        if let stdinPipe {
+            process.standardInput = stdinPipe
+        }
         try process.run()
+        started()
+        if let stdinPipe, let input {
+            let writer = stdinPipe.fileHandleForWriting
+            blockingQueue.async {
+                try? writer.write(contentsOf: input)
+                try? writer.close()
+            }
+        }
         let stderrReader = DataReader(stderrPipe.fileHandleForReading)
         let stdoutData = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
         let stderrData = stderrReader.wait()
@@ -150,13 +188,21 @@ private final class DataReader: @unchecked Sendable {
 
 private final class ProcessHandle: @unchecked Sendable {
     private let process: Process
+    private let lock = NSLock()
+    private var isCancelled = false
 
     init(_ process: Process) {
         self.process = process
     }
 
     func terminate() {
+        lock.withLock { isCancelled = true }
         guard process.isRunning else { return }
+        process.terminate()
+    }
+
+    func started() {
+        guard lock.withLock({ isCancelled }) else { return }
         process.terminate()
     }
 }

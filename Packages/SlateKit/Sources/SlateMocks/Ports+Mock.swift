@@ -26,7 +26,8 @@ extension Ports {
             tracker: MockIssueTracker(),
             agentChanges: MockAgentChangeLog(),
             repositories: MockRepositoryInspector(),
-            updater: MockAppUpdater()
+            updater: MockAppUpdater(),
+            assistant: MockAssistant()
         )
     }
 }

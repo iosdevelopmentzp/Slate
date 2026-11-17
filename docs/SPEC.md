@@ -255,7 +255,7 @@ Details in section 8.
 | G3 | P1 | CLI `slate` (8.3) | S10 passes |
 | G4 | P1 | Actions: `.slate/actions/*.json` run a script with the note's path, ticket and branch in the environment; output goes to the activity log or is appended to the note | "Open worktree in Terminal" works from a task note |
 | G5 | P1 | Jira details for a task note (read-only): title, status, assignee, through an API token in the Keychain; off until a token is set | Offline shows the key only |
-| G6 | P2 | "Ask Claude" on a note through the local `claude -p` CLI with prompts from `.slate/prompts/*.md` (summarise, standup from Today, extract TODOs); no API key in the app | |
+| G6 | P2 | "Ask Claude" on a note through the local `claude -p` CLI with prompts from `.slate/prompts/*.md` (summarise, standup from Today, extract TODOs); no API key in the app | Built 2026-11-17 (ADR 0027): the answer shows in a card with Insert, Copy and Close |
 | G7 | P2 | Merge request status chip through `glab api` (no token stored, as DevHub does) | |
 | G8 | P2 | "Paste as clean log": strip Xcode console prefixes (date, process, pid) from pasted lines | |
 

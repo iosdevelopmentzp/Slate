@@ -16,6 +16,7 @@ package final class SpyVaultConfigRepository: VaultConfigRepository, @unchecked 
     private var _views = SmartView.defaults
     private var _actions: [ActionDefinition] = []
     private var _permissions = AgentPermissions()
+    private var _prompts: [AssistantPrompt] = []
 
     package init() {}
 
@@ -83,6 +84,15 @@ package final class SpyVaultConfigRepository: VaultConfigRepository, @unchecked 
 
     package func saveAgentPermissions(_ permissions: AgentPermissions) async throws {
         lock.withLock { _permissions = permissions }
+    }
+
+    package var prompts: [AssistantPrompt] {
+        get { lock.withLock { _prompts } }
+        set { lock.withLock { _prompts = newValue } }
+    }
+
+    package func assistantPrompts() async throws -> [AssistantPrompt] {
+        lock.withLock { _prompts }
     }
 
     package func views() async throws -> [SmartView] {

@@ -7,6 +7,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 ## [Unreleased]
 
 ### Added
+- Ask Claude about a note (ADR 0027). The sparkles button next to the title has Summarize, Open Items, Standup Update and Ask a Question…. Slate runs your local `claude` command; the answer shows in a card under the title with Insert (at the caret), Copy and Close. Your own prompts are Markdown files in `.slate/prompts/` of the notes folder: the file name is the menu item, the text is the instruction. Claude only reads the note; it changes nothing.
 - The Log of a task note stays short. It keeps the newest 20 entries; when an agent logs more, the oldest move to a note "ABC-123 Log archive" in the task folder, and the Log links to it. The Log section of a task note shows collapsed until you open it; Slate remembers if you do.
 - Give a folder to an agent. Copy Path or the new Copy Link in the menu of a folder: `slate mcp` takes the absolute path, a `~` path or the `slate://folder?path=…` link wherever a tool asks for a folder. Before, an absolute folder path was refused, so agents read the files around Slate. A `slate://folder` link opens the folder in Slate.
 - Agents keep working after Slate updates itself. `slate mcp` now runs the server as a child process and starts the new version on the next call after an install, so Claude Code no longer needs `/mcp` → Reconnect. A server started before this version needs one last reconnect.

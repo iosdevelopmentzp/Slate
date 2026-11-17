@@ -26,6 +26,10 @@ struct FileVaultConfigRepository: VaultConfigRepository {
         configFolder.appendingPathComponent(AgentPermissions.fileName)
     }
 
+    private var promptsFolder: URL {
+        configFolder.appendingPathComponent("prompts", isDirectory: true)
+    }
+
     private var actionsFolder: URL {
         configFolder.appendingPathComponent("actions", isDirectory: true)
     }
@@ -142,6 +146,17 @@ struct FileVaultConfigRepository: VaultConfigRepository {
                 condition: (object["when"] as? String).flatMap(ActionDefinition.Condition.init(rawValue:)) ?? .always,
                 output: (object["output"] as? String).flatMap(ActionDefinition.Output.init(rawValue:)) ?? .activity
             )
+        }
+    }
+
+    func assistantPrompts() async throws -> [AssistantPrompt] {
+        guard FileManager.default.fileExists(atPath: promptsFolder.path) else { return [] }
+        let files = try FileManager.default.contentsOfDirectory(at: promptsFolder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == VaultPath.noteExtension }
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        return files.compactMap { file in
+            guard let data = try? FileCoordination.readCoordinated(file) else { return nil }
+            return AssistantPromptPolicy.prompt(fileName: file.lastPathComponent, text: String(decoding: data, as: UTF8.self))
         }
     }
 
