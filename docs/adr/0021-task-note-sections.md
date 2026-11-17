@@ -22,3 +22,7 @@ The built-in task note had the sections Context, Plan, Findings, Links, Question
 - New task notes start with the new sections. Existing task notes keep their sections; Plan and Log keep their names, so `set_plan_item`, `log_progress` and `project_context` work on both.
 - A `_templates/task.md` in the notes folder still wins over the built-in body. An owner who wants the new sections replaces that file.
 - `slate append --section Findings` on a new task note adds a Findings section at the end, as for any missing section.
+
+## Amendment (2026-11-17): the Log archive
+
+The Log keeps the newest 20 entries. `log_progress` moves older entries to the end of a plain note `<ticket or title> Log archive` in the task folder and puts `Older entries: [[… Log archive]]` at the top of the Log. The file format does not change: both are ordinary notes. The editor shows the Log of a task note collapsed until the owner opens it (STATUS decision 217).

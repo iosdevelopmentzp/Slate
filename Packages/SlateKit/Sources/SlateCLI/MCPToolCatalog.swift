@@ -119,7 +119,7 @@ enum MCPToolCatalog {
             "item": text("The step number, like 2, or a part of its text that matches one step."),
             "done": flag("true (default) marks the step done, false marks it open again."),
         ], required: ["task", "item"]),
-        tool("log_progress", "Add a dated entry to the Log section of a task note: one line of what was done, with commit hashes. What is left and the next step go into the Status section. Returns the entry as written.", [
+        tool("log_progress", "Add a dated entry to the Log section of a task note: one line of what was done, with commit hashes. What is left and the next step go into the Status section. The Log keeps the newest 20 entries; older ones move to a note \"<ticket> Log archive\" in the task folder, and the answer says so under archived. Returns the entry as written.", [
             "task": text("The task: its note id, its folder, or its ticket."),
             "text": text("The Markdown text of the entry."),
         ], required: ["task", "text"]),

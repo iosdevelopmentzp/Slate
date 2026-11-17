@@ -322,6 +322,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 216. A folder argument of `slate mcp` takes a name inside the notes folder, an absolute or `~` path inside it, or a `slate://folder?path=` link (`AgentPathPolicy.folder(from:root:)`). Copy Path of a folder already gave the absolute path, which tools refused, so an agent fell back to plain file reads and skipped the permissions and the versions. A path outside the notes folder still falls back to the old reading (`/Work/Clients/` is `Work/Clients`); the notes folder itself is refused. `slate://folder` is a new route (`URLCommand.openFolder`); the app shows the folder and opens its parents in the sidebar (`VaultStore.open(folder:)`).
 
+217. The Log of a task note keeps the newest 20 entries (`TaskLogArchivePolicy.keptEntries`). `LogProgressUseCase` runs `ArchiveTaskLogUseCase` after each entry: the oldest entries go to the end of the note `<ticket or title> Log archive` in the task folder (a plain note, made when missing), and the Log starts with `Older entries: [[… Log archive]]`. An entry is a top-level `- ` line with the lines under it. The archive is written first and skips entries it already has, so a conflict on the task note retries without loss and without copies. In TOP-sized notes the Log was most of the file (29 KB of 40 KB), and agents read the whole note. The editor shows the Log section of a task note collapsed until the owner opens it (`SectionFolds` default `1 Log`; the choice is kept per note).
+
 ## Next steps
 
 1. The owner runs the manual checks below, first 40 to 48 for phase 3 in parallel and reports gaps; fixes come one numbered gap at a time.

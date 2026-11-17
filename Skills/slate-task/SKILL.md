@@ -45,7 +45,7 @@ The owner reads only the task note. Write it so a developer understands the task
 | Key facts | At most about 7 bullets: only what the reader must know to act. Each starts with a bold label (`**Field:**`, `**Limit:**`, `**Root cause:**`). No source on each line; the sources are in `Details/` |
 | Questions | See "Questions" below |
 | Plan | numbered checklist steps (`- [ ] 1. …`), one short line each. Mark a step done with `set_plan_item`; change the plan with `update_section` |
-| Log | written only with `log_progress`: one line per session or commit, with the short hash. What is left and the next step go into Status, not here |
+| Log | written only with `log_progress`: one line per session or commit, with the short hash. What is left and the next step go into Status, not here. Slate keeps the newest 20 entries; older ones move to the `<ticket> Log archive` note in the task folder |
 
 ### Questions
 

@@ -93,7 +93,7 @@ package struct UseCases: Sendable {
         findProject = FindProjectUseCase(config: ports.config, repositories: ports.repositories)
         projectTasks = ProjectTasksUseCase(files: ports.files, index: ports.index)
         findTask = FindTaskUseCase(config: ports.config, projectTasks: projectTasks)
-        logProgress = LogProgressUseCase(append: append, clock: ports.clock)
+        logProgress = LogProgressUseCase(append: append, archive: ArchiveTaskLogUseCase(files: ports.files, save: save, create: create), clock: ports.clock)
         linkRepository = LinkRepositoryUseCase(config: ports.config, repositories: ports.repositories, setProject: setProject)
     }
 }

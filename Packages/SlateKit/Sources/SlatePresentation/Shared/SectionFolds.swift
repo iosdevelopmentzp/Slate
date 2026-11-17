@@ -11,14 +11,14 @@ final class SectionFolds {
         folds = store.decode([String: [String]].self, forKey: Keys.folds) ?? [:]
     }
 
-    func sections(for note: NoteID?) -> [String] {
+    func sections(for note: NoteID?, default fallback: [String] = []) -> [String] {
         guard let note else { return [] }
-        return folds[note.rawValue] ?? []
+        return folds[note.rawValue] ?? fallback
     }
 
-    func set(_ sections: [String], for note: NoteID?) {
-        guard let note, folds[note.rawValue] ?? [] != sections else { return }
-        folds[note.rawValue] = sections.isEmpty ? nil : sections
+    func set(_ sections: [String], for note: NoteID?, default fallback: [String] = []) {
+        guard let note, folds[note.rawValue] ?? fallback != sections else { return }
+        folds[note.rawValue] = sections == fallback ? nil : sections
         store.encode(folds, forKey: Keys.folds)
     }
 

@@ -7,6 +7,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 ## [Unreleased]
 
 ### Added
+- The Log of a task note stays short. It keeps the newest 20 entries; when an agent logs more, the oldest move to a note "ABC-123 Log archive" in the task folder, and the Log links to it. The Log section of a task note shows collapsed until you open it; Slate remembers if you do.
 - Give a folder to an agent. Copy Path or the new Copy Link in the menu of a folder: `slate mcp` takes the absolute path, a `~` path or the `slate://folder?path=…` link wherever a tool asks for a folder. Before, an absolute folder path was refused, so agents read the files around Slate. A `slate://folder` link opens the folder in Slate.
 - Agents keep working after Slate updates itself. `slate mcp` now runs the server as a child process and starts the new version on the next call after an install, so Claude Code no longer needs `/mcp` → Reconnect. A server started before this version needs one last reconnect.
 - File cards: a file added to a note (a `.swift` file, a PDF, a log) shows as a card with its icon, name, kind and size, not as a text link. Double-click opens the file; the right-click menu has Open, Quick Look, Show in Finder, Save to Downloads and Remove. The file stays a Markdown link, so Obsidian and GitHub show it as before.

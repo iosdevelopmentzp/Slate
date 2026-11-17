@@ -71,7 +71,12 @@ extension MCPToolRunner {
         let logged = try await useCases.logProgress.execute(text, to: task.path)
         let document = logged.document
         await afterWrite("log_progress", title: document.title, path: document.path)
-        return json(["id": document.id.rawValue, "path": document.path.rawValue, "entry": logged.entry, "hash": document.hash.rawValue])
+        var answer: [String: Any] = ["id": document.id.rawValue, "path": document.path.rawValue, "entry": logged.entry, "hash": document.hash.rawValue]
+        if let archive = logged.archive {
+            await afterWrite("log_progress", title: archive.title, path: archive.path)
+            answer["archived"] = ["entries": logged.archivedEntries, "note": archive.title, "path": archive.path.rawValue]
+        }
+        return json(answer)
     }
 
     func addFile(_ arguments: MCPArguments) async throws -> String {

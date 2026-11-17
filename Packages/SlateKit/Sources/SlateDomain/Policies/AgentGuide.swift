@@ -67,7 +67,7 @@ package enum AgentGuide {
     3. Write what you learn into the task note or into more notes in the task folder. Add logs, screenshots, JSON and other files with `add_file`.
        Change a few lines with `replace_in_note` (one row, `[ ]` to `[x]`) or `update_section` (one section). Read one section with `read_section`. For a list that keeps the newest entry first, use `append_to_note` with `position: top`. Several changes at once go in one `batch_edit`.
        Keep the Plan as a checklist (`- [ ] 1. The step`) and mark a step done with `set_plan_item`. `project_context` shows how many steps are done.
-    4. At the end of a session rewrite the Status section with `update_section`: the state, what blocks, the next step. Then call `log_progress` (or `slate task log ABC-123 "…"`) with one line of what was done.
+    4. At the end of a session rewrite the Status section with `update_section`: the state, what blocks, the next step. Then call `log_progress` (or `slate task log ABC-123 "…"`) with one line of what was done. The Log keeps the newest 20 entries; older ones are in the note `<ticket> Log archive` in the task folder, linked at the top of the Log.
     5. Set the status with `set_task_status` (or `slate task status ABC-123 review`): `todo`, `active`, `review`, `done`, `dropped`.
 
     The header of a task note has `type: task`, `ticket`, `branch` and `status`. Keep them.
