@@ -3,6 +3,7 @@ import Foundation
 package enum URLCommand: Hashable, Sendable {
     case new(NoteDraft)
     case open(OpenTarget)
+    case openFolder(FolderPath)
     case append(text: String, target: AppendTarget, section: String?)
     case capture
     case search(String)

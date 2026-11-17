@@ -28,6 +28,8 @@ package enum URLCommandParser {
             if let id = nonEmpty(query["id"]) { return .open(.id(NoteID(rawValue: id))) }
             if let title = nonEmpty(query["title"]) { return .open(.title(title)) }
             return nil
+        case "folder":
+            return nonEmpty(query["path"]).flatMap { try? AgentPathPolicy.folder(from: $0) }.map(URLCommand.openFolder)
         case "append":
             guard let text = nonEmpty(query["text"]) else { return nil }
             let section = nonEmpty(query["section"])

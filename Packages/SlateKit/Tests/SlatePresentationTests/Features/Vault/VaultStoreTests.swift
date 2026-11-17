@@ -44,6 +44,27 @@ import Testing
         #expect(harness.posted.suffix(2) == [.indexUpdated, .vaultRescanned])
     }
 
+    @Test func openFolderShowsTheFolderAndOpensItsParents() async {
+        harness.spies.files.seedFolder(FolderPath(rawValue: "Tasks/Clients/Old"))
+        await vault.refresh()
+
+        vault.open(folder: FolderPath(rawValue: "tasks/clients/old"))
+
+        #expect(harness.navigator.source == .folder(FolderPath(rawValue: "Tasks/Clients/Old")))
+        #expect(vault.isExpanded(FolderPath(rawValue: "Tasks")))
+        #expect(vault.isExpanded(FolderPath(rawValue: "Tasks/Clients")))
+    }
+
+    @Test func openFolderThatDoesNotExistSaysSo() async {
+        await vault.refresh()
+        harness.navigator.show(.space(SpaceName(rawValue: "Notes")))
+
+        vault.open(folder: FolderPath(rawValue: "Gone"))
+
+        #expect(harness.navigator.source == .space(SpaceName(rawValue: "Notes")))
+        #expect(harness.toaster.text == "Slate found no such folder")
+    }
+
     @Test func aFolderDroppedOnAnotherFolderMovesFollowsTheListAndCanBeUndone() async throws {
         harness.spies.files.seedFolder(FolderPath(rawValue: "Notes/Clients"))
         await vault.refresh()

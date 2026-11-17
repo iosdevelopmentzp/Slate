@@ -297,6 +297,13 @@ import Testing
         try await waitUntil { harness.spies.files.paths == [path] }
     }
 
+    @Test func copyLinkOfAFolderPutsItsFolderLinkOnThePasteboard() {
+        harness.noteList.copyLink(folder: FolderPath(rawValue: "Tasks/ABC-123 Login"))
+
+        #expect(harness.copied == ["slate://folder?path=Tasks/ABC-123%20Login"])
+        #expect(harness.toaster.text == "Link copied")
+    }
+
     @Test func copyPathAndCopyLinkPutTheNoteOnThePasteboard() async throws {
         harness.seed("Notes/Groceries.md", id: "g")
         try await harness.index()

@@ -128,7 +128,7 @@ struct MCPToolRunner: Sendable {
     }
 
     func existingFolder(_ raw: String) async throws -> FolderPath {
-        let folder = try AgentPathPolicy.folder(from: raw)
+        let folder = try AgentPathPolicy.folder(from: raw, root: root)
         guard let found = try await folders().first(where: { StemPolicy.isSame($0.rawValue, folder.rawValue) }) else {
             throw AgentError.noFolder(raw)
         }

@@ -51,6 +51,20 @@ package enum AgentPathPolicy {
         return FolderPath(rawValue: relative)
     }
 
+    package static func folder(from raw: String, root: URL) throws -> FolderPath {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let link = URL(string: text), link.scheme?.lowercased() == URLCommandParser.scheme {
+            guard case .openFolder(let folder)? = URLCommandParser.parse(link) else { throw AgentError.badFolder(raw) }
+            return folder
+        }
+        let inside = relative(text, root: root)
+        let isRoot = (text.hasPrefix("/") || text.hasPrefix("~")) && inside == nil && URL(fileURLWithPath: (text as NSString).expandingTildeInPath).standardizedFileURL.path == root.standardizedFileURL.path
+        guard isRoot == false, let folder = try? folder(from: inside ?? text) else {
+            throw AgentError.badFolder(raw)
+        }
+        return folder
+    }
+
     private static func relative(_ raw: String, root: URL) -> String? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.hasPrefix("/") || text.hasPrefix("~") else { return text }

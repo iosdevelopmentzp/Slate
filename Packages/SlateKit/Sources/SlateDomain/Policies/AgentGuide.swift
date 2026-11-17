@@ -85,7 +85,7 @@ package enum AgentGuide {
     - `slate search "milk"`: search titles and text.
     - `slate list --space Notes`: list the notes, newest first.
     - `slate path --title "Groceries"`: print the file path of a note.
-    - `slate open --title "Groceries"`: show a note in Slate. The link `slate://open?id=<id>` does the same.
+    - `slate open --title "Groceries"`: show a note in Slate. The link `slate://open?id=<id>` does the same. A folder has the link `slate://folder?path=<folder>`; a tool that takes a folder also takes that link or the absolute path of the folder.
     - `slate project`: the project of the current repository and its tasks. `slate project add MyApp --repo .` links a repository to a project.
     - `slate task new "ABC-123 Fix login"`, `slate task status ABC-123 done`, `slate task log ABC-123 "Next: tests"`: work with a task of the current repository.
 

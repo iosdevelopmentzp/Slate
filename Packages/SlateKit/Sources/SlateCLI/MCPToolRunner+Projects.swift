@@ -75,7 +75,8 @@ extension MCPToolRunner {
     }
 
     func addFile(_ arguments: MCPArguments) async throws -> String {
-        let target = AgentPathPolicy.fileTarget(folder: try arguments.required("folder"), name: arguments.string("name"))
+        let base = try AgentPathPolicy.folder(from: try arguments.required("folder"), root: root)
+        let target = AgentPathPolicy.fileTarget(folder: base.rawValue, name: arguments.string("name"))
         let (folder, exists) = try await resolvedFolder(target.folder)
         let permissions = try await permissions()
         guard permissions.canWrite(in: folder) else { throw AgentError.folderNotAllowed(folder.rawValue, allowed: permissions.writableFolders) }
@@ -117,7 +118,7 @@ extension MCPToolRunner {
 
     private func taskFolder(_ raw: String?, in project: SpaceName) async throws -> FolderPath? {
         guard let raw else { return nil }
-        let folder = try AgentPathPolicy.folder(from: raw)
+        let folder = try AgentPathPolicy.folder(from: raw, root: self.root)
         let root = FolderPath(space: project)
         let inside = StemPolicy.isSame(folder.space.rawValue, root.rawValue) ? folder : root.appending(folder.rawValue)
         return try await knownCase(of: inside)

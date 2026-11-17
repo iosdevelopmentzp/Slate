@@ -17,6 +17,7 @@ struct FolderMenu: View {
     let onLinkRepository: () -> Void
     let onReveal: () -> Void
     let onCopyPath: () -> Void
+    let onCopyLink: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
@@ -31,6 +32,7 @@ struct FolderMenu: View {
         Divider()
         Button("Show in Finder", systemImage: "folder", action: onReveal)
         Button("Copy Path", systemImage: "doc.on.doc", action: onCopyPath)
+        Button("Copy Link", systemImage: "link", action: onCopyLink)
         Divider()
         Button("Delete folder", systemImage: "trash", role: .destructive, action: onDelete)
             .disabled(model.canDelete == false)

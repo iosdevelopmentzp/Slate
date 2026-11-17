@@ -166,6 +166,20 @@ import Testing
         #expect(try file("Notes/Resources/Runs/01 Cold/X.swift") == "let a = 1")
     }
 
+    @Test func folderArgumentsTakeTheAbsolutePathAndTheFolderLink() async throws {
+        try await create("Groceries")
+        let absolute = vault.url.appendingPathComponent("Notes").path
+        let data = Value.string(Data("x".utf8).base64EncodedString())
+
+        let byPath = try array(await call("list_notes", ["folder": .string(absolute + "/")]).text)
+        let byLink = try array(await call("list_notes", ["folder": "slate://folder?path=Notes"]).text)
+        let added = await call("add_file", ["folder": .string(absolute), "base64": data, "name": "x.txt"])
+
+        #expect(byPath.map { $0["title"] as? String } == ["Groceries"])
+        #expect(byLink.map { $0["title"] as? String } == ["Groceries"])
+        #expect(try object(added.text)["path"] as? String == "Notes/x.txt")
+    }
+
     @Test func addFileMakesAMissingFolderOnlyWhereAgentsMayWrite() async throws {
         let data = Value.string(Data("x".utf8).base64EncodedString())
 

@@ -188,6 +188,20 @@ final class VaultStore {
         moveTargets = NoteRowMapper.moveTargets(spaces: config.spaces, tree: tree)
     }
 
+    func open(folder: FolderPath) {
+        let known = config.spaces.map { FolderPath(space: $0.folder) } + subfolders
+        guard let found = known.first(where: { StemPolicy.isSame($0.rawValue, folder.rawValue) }) else {
+            toaster.show("Slate found no such folder")
+            return
+        }
+        var parent = found.parent
+        while let folder = parent {
+            setExpanded(folder, true)
+            parent = folder.parent
+        }
+        navigator.show(.showing(found))
+    }
+
     func isExpanded(_ folder: FolderPath) -> Bool {
         expanded.contains(folder)
     }

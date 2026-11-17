@@ -136,7 +136,7 @@ extension MCPToolRunner {
         if let found = try? await existingFolder(raw) {
             return (found, true)
         }
-        return (try await knownCase(of: try AgentPathPolicy.folder(from: raw)), false)
+        return (try await knownCase(of: try AgentPathPolicy.folder(from: raw, root: root)), false)
     }
 
     private func removeIfEmpty(_ folder: FolderPath?) async -> FolderPath? {

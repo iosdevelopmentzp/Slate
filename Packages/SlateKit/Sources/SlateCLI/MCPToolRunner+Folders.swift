@@ -5,7 +5,7 @@ extension MCPToolRunner {
 
     func moveFolder(_ arguments: MCPArguments) async throws -> String {
         let folder = try await existingFolder(try arguments.required("folder"))
-        let target = try AgentPathPolicy.folder(from: try arguments.required("to"))
+        let target = try AgentPathPolicy.folder(from: try arguments.required("to"), root: root)
         guard folder.parent != nil else { throw AgentError.badFolder(folder.rawValue) }
         let permissions = try await permissions()
         for checked in [folder, target] where permissions.canWrite(in: checked) == false {

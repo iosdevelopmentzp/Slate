@@ -265,6 +265,7 @@ struct SidebarView: View {
             onLinkRepository: { linkRepository(for: model.space) },
             onReveal: { Task { await files.reveal(folder: model.id) } },
             onCopyPath: { store.copyPath(folder: model.id) },
+            onCopyLink: { store.copyLink(folder: model.id) },
             onDelete: { vault.requestDelete(folder: model.id) }
         )
     }

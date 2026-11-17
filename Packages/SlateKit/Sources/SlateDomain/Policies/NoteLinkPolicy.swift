@@ -8,4 +8,12 @@ package enum NoteLinkPolicy {
         components.queryItems = [URLQueryItem(name: "id", value: id.rawValue)]
         return components.url
     }
+
+    package static func openLink(for folder: FolderPath) -> URL? {
+        var components = URLComponents()
+        components.scheme = URLCommandParser.scheme
+        components.host = "folder"
+        components.queryItems = [URLQueryItem(name: "path", value: folder.rawValue)]
+        return components.url
+    }
 }

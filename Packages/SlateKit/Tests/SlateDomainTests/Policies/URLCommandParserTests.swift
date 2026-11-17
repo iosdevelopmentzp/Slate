@@ -19,6 +19,13 @@ import Testing
         #expect(parse("slate://open") == nil)
     }
 
+    @Test func folderLinks() {
+        #expect(parse("slate://folder?path=Work/ABC-123%20Fix%20login") == .openFolder(FolderPath(rawValue: "Work/ABC-123 Fix login")))
+        #expect(parse("slate://folder?path=../etc") == nil)
+        #expect(parse("slate://folder?path=_attachments") == nil)
+        #expect(parse("slate://folder") == nil)
+    }
+
     @Test func appendTargets() {
         #expect(parse("slate://append?today=1&text=Hello") == .append(text: "Hello", target: .today, section: nil))
         #expect(parse("slate://append?ticket=ABC-1&section=Findings&text=x") == .append(text: "x", target: .ticket("ABC-1"), section: "Findings"))

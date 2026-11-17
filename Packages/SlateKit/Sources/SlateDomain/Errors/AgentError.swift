@@ -48,7 +48,7 @@ package enum AgentError: LocalizedError, Hashable, Sendable {
         case .outsideNotes(let path):
             "\(path) is not a note in the notes folder. Use a path like Notes/Plan.md, or an id from list_notes."
         case .badFolder(let folder):
-            "\(folder) cannot be a folder for notes. Use a name from list_folders, like Notes or Work/Clients."
+            "\(folder) cannot be a folder for notes. Use a name from list_folders, like Notes or Work/Clients, the absolute path of a folder inside the notes folder, or its slate://folder link."
         case .noFolder(let folder):
             "There is no folder \(folder). Use a name from list_folders."
         case .noteNotFound(let id):

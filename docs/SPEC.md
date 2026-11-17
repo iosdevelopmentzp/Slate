@@ -390,6 +390,7 @@ The owner chose a local folder (Q1). There is no Apple Developer account, so Clo
 | `slate://new?title=…&body=…&space=…&type=…&ticket=…` | Creates a note and opens it |
 | `slate://open?ticket=ABC-2324` or `?title=…` or `?id=…` | Opens the matching note; creates a task note when `ticket` has no note |
 | `slate://append?today=1&text=…` or `?ticket=…&section=…&text=…` | Appends text; creates the note when missing |
+| `slate://folder?path=Work/Clients` | Shows the folder; says "Slate found no such folder" when it is missing. Copy Link in the folder menu makes this link, and `slate mcp` takes it as a folder argument |
 | `slate://capture` | Opens the capture field |
 | `slate://search?q=…` | Opens the panel with the query |
 

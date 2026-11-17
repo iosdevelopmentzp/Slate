@@ -244,6 +244,9 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         case .open(let target):
             showWindow()
             Task { await assembly.noteList.open(target) }
+        case .openFolder(let folder):
+            showWindow()
+            assembly.vault.open(folder: folder)
         case .append(let text, let target, let section):
             Task { await assembly.noteList.append(text, to: target, section: section) }
         }

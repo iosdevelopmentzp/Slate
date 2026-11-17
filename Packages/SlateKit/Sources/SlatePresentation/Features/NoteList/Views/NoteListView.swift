@@ -153,6 +153,7 @@ struct NoteListView: View {
             .contextMenu {
                 Button("Show in Finder", systemImage: "folder") { Task { await files.reveal(folder: model.id) } }
                 Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(folder: model.id) }
+                Button("Copy Link", systemImage: "link") { store.copyLink(folder: model.id) }
             }
             .dropDestination(for: String.self) { items, _ in
                 let ids = items.compactMap(NoteDragPayload.noteID(from:))

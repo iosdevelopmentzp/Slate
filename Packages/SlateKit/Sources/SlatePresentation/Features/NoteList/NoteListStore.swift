@@ -101,6 +101,11 @@ final class NoteListStore: NoteLookup {
         toaster.copy(url.path, label: "Path")
     }
 
+    func copyLink(folder: FolderPath) {
+        guard let link = NoteLinkPolicy.openLink(for: folder) else { return }
+        toaster.copy(link.absoluteString, label: "Link")
+    }
+
     func copyLink(_ summary: NoteSummary) {
         guard let link = NoteLinkPolicy.openLink(for: summary.id) else { return }
         toaster.copy(link.absoluteString, label: "Link")

@@ -17,6 +17,22 @@ import Testing
         #expect(throws: AgentError.outsideFiles(".slate/spaces.json")) { try AgentPathPolicy.filePath(from: ".slate/spaces.json", root: root) }
     }
 
+    @Test func aFolderIsANameAnAbsolutePathOrAFolderLink() throws {
+        let expected = FolderPath(rawValue: "Work/ABC-123 Fix login")
+
+        #expect(try AgentPathPolicy.folder(from: "Work/ABC-123 Fix login", root: root) == expected)
+        #expect(try AgentPathPolicy.folder(from: "/vault/Work/ABC-123 Fix login/", root: root) == expected)
+        #expect(try AgentPathPolicy.folder(from: "slate://folder?path=Work/ABC-123%20Fix%20login", root: root) == expected)
+        #expect(try AgentPathPolicy.folder(from: "/Work/Clients/", root: root) == FolderPath(rawValue: "Work/Clients"))
+    }
+
+    @Test func aFolderLinkOrPathThatLeavesTheNotesFolderIsRefused() {
+        #expect(throws: AgentError.badFolder("slate://folder?path=../etc")) { try AgentPathPolicy.folder(from: "slate://folder?path=../etc", root: root) }
+        #expect(throws: AgentError.badFolder("slate://open?id=x")) { try AgentPathPolicy.folder(from: "slate://open?id=x", root: root) }
+        #expect(throws: AgentError.badFolder("/vault/.slate")) { try AgentPathPolicy.folder(from: "/vault/.slate", root: root) }
+        #expect(throws: AgentError.badFolder("/vault")) { try AgentPathPolicy.folder(from: "/vault", root: root) }
+    }
+
     @Test func aFileNameWithSlashesNamesSubFolders() {
         let nested = AgentPathPolicy.fileTarget(folder: "Work/Task", name: "Resources/Runs/01 Cold/X.swift")
         let plain = AgentPathPolicy.fileTarget(folder: "Work/Task", name: "X.swift")
