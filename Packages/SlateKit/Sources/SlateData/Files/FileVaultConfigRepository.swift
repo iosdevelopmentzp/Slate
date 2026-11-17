@@ -1,10 +1,14 @@
 import Foundation
 import SlateDomain
 
-struct FileVaultConfigRepository: VaultConfigRepository {
+actor FileVaultConfigRepository: VaultConfigRepository {
     static let folderName = ".slate"
 
     let root: URL
+
+    init(root: URL) {
+        self.root = root
+    }
 
     private var configFolder: URL {
         root.appendingPathComponent(Self.folderName, isDirectory: true)

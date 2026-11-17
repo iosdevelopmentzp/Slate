@@ -1,10 +1,14 @@
 import Foundation
 import SlateDomain
 
-struct FileTemplateRepository: TemplateRepository {
+actor FileTemplateRepository: TemplateRepository {
     static let folderName = "_templates"
 
     let root: URL
+
+    init(root: URL) {
+        self.root = root
+    }
 
     private var templates: URL {
         root.appendingPathComponent(Self.folderName, isDirectory: true)

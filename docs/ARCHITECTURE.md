@@ -113,7 +113,7 @@ Packages/SlateKit/
       Errors/                    SlateError and friends, LocalizedError
       Assembly/                  Ports, UseCases(ports:)
     SlateData/
-      Files/                     FileVaultStore, FileCoordination (coordinated read, write, move, atomic replace), OwnWrites, VaultFolder, JSONFile, FileAttachmentStore, FileTrashRepository, FileTemplateRepository, FileVaultConfigRepository, FileJournalStore, VaultBootstrap
+      Files/                     FileVaultStore, FileCoordination (coordinated read, write, move, atomic replace; waits 1 s, then plain), CoordinationGate, CoordinatedAccess, OwnWrites, VaultFolder, JSONFile, FileAttachmentStore, FileTrashRepository, FileTemplateRepository, FileVaultConfigRepository, FileJournalStore, VaultBootstrap
       Index/                     GRDBSearchIndex, IndexSchema, SearchSQL, IndexedNoteBuilder (swift-markdown), FTSMatchBuilder
       Watch/                     FSEventsVaultWatcher, ChangeCoalescer
       Shell/                     ShellRunner, ShellResult, CommandFormatter

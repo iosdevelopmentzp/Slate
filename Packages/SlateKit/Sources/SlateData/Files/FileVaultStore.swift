@@ -40,7 +40,7 @@ actor FileVaultStore: VaultFileStore {
         return metas
     }
 
-    nonisolated func read(_ path: VaultPath) throws -> FileContents {
+    @concurrent nonisolated func read(_ path: VaultPath) async throws -> FileContents {
         let url = folder.url(path)
         guard folder.exists(url) else { throw VaultError.notFound(path) }
         let data = try FileCoordination.readCoordinated(url)

@@ -2,36 +2,55 @@ import Foundation
 import SlateDomain
 
 enum FileCoordination {
+    static let processGate = CoordinationGate()
+    private static let queue = OperationQueue()
 
-    static func reading<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
-        var coordinationError: NSError?
-        var result: Result<T, any Error>?
-        NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &coordinationError) { actual in
-            result = Result { try body(actual) }
+    static func reading<T>(_ url: URL, gate: CoordinationGate = processGate, _ body: (URL) throws -> T) throws -> T {
+        try coordinated([.readingIntent(with: url, options: [])], gate: gate) { urls in
+            try body(urls[0])
         }
-        return try unwrap(result, coordinationError)
     }
 
-    static func writing<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
-        var coordinationError: NSError?
-        var result: Result<T, any Error>?
-        NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { actual in
-            result = Result { try body(actual) }
+    static func writing<T>(_ url: URL, gate: CoordinationGate = processGate, _ body: (URL) throws -> T) throws -> T {
+        try coordinated([.writingIntent(with: url, options: .forReplacing)], gate: gate) { urls in
+            try body(urls[0])
         }
-        return try unwrap(result, coordinationError)
     }
 
-    static func moving(from source: URL, to target: URL) throws {
-        var coordinationError: NSError?
-        var result: Result<Void, any Error>?
-        let coordinator = NSFileCoordinator(filePresenter: nil)
-        coordinator.coordinate(writingItemAt: source, options: .forMoving, writingItemAt: target, options: .forReplacing, error: &coordinationError) { from, to in
-            result = Result {
-                try FileManager.default.moveItem(at: from, to: to)
-                coordinator.item(at: from, didMoveTo: to)
-            }
+    static func moving(from source: URL, to target: URL, gate: CoordinationGate = processGate) throws {
+        let intents: [NSFileAccessIntent] = [.writingIntent(with: source, options: .forMoving), .writingIntent(with: target, options: .forReplacing)]
+        try coordinated(intents, gate: gate, afterward: { coordinator, urls in
+            coordinator.item(at: urls[0], didMoveTo: urls[1])
+        }) { urls in
+            try FileManager.default.moveItem(at: urls[0], to: urls[1])
         }
-        try unwrap(result, coordinationError)
+    }
+
+    private static func coordinated<T>(
+        _ intents: [NSFileAccessIntent],
+        gate: CoordinationGate,
+        afterward: (@Sendable (NSFileCoordinator, [URL]) -> Void)? = nil,
+        _ body: ([URL]) throws -> T
+    ) throws -> T {
+        let plain = intents.map(\.url)
+        guard gate.isOpen else { return try body(plain) }
+        nonisolated(unsafe) let coordinator = NSFileCoordinator(filePresenter: nil)
+        let access = CoordinatedAccess()
+        coordinator.coordinate(with: intents, queue: queue) { error in
+            guard access.grant(error: error) else { return }
+            afterward?(coordinator, plain)
+        }
+        guard access.waitForGrant(gate.wait) else {
+            gate.close()
+            coordinator.cancel()
+            return try body(plain)
+        }
+        if let error = access.error { throw error }
+        var succeeded = false
+        defer { access.release(succeeded: succeeded) }
+        let result = try body(plain)
+        succeeded = true
+        return result
     }
 
     static func replace(_ url: URL, with data: Data) throws {
@@ -61,11 +80,5 @@ enum FileCoordination {
         try reading(url) { actual in
             try Data(contentsOf: actual)
         }
-    }
-
-    private static func unwrap<T>(_ result: Result<T, any Error>?, _ coordinationError: NSError?) throws -> T {
-        if let coordinationError { throw coordinationError }
-        guard let result else { throw CocoaError(.fileReadUnknown) }
-        return try result.get()
     }
 }

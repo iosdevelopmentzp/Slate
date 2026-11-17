@@ -1,10 +1,14 @@
 import Foundation
 import SlateDomain
 
-struct FileAttachmentStore: AttachmentStore {
+actor FileAttachmentStore: AttachmentStore {
     let root: URL
 
-    private var folder: URL {
+    init(root: URL) {
+        self.root = root
+    }
+
+    private nonisolated var folder: URL {
         root.appendingPathComponent(AttachmentPolicy.folder, isDirectory: true)
     }
 
@@ -39,7 +43,7 @@ struct FileAttachmentStore: AttachmentStore {
         (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
     }
 
-    func url(for name: String) -> URL {
+    nonisolated func url(for name: String) -> URL {
         folder.appendingPathComponent(name, isDirectory: false)
     }
 

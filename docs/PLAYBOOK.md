@@ -46,6 +46,10 @@ Expected approach (standard AppKit, used by document-based apps):
 - Do not register an `NSFilePresenter` per note: it does not scale to thousands of files. FSEvents (section 5) is the change source.
 - Check (M1), done: `FileVaultStoreIntegrationTests` writes 40 versions while `sh` touches the file 200 times; every read is a whole version and the last write wins. `FileVaultStoreTests` covers the conflict path, the kept creation date and that no `.slate-tmp` file stays behind.
 - The store is an `actor`, so coordinated calls never run on the main actor. With `NonisolatedNonsendingByDefault`, a plain `nonisolated async` method runs on the caller's actor: long work in a struct needs `@concurrent` (`ReindexVaultUseCase.execute`).
+- Trap: without a network the iCloud Drive file provider can hold a coordinated claim for minutes, and a synchronous `coordinate(readingItemAt:…)` blocks until then. `FileCoordination` uses `coordinate(with:queue:byAccessor:)`, waits `CoordinationGate.wait` (1 s), then cancels and does the plain operation, and skips coordination for 60 s (decision 219).
+- Trap: `NSFileAccessIntent.url` follows earlier moves of the item. After `Reading` → `.Reading.slate-rename`, the intent for `reading` pointed at the hidden folder. Work on the URLs the caller passed.
+- Trap: `item(at:didMoveTo:)` throws an Objective-C exception outside the accessor block. It runs in the block, after the move (`afterward`).
+- Trap: with `NonisolatedNonsendingByDefault` a struct method or a `nonisolated` actor method runs on the caller's actor. A store calls it from the main actor, so blocking file work there freezes the window. File repositories are actors; a `nonisolated` method with file work is `@concurrent`.
 - A folder rename that changes only the case (`Reading` → `reading`) fails as one move on a case-insensitive disk. Move through a temporary hidden name (`FileVaultStore.moveFolder`).
 
 ## 5. FSEvents watcher — verified (M1)
