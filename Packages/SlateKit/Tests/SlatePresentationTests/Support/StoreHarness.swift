@@ -83,6 +83,7 @@ final class StoreHarness {
         clock: ports.clock,
         importAttachment: useCases.importAttachment,
         attachScreenshot: useCases.attachScreenshot,
+        append: useCases.append,
         workspace: ports.workspace,
         exporter: ports.exporter,
         vaultRoot: URL(fileURLWithPath: "/vault", isDirectory: true),

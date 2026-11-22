@@ -11,17 +11,17 @@ extension EditorStore {
     }
 
     func pasteImage(_ data: Data, fileExtension: String) async {
-        guard let path = document?.path else { return }
+        guard let note = document else { return }
         do {
-            let markdown = try await importAttachment.execute(data: data, fileExtension: fileExtension, for: path)
-            insert(markdown)
+            let markdown = try await importAttachment.execute(data: data, fileExtension: fileExtension, for: note.path)
+            await place(markdown, in: note)
         } catch {
             report("Cannot add the image", error)
         }
     }
 
     func pasteFiles(_ urls: [URL]) async {
-        guard let path = document?.path, urls.isEmpty == false else { return }
+        guard let note = document, urls.isEmpty == false else { return }
         let links = urls.compactMap(noteLink(for:))
         let files = urls.filter { noteLink(for: $0) == nil }
         guard files.isEmpty == false else {
@@ -29,8 +29,8 @@ extension EditorStore {
             return
         }
         do {
-            let result = try await importAttachment.execute(files: files, for: path)
-            insert((links + [result.text]).joined(separator: "\n"))
+            let result = try await importAttachment.execute(files: files, for: note.path)
+            await place((links + [result.text]).joined(separator: "\n"), in: note)
             if result.linkedInPlace.isEmpty == false {
                 toaster.show("Large files are linked, not copied")
                 activity.log("Linked large files in place", detail: result.linkedInPlace.joined(separator: ", "), outcome: .success)
@@ -47,7 +47,7 @@ extension EditorStore {
     }
 
     func screenshot(_ mode: CaptureMode) async {
-        guard let path = document?.path, isCapturing == false else { return }
+        guard let note = document, isCapturing == false else { return }
         isCapturing = true
         let hides = mode != .simulator
         if hides { panel.hideForCapture() }
@@ -56,8 +56,8 @@ extension EditorStore {
             isCapturing = false
         }
         do {
-            guard let markdown = try await attachScreenshot.execute(mode, for: path) else { return }
-            insert(markdown)
+            guard let markdown = try await attachScreenshot.execute(mode, for: note.path) else { return }
+            await place(markdown, in: note)
         } catch where mode == .simulator {
             toaster.show("No Simulator is running. Start one in Xcode, then try again.")
             activity.log("Simulator screenshot failed", detail: error.localizedDescription, outcome: .failure)
@@ -154,6 +154,22 @@ extension EditorStore {
         guard markdown.isEmpty == false else { return }
         insertionCounter += 1
         insertion = MarkdownInsertion(token: insertionCounter, markdown: markdown)
+    }
+
+    private func place(_ markdown: String, in note: NoteDocument) async {
+        if let document, document.id == note.id || document.path == note.path {
+            insert(markdown)
+            return
+        }
+        do {
+            let target: AppendTarget = note.header.id.map { .id($0) } ?? .path(note.path)
+            let saved = try await append.execute(markdown, to: target, section: nil)
+            events.post(.indexUpdated)
+            events.post(.vaultChanged([saved.path]))
+            toaster.show("Added to the end of \(saved.title)")
+        } catch {
+            report("Cannot add the file to \(note.title)", error)
+        }
     }
 
     private func report(_ title: String, _ error: any Error) {

@@ -92,6 +92,7 @@ package final class PresentationAssembly {
             clock: ports.clock,
             importAttachment: useCases.importAttachment,
             attachScreenshot: useCases.attachScreenshot,
+            append: useCases.append,
             workspace: ports.workspace,
             exporter: ports.exporter,
             vaultRoot: vaultRoot,

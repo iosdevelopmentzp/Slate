@@ -37,6 +37,7 @@ final class EditorStore {
     @ObservationIgnored let clock: any Clock
     @ObservationIgnored let importAttachment: ImportAttachmentUseCase
     @ObservationIgnored let attachScreenshot: AttachScreenshotUseCase
+    @ObservationIgnored let append: AppendToNoteUseCase
     @ObservationIgnored let workspace: any WorkspaceOpening
     @ObservationIgnored let exporter: any NoteExporting
     @ObservationIgnored let vaultRoot: URL
@@ -72,6 +73,7 @@ final class EditorStore {
         clock: any Clock,
         importAttachment: ImportAttachmentUseCase,
         attachScreenshot: AttachScreenshotUseCase,
+        append: AppendToNoteUseCase,
         workspace: any WorkspaceOpening,
         exporter: any NoteExporting,
         vaultRoot: URL,
@@ -91,6 +93,7 @@ final class EditorStore {
         self.clock = clock
         self.importAttachment = importAttachment
         self.attachScreenshot = attachScreenshot
+        self.append = append
         self.workspace = workspace
         self.exporter = exporter
         self.vaultRoot = vaultRoot

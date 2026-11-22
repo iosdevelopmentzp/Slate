@@ -329,6 +329,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 220. An insertion into the editor (a pasted or dropped file, an image, a screenshot, an Ask Claude answer) is a one-time request, not state. `EditorStore.insertion` stayed set after it was used, and a new `RichTextController` starts with no `insertionToken`, so each new editor view inserted the last file again: the view is built anew whenever `EditorStore.document` goes from nil to a note (an empty folder, a file in the viewer, a trashed note). The text was then saved, and a new note with `followsBody` took the file name as its title. Now `EditorStore.show` and `close` clear `insertion`, and `RichTextEditorView.makeNSView` marks the insertion it is built with as done (`handleInsertion(token:)`). Tests: `EditorStoreAttachmentsTests`, `RichTextEditorViewTests`.
 
+221. A file, an image or a screenshot goes to the note it was added to, also when another note opened while Slate copied it. `EditorStore.place` inserts at the caret when the open note is still that note (same id, or same path: a note without an id gets one on its first save); otherwise it adds the Markdown at the end of the note with `AppendToNoteUseCase` (by id, or by path for a note without an id in its header) and shows "Added to the end of <title>". Before, the link went into whatever note was open. A link-only paste of notes needs no copy, so it still inserts at once.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.

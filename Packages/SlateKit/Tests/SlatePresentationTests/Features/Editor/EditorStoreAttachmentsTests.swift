@@ -114,6 +114,51 @@ import Testing
         #expect(editor.insertion == nil)
     }
 
+    @Test func aScreenshotThatEndsInAnotherNoteGoesToTheEndOfItsOwnNote() async throws {
+        harness.seed("Tasks/B.md", id: "b", title: "B")
+        try await open("Tasks/A.md")
+        let other = try await harness.document(at: VaultPath(rawValue: "Tasks/B.md"))
+        let editor = editor
+        harness.panelVisibility.hideForCapture = { editor.show(other) }
+
+        await editor.screenshot(.region)
+
+        #expect(editor.insertion == nil)
+        #expect(try await harness.document(at: VaultPath(rawValue: "Tasks/A.md")).body.contains("![](../_attachments/20270115-110000-screenshot.png)"))
+        #expect(try await harness.document(at: VaultPath(rawValue: "Tasks/B.md")).body.contains("screenshot") == false)
+        #expect(harness.toaster.text == "Added to the end of A")
+    }
+
+    @Test func aNoteWithoutAnIDGetsItsFileByPath() async throws {
+        harness.seed("Tasks/B.md", id: "b", title: "B")
+        let path = harness.seed("Tasks/A.md")
+        try await harness.index()
+        harness.navigator.select(NoteID.forPath(path))
+        await editor.open(NoteID.forPath(path))
+        let other = try await harness.document(at: VaultPath(rawValue: "Tasks/B.md"))
+        let editor = editor
+        harness.panelVisibility.hideForCapture = { editor.show(other) }
+
+        await editor.screenshot(.region)
+
+        #expect(try await harness.document(at: path).body.contains("![](../_attachments/20270115-110000-screenshot.png)"))
+    }
+
+    @Test func aNoteThatGotAnIDDuringTheScreenshotStillGetsItAtTheCaret() async throws {
+        let path = harness.seed("Tasks/A.md")
+        try await harness.index()
+        harness.navigator.select(NoteID.forPath(path))
+        await editor.open(NoteID.forPath(path))
+        var saved = try await harness.document(at: path)
+        saved.header.id = NoteID(rawValue: "a")
+        let editor = editor
+        harness.panelVisibility.hideForCapture = { editor.show(saved) }
+
+        await editor.screenshot(.region)
+
+        #expect(editor.insertion?.markdown == "![](../_attachments/20270115-110000-screenshot.png)")
+    }
+
     @Test func linksResolveAgainstTheNoteFolder() async throws {
         try await open("Tasks/A.md")
 
