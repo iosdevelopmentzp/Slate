@@ -8,7 +8,7 @@ Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), ag
 
 2026-11-17: `slate mcp` restarts its server after an install (decision 215), folder paths and `slate://folder` links for agents (216), the Log archive of task notes (217), and Ask Claude (ADR 0027, decision 218). Slate opens without a network when the notes folder is in iCloud Drive (decision 219).
 
-Next: the owner's manual checks (open from 40 on, new ones up to 160), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
+Next: the owner's manual checks (open from 40 on, new ones up to 161), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -327,6 +327,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 219. File coordination never waits long. Without a network the iCloud Drive file provider can hold a coordinated read for minutes (seen in the system log: a claim at launch was granted 54 seconds later, when Wi-Fi came back). `FileCoordination` asks with `NSFileCoordinator.coordinate(with:queue:byAccessor:)` and waits 1 second (`CoordinationGate`). When the claim does not come, it cancels it, does the plain read, write or move, and skips coordination for 60 seconds, so a full scan does not wait once per file. Writes stay safe: they write a temporary file and replace. The body always gets the URLs the caller passed, not `intent.url`: the coordinator moves an intent URL to follow an earlier move, which broke the rename that changes only the case. `FileVaultConfigRepository`, `FileTemplateRepository` and `FileAttachmentStore` are actors and `FileVaultStore.read` is `@concurrent`, because with `NonisolatedNonsendingByDefault` a struct method or a `nonisolated` method runs on the caller's actor, and the caller was the main actor.
 
+220. An insertion into the editor (a pasted or dropped file, an image, a screenshot, an Ask Claude answer) is a one-time request, not state. `EditorStore.insertion` stayed set after it was used, and a new `RichTextController` starts with no `insertionToken`, so each new editor view inserted the last file again: the view is built anew whenever `EditorStore.document` goes from nil to a note (an empty folder, a file in the viewer, a trashed note). The text was then saved, and a new note with `followsBody` took the file name as its title. Now `EditorStore.show` and `close` clear `insertion`, and `RichTextEditorView.makeNSView` marks the insertion it is built with as done (`handleInsertion(token:)`). Tests: `EditorStoreAttachmentsTests`, `RichTextEditorViewTests`.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.
@@ -627,6 +629,7 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 158. In a task note with more than 20 Log entries ask an agent to `log_progress`: the Log keeps 20 entries and starts with "Older entries: [[… Log archive]]"; the archive note is in the task folder. Open the task note: the Log section is collapsed; expand it, open another note and come back: it stays open.
 159. In a note click the sparkles button next to the title → Summarize: the card says Claude is reading, then shows the answer. Insert puts it at the caret; Copy copies it; Stop during a run ends it. Put `Risks.md` with an instruction into `.slate/prompts/`, open another note: Risks is in the menu. Ask a Question… with a question and Return. Check the card in light and dark mode.
 160. With the notes folder in iCloud Drive, turn Wi-Fi off and open Slate: the window, the folders and the notes show within a few seconds, a note opens and saves. Turn Wi-Fi on: nothing is lost.
+161. Drag a PDF into a note. Make a new folder and press `⌘N` in it: the new note is empty and has no title. Click a file in the list, then click a note: the note does not get the PDF.
 
 ## Known gaps
 

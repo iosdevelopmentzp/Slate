@@ -181,6 +181,7 @@ final class EditorStore {
         hasConflict = false
         followsBody = false
         bodyFocus = nil
+        insertion = nil
         recovered = nil
         saveState = .idle
     }
@@ -194,6 +195,7 @@ final class EditorStore {
         isApplying = false
         hasConflict = false
         followsBody = false
+        insertion = nil
         recovered = nil
         journalTask?.cancel()
         saveState = .idle

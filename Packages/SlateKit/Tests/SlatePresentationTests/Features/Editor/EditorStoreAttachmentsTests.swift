@@ -93,6 +93,27 @@ import Testing
         #expect(editor.insertion == nil)
     }
 
+    @Test func anInsertionStaysWithItsNote() async throws {
+        try await open("Inbox/A.md")
+        await editor.pasteImage(Data([1]), fileExtension: "png")
+        #expect(editor.insertion != nil)
+
+        try await open("Inbox/B.md", id: "b")
+
+        #expect(editor.insertion == nil)
+    }
+
+    @Test func closingTheNoteDropsItsInsertion() async throws {
+        try await open("Inbox/A.md")
+        await editor.pasteImage(Data([1]), fileExtension: "png")
+        #expect(editor.insertion != nil)
+
+        harness.navigator.select(nil)
+        await editor.open(nil)
+
+        #expect(editor.insertion == nil)
+    }
+
     @Test func linksResolveAgainstTheNoteFolder() async throws {
         try await open("Tasks/A.md")
 

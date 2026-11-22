@@ -49,6 +49,7 @@ package struct RichTextEditorView: NSViewRepresentable {
         }
         context.coordinator.markdown = $markdown
         controller.setMarkdown(markdown)
+        if let insertion { controller.handleInsertion(token: insertion.token) }
         controller.apply(collapsedSections: collapsedSections)
         return controller.scrollView
     }
