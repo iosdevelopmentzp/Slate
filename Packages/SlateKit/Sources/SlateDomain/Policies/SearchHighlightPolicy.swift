@@ -8,11 +8,8 @@ package enum SearchHighlightPolicy {
             var search = NSRange(location: 0, length: ns.length)
             while search.length > 0 {
                 let found = ns.range(of: word, options: [.caseInsensitive, .diacriticInsensitive], range: search)
-                guard found.location != NSNotFound else { break }
-                let startsWord = found.location == 0 || isBoundary(ns.character(at: found.location - 1))
-                if startsWord {
-                    ranges.append(found)
-                }
+                guard found.location != NSNotFound, found.length > 0 else { break }
+                ranges.append(found)
                 let next = found.upperBound
                 search = NSRange(location: next, length: ns.length - next)
             }
@@ -25,11 +22,6 @@ package enum SearchHighlightPolicy {
         let lower = title.lowercased()
         if lower.hasPrefix(first) { return 2 }
         return words.allSatisfy({ lower.contains($0.lowercased()) }) ? 1 : 0
-    }
-
-    private static func isBoundary(_ character: unichar) -> Bool {
-        guard let scalar = Unicode.Scalar(character) else { return true }
-        return CharacterSet.alphanumerics.contains(scalar) == false
     }
 
     private static func merged(_ ranges: [NSRange]) -> [NSRange] {

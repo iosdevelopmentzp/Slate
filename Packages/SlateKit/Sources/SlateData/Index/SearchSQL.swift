@@ -13,15 +13,9 @@ struct SearchSQL: Sendable {
         for filter in query.excludedFilters {
             add(filter, negated: true)
         }
-        let excluded = FTSMatchBuilder.match(terms: query.excludedTerms, phrases: [])
-        if excluded.isEmpty == false {
-            let any = query.excludedTerms.compactMap { term -> String? in
-                let match = FTSMatchBuilder.match(terms: [term], phrases: [])
-                return match.isEmpty ? nil : match
-            }.joined(separator: " OR ")
-            clauses.append("n.rowid NOT IN (SELECT rowid FROM notes_fts WHERE notes_fts MATCH ?)")
-            arguments.append(any.databaseValue)
-        }
+        let text = FTSTextFilter.notes.clauses(rowid: "n.rowid", query: query)
+        clauses += text.clauses
+        arguments += text.arguments
     }
 
     var whereClause: String {

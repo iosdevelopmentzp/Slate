@@ -15,6 +15,11 @@ import Testing
         #expect(SearchMatchPolicy.matches(note("B", body: "retain cycle"), query) == false)
     }
 
+    @Test func aTermMatchesInTheMiddleOfAWord() {
+        #expect(SearchMatchPolicy.matches(note("A", body: "Relates: BACK-7929"), SearchQuery(terms: ["792"])))
+        #expect(SearchMatchPolicy.matches(note("B", body: "Relates: BACK-7929"), SearchQuery(excludedTerms: ["929"])) == false)
+    }
+
     @Test func filtersAndExclusions() {
         let audio = note("A", body: "x", tags: ["audio/engine"], type: "task")
 

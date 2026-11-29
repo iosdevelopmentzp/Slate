@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 
 enum IndexSchema {
-    static let version = 3
+    static let version = 4
 
     static func migrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
@@ -40,7 +40,7 @@ enum IndexSchema {
                 CREATE TABLE attachments (note_id TEXT NOT NULL, file TEXT NOT NULL);
                 CREATE VIRTUAL TABLE notes_fts USING fts5(
                   note_id UNINDEXED, title, body, tags, ticket,
-                  tokenize = "unicode61 remove_diacritics 2 tokenchars '_-'"
+                  tokenize = "trigram remove_diacritics 1"
                 );
                 """)
             try db.execute(sql: "INSERT INTO notes_fts (notes_fts, rank) VALUES ('rank', 'bm25(0.0, 10.0, 1.0, 4.0, 8.0)')")
@@ -56,7 +56,7 @@ enum IndexSchema {
                 );
                 CREATE VIRTUAL TABLE files_fts USING fts5(
                   path UNINDEXED, name, body,
-                  tokenize = "unicode61 remove_diacritics 2 tokenchars '_-'"
+                  tokenize = "trigram remove_diacritics 1"
                 );
                 """)
             try db.execute(sql: "INSERT INTO files_fts (files_fts, rank) VALUES ('rank', 'bm25(0.0, 10.0, 1.0)')")

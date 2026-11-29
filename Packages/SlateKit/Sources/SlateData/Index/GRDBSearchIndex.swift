@@ -6,6 +6,7 @@ struct GRDBSearchIndex: SearchIndex {
     let writer: any DatabaseWriter
 
     static let tagSeparator = "\u{1F}"
+    static let snippetTokens = 64
     static let summaryColumns = """
         n.id, n.path, n.title, n.type, n.status, n.ticket, n.pinned, n.created, n.updated, n.preview,
         n.open_todos, n.attachment_count, n.header_opaque,
@@ -104,15 +105,20 @@ struct GRDBSearchIndex: SearchIndex {
         let filters = SearchSQL(query: query)
         let hits: [SearchHit] = try await writer.read { db in
             if match.isEmpty {
-                let sql = "SELECT \(Self.summaryColumns) FROM notes n WHERE \(filters.whereClause) ORDER BY n.pinned DESC, n.updated DESC LIMIT ?"
+                let sql = """
+                    SELECT \(Self.summaryColumns), notes_fts.body AS body
+                    FROM notes n LEFT JOIN notes_fts ON notes_fts.rowid = n.rowid
+                    WHERE \(filters.whereClause) ORDER BY n.pinned DESC, n.updated DESC LIMIT ?
+                    """
                 let rows = try Row.fetchAll(db, sql: sql, arguments: StatementArguments(filters.arguments + [limit.databaseValue]))
                 return rows.map { row in
                     let summary = Self.summary(row)
-                    return SearchHit(summary: summary, excerpt: summary.preview, rank: 0)
+                    let excerpt = query.hasText ? SearchMatchPolicy.excerpt(of: row["body"] ?? "", words: query.words) : summary.preview
+                    return SearchHit(summary: summary, excerpt: excerpt, rank: 0)
                 }
             }
             let sql = """
-                SELECT \(Self.summaryColumns), notes_fts.rank AS rank, snippet(notes_fts, 2, '', '', '…', 12) AS snippet
+                SELECT \(Self.summaryColumns), notes_fts.rank AS rank, snippet(notes_fts, 2, '', '', '…', \(Self.snippetTokens)) AS snippet
                 FROM notes_fts JOIN notes n ON n.rowid = notes_fts.rowid
                 WHERE notes_fts MATCH ? AND \(filters.whereClause)
                 ORDER BY notes_fts.rank LIMIT ?
@@ -198,34 +204,36 @@ struct GRDBSearchIndex: SearchIndex {
     func searchFiles(_ query: SearchQuery, limit: Int) async throws -> [FileHit] {
         guard FileIndexPolicy.searchable(query) else { return [] }
         let match = FTSMatchBuilder.match(terms: query.terms, phrases: query.phrases)
-        guard match.isEmpty == false else { return [] }
+        let text = FTSTextFilter.files.clauses(rowid: "f.rowid", query: query)
+        guard match.isEmpty == false || FTSMatchBuilder.short(query.words).isEmpty == false else { return [] }
         var clauses: [String] = []
-        var arguments: [DatabaseValue] = [match.databaseValue]
+        var arguments: [DatabaseValue] = []
+        if match.isEmpty == false {
+            clauses.append("files_fts MATCH ?")
+            arguments.append(match.databaseValue)
+        }
         let spaces = query.filters.compactMap { filter -> String? in if case .space(let name) = filter { name } else { nil } }
         for space in spaces {
             clauses.append("f.space = ? COLLATE NOCASE")
             arguments.append(space.databaseValue)
         }
-        let excluded = query.excludedTerms.compactMap { term -> String? in
-            let match = FTSMatchBuilder.match(terms: [term], phrases: [])
-            return match.isEmpty ? nil : match
-        }
-        if excluded.isEmpty == false {
-            clauses.append("f.rowid NOT IN (SELECT rowid FROM files_fts WHERE files_fts MATCH ?)")
-            arguments.append(excluded.joined(separator: " OR ").databaseValue)
-        }
+        clauses += text.clauses
+        arguments += text.arguments
         arguments.append(limit.databaseValue)
-        let filter = clauses.isEmpty ? "" : " AND " + clauses.joined(separator: " AND ")
+        let excerpt = match.isEmpty ? "files_fts.body" : "snippet(files_fts, 2, '', '', '…', \(Self.snippetTokens))"
+        let order = match.isEmpty ? "f.path" : "files_fts.rank"
         let sql = """
-            SELECT f.path, files_fts.rank AS rank, snippet(files_fts, 2, '', '', '…', 12) AS snippet
+            SELECT f.path, \(match.isEmpty ? "0.0" : "files_fts.rank") AS rank, \(excerpt) AS excerpt
             FROM files_fts JOIN files f ON f.rowid = files_fts.rowid
-            WHERE files_fts MATCH ?\(filter)
-            ORDER BY files_fts.rank LIMIT ?
+            WHERE \(clauses.joined(separator: " AND "))
+            ORDER BY \(order) LIMIT ?
             """
         let values = StatementArguments(arguments)
+        let words = query.words
         return try await writer.read { db in
             try Row.fetchAll(db, sql: sql, arguments: values).map { row in
-                FileHit(path: VaultPath(rawValue: row["path"]), excerpt: row["snippet"] ?? "", rank: row["rank"] ?? 0)
+                let text: String = row["excerpt"] ?? ""
+                return FileHit(path: VaultPath(rawValue: row["path"]), excerpt: match.isEmpty ? SearchMatchPolicy.excerpt(of: text, words: words) : text, rank: row["rank"] ?? 0)
             }
         }
     }

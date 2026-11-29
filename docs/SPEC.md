@@ -330,7 +330,7 @@ The editor is a **thin Markdown text view**, not a rich text editor (ADR 0005). 
 
 ### 6.1 Query language
 
-Free words match title, body, tags and ticket. Words are ANDed. A quoted phrase matches as a phrase. Filters:
+Free words match title, body, tags and ticket. A word matches any part of the text, also inside a word: `792` finds `BACK-7929` (ADR 0028). Words are ANDed. A quoted phrase matches as a phrase. Filters:
 
 | Filter | Meaning |
 |---|---|

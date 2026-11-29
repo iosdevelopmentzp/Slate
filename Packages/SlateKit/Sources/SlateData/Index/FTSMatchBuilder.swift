@@ -1,23 +1,36 @@
 import Foundation
 
 enum FTSMatchBuilder {
+    static let shortestMatch = 3
+
     static func match(terms: [String], phrases: [String]) -> String {
-        let words = terms.compactMap { term -> String? in
-            guard hasText(term) else { return nil }
-            return quote(term) + "*"
-        }
-        let quotedPhrases = phrases.compactMap { phrase -> String? in
-            guard hasText(phrase) else { return nil }
-            return quote(phrase)
-        }
-        return (words + quotedPhrases).joined(separator: " ")
+        (terms + phrases).filter(isLong).map(quote).joined(separator: " ")
+    }
+
+    static func short(_ texts: [String]) -> [String] {
+        texts.filter { hasText($0) && isLong($0) == false }
     }
 
     static func quote(_ text: String) -> String {
         "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
-    private static func hasText(_ text: String) -> Bool {
+    static func likePattern(_ text: String) -> String {
+        var pattern = ""
+        for character in text {
+            if character == "%" || character == "_" || character == "\\" {
+                pattern.append("\\")
+            }
+            pattern.append(character)
+        }
+        return "%" + pattern + "%"
+    }
+
+    static func isLong(_ text: String) -> Bool {
+        hasText(text) && text.unicodeScalars.count >= shortestMatch
+    }
+
+    static func hasText(_ text: String) -> Bool {
         text.unicodeScalars.contains { CharacterSet.alphanumerics.contains($0) }
     }
 }

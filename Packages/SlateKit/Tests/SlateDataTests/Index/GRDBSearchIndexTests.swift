@@ -83,6 +83,40 @@ import Testing
         #expect(try await search("reta") == ["Retain cycle", "Engine notes"])
     }
 
+    @Test func anyPartOfTheTextIsFound() async throws {
+        try await index.upsert(note("Notes/A.md", id: "a", body: "| [BACK-7929](https://example.atlassian.net/browse/BACK-7929) | To Do |"))
+        try await index.upsert(note("Notes/B.md", id: "b", body: "set account_deletion_period in the settings"))
+        try await index.upsert(note("Notes/C.md", id: "c", body: "nothing here"))
+
+        #expect(try await search("7929") == ["A"])
+        #expect(try await search("792") == ["A"])
+        #expect(try await search("ACK-79") == ["A"])
+        #expect(try await search("eletio") == ["B"])
+        #expect(try await search("account_deletion") == ["B"])
+        #expect(try await search("BACK eletio").isEmpty)
+    }
+
+    @Test func aTextShorterThanThreeCharactersIsFoundToo() async throws {
+        try await index.upsert(note("Notes/A.md", id: "a", body: "Relates: BACK-7929"))
+        try await index.upsert(note("Notes/B.md", id: "b", body: "100% done here"))
+        try await index.upsert(note("Notes/C.md", id: "c", body: "nothing"))
+
+        #expect(try await search("29") == ["A"])
+        #expect(try await search("0%") == ["B"])
+        #expect(try await search("e_").isEmpty)
+        #expect(try await search("-29").sorted() == ["B", "C"])
+        #expect(try await index.search(SearchQuery(terms: ["29"]), limit: 5).first?.excerpt.contains("BACK-7929") == true)
+    }
+
+    @Test func aPartOfAFileTextIsFound() async throws {
+        try await index.upsert(files: [file("Work/report.txt", "Ticket BACK-7929 is open"), file("Work/other.txt", "nothing")])
+
+        #expect(try await searchFiles("792") == ["Work/report.txt"])
+        #expect(try await searchFiles("29") == ["Work/report.txt"])
+        #expect(try await searchFiles("t -29") == ["Work/other.txt"])
+        #expect(try await searchFiles("zz").isEmpty)
+    }
+
     @Test func excerptShowsTheMatchingText() async throws {
         try await index.upsert(note("Notes/A.md", id: "a", body: String(repeating: "filler ", count: 40) + "the retain cycle " + String(repeating: "more ", count: 40)))
 
@@ -169,6 +203,20 @@ import Testing
         #expect(try await same.summaries(space: nil).count == 1)
         let other = try GRDBSearchIndex.open(at: url, vaultPath: "/b")
         #expect(try await other.summaries(space: nil).isEmpty)
+    }
+
+    @Test func openRebuildsAFileFromAnOlderVersion() async throws {
+        let folder = try TemporaryDirectory()
+        let url = folder.url.appendingPathComponent("support/index.sqlite")
+        let first = try GRDBSearchIndex.open(at: url, vaultPath: "/a")
+        try await first.upsert(note("Notes/A.md", id: "a", body: "x"))
+        try await first.writer.write { db in
+            try db.execute(sql: "UPDATE meta SET value = ? WHERE key = 'schema_version'", arguments: [String(IndexSchema.version - 1)])
+        }
+
+        let reopened = try GRDBSearchIndex.open(at: url, vaultPath: "/a")
+
+        #expect(try await reopened.summaries(space: nil).isEmpty)
     }
 
     private func file(_ path: String, _ text: String, size: Int = 1) -> IndexedFile {
