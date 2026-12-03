@@ -200,6 +200,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Quick Look shows the image again when you open it from the panel. The preview opened under the panel, so it looked empty; now it opens above every Slate window.
 
 ### Infrastructure
+- `CLAUDE.md` has a Git section: each feature or fix is made on its own branch and squashed into `main` as one commit, and `main` is pushed right after the squash when `Scripts/build.sh` and `Scripts/test.sh` are clean.
 - `mermaid` 12.2.0 is bundled as one JavaScript file in `SlateEditor/Diagrams/Resources/` (ADR 0024). `Packages/SlateKit/Vendored.lock` pins its SHA-256, and `Scripts/check-deps.sh` checks it. `Scripts/check-layers.sh` allows `import WebKit` only in `SlateEditor/Diagrams/`. "Diagrams from Mermaid" left the "Future ideas" list.
 - The `post-commit` and `post-merge` hooks and `Scripts/auto-install.sh` are gone (ADR 0023). `Scripts/update.sh` and `Scripts/update-status.sh` are new; `install.sh` makes the build clone and writes `installed.json`.
 - The `slate-map` skill in `.claude/skills/`: where to look for each topic of the repository (documents, module folders, the other skills, the checks before a commit). `CLAUDE.md` lists it first; `update-docs` keeps it current.

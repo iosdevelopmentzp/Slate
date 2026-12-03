@@ -89,10 +89,11 @@ No company, product, host, ticket prefix, branch pattern or person name appears 
   git merge --squash feat/<short-name>
   git commit
   git branch -D feat/<short-name>
+  git push origin main
   ```
 
   Use `-D`: after a squash, git does not see the branch as merged.
 - The squashed commit has one Conventional Commits message: `type(scope): summary`, then a body that says what changed for the user and why, in plain English.
 - A later fix to a feature that is already on `main` is a new branch and a new commit. Never rewrite `main` after a push.
 - Several features in one session: one branch each, squashed into `main` one after the other.
-- Push `main` only when the owner asks. Update Now installs the pushed `main` (ADR 0023), so a push is a release.
+- Push `main` right after each squash, without asking, when `Scripts/build.sh` and `Scripts/test.sh` are clean on `main`. Update Now installs the pushed `main` (ADR 0023), so a push is a release: never push a red build, a failing test or unfinished work. If a check fails, do not push; fix it on a new branch first. A failed push (no network, a rejected push) is reported to the owner, never forced.
