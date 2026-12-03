@@ -70,6 +70,10 @@ struct RootView: View {
         .onChange(of: noteList.source) {
             layout.showsList = true
         }
+        .onChange(of: navigator.revealCount) {
+            search.clear()
+            layout.showsList = true
+        }
         .onChange(of: navigator.selectedNote, initial: true) { _, id in
             Task { await editor.open(id) }
         }

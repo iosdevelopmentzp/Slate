@@ -47,4 +47,15 @@ import Testing
         Navigator(store: store).show(.all)
         #expect(Navigator(store: store).source == .all)
     }
+
+    @Test func revealShowsTheSourceAndCountsEveryRequest() {
+        let navigator = Navigator(store: InMemoryKeyValueStore())
+        let source = ListSource.folder(FolderPath(rawValue: "Work/iOS"))
+
+        navigator.reveal(source)
+        navigator.reveal(source)
+
+        #expect(navigator.source == source)
+        #expect(navigator.revealCount == 2)
+    }
 }

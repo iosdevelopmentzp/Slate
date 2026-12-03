@@ -194,12 +194,25 @@ final class VaultStore {
             toaster.show("Slate found no such folder")
             return
         }
-        var parent = found.parent
+        expandParents(of: found)
+        navigator.show(.showing(found))
+    }
+
+    func reveal(_ folder: FolderPath?) {
+        guard let folder else {
+            navigator.reveal(.all)
+            return
+        }
+        expandParents(of: folder)
+        navigator.reveal(.showing(folder))
+    }
+
+    private func expandParents(of folder: FolderPath) {
+        var parent = folder.parent
         while let folder = parent {
             setExpanded(folder, true)
             parent = folder.parent
         }
-        navigator.show(.showing(found))
     }
 
     func isExpanded(_ folder: FolderPath) -> Bool {

@@ -29,6 +29,7 @@ final class Navigator {
     }
 
     private(set) var history = NavigationHistory()
+    private(set) var revealCount = 0
     @ObservationIgnored private var isRestoring = false
     @ObservationIgnored private let store: any KeyValueStore
 
@@ -73,6 +74,11 @@ final class Navigator {
 
     func show(_ source: ListSource) {
         self.source = source
+    }
+
+    func reveal(_ source: ListSource) {
+        show(source)
+        revealCount += 1
     }
 
     func select(_ id: NoteID?) {

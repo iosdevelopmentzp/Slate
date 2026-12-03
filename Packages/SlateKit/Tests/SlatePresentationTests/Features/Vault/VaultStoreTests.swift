@@ -55,6 +55,37 @@ import Testing
         #expect(vault.isExpanded(FolderPath(rawValue: "Tasks/Clients")))
     }
 
+    @Test func revealShowsTheFolderOpensItsParentsAndCountsTheRequest() async {
+        harness.spies.files.seedFolder(FolderPath(rawValue: "Tasks/Clients/Old"))
+        await vault.refresh()
+
+        vault.reveal(FolderPath(rawValue: "Tasks/Clients/Old"))
+
+        #expect(harness.navigator.source == .folder(FolderPath(rawValue: "Tasks/Clients/Old")))
+        #expect(harness.navigator.revealCount == 1)
+        #expect(vault.isExpanded(FolderPath(rawValue: "Tasks")))
+        #expect(vault.isExpanded(FolderPath(rawValue: "Tasks/Clients")))
+        #expect(vault.isExpanded(FolderPath(rawValue: "Tasks/Clients/Old")) == false)
+    }
+
+    @Test func revealOfATopFolderShowsItsSpace() async {
+        await vault.refresh()
+
+        vault.reveal(FolderPath(rawValue: "Notes"))
+
+        #expect(harness.navigator.source == .space(SpaceName(rawValue: "Notes")))
+    }
+
+    @Test func revealWithoutAFolderShowsAllNotes() async {
+        await vault.refresh()
+        harness.navigator.show(.space(SpaceName(rawValue: "Notes")))
+
+        vault.reveal(nil)
+
+        #expect(harness.navigator.source == .all)
+        #expect(harness.navigator.revealCount == 1)
+    }
+
     @Test func openFolderThatDoesNotExistSaysSo() async {
         await vault.refresh()
         harness.navigator.show(.space(SpaceName(rawValue: "Notes")))

@@ -8,6 +8,7 @@ struct SidebarView: View {
     @Environment(SearchStore.self) private var search
     @Environment(FolderFilesStore.self) private var files
     @Environment(WindowLayout.self) private var layout
+    @Environment(Navigator.self) private var navigator
     @Environment(\.openSettings) private var openSettings
 
     @State private var dropTarget: FolderPath?
@@ -15,50 +16,60 @@ struct SidebarView: View {
     @State private var isTopDropTarget = false
 
     var body: some View {
-        @Bindable var vault = vault
         VStack(spacing: 0) {
             topBar
-            ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
-                    sourceRow(.all, title: "All notes", icon: "tray.full", count: store.count(in: nil))
-                        .contextMenu {
-                            Button("Show in Finder", systemImage: "folder") { Task { await files.reveal(folder: nil) } }
-                            Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(folder: nil) }
-                        }
-                    ForEach(rows(for: vault.folderSpaces)) { row in
-                        folder(row)
-                        if row.id == fieldAfter, case .newInside(let parent) = vault.editing {
-                            FolderNameField(
-                                name: $vault.draftName,
-                                icon: "folder",
-                                tint: Tint.blue.color,
-                                onCommit: { Task { await vault.commitEdit() } },
-                                onCancel: { vault.cancelEdit() }
-                            )
-                            .padding(.leading, CGFloat(parent.depth) * 14 + 18)
-                        }
+            ScrollViewReader { proxy in
+                folderList
+                    .onChange(of: navigator.revealCount) {
+                        guard let folder = store.source.folder else { return }
+                        withAnimation(Theme.hoverAnimation) { proxy.scrollTo(folder, anchor: .center) }
                     }
-                    if vault.editing == .new {
-                        FolderNameField(
-                            name: $vault.draftName,
-                            icon: "folder.fill",
-                            tint: Tint.blue.color,
-                            onCommit: { Task { await vault.commitEdit() } },
-                            onCancel: { vault.cancelEdit() }
-                        )
-                    }
-                    projectsSection
-                    sourceRow(.trash, title: "Trash", icon: "trash", count: nil)
-                        .padding(.top, 10)
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 8)
             }
             UpdateButton()
             newFolderButton
         }
         .frame(maxHeight: .infinity)
         .background(Theme.base)
+    }
+
+    private var folderList: some View {
+        @Bindable var vault = vault
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                sourceRow(.all, title: "All notes", icon: "tray.full", count: store.count(in: nil))
+                    .contextMenu {
+                        Button("Show in Finder", systemImage: "folder") { Task { await files.reveal(folder: nil) } }
+                        Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(folder: nil) }
+                    }
+                ForEach(rows(for: vault.folderSpaces)) { row in
+                    folder(row)
+                    if row.id == fieldAfter, case .newInside(let parent) = vault.editing {
+                        FolderNameField(
+                            name: $vault.draftName,
+                            icon: "folder",
+                            tint: Tint.blue.color,
+                            onCommit: { Task { await vault.commitEdit() } },
+                            onCancel: { vault.cancelEdit() }
+                        )
+                        .padding(.leading, CGFloat(parent.depth) * 14 + 18)
+                    }
+                }
+                if vault.editing == .new {
+                    FolderNameField(
+                        name: $vault.draftName,
+                        icon: "folder.fill",
+                        tint: Tint.blue.color,
+                        onCommit: { Task { await vault.commitEdit() } },
+                        onCancel: { vault.cancelEdit() }
+                    )
+                }
+                projectsSection
+                sourceRow(.trash, title: "Trash", icon: "trash", count: nil)
+                    .padding(.top, 10)
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 8)
+        }
     }
 
     @ViewBuilder

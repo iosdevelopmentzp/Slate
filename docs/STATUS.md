@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-17
+Last updated: 2026-12-03
 
 ## Stage
 
@@ -8,7 +8,7 @@ Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), ag
 
 2026-11-17: `slate mcp` restarts its server after an install (decision 215), folder paths and `slate://folder` links for agents (216), the Log archive of task notes (217), and Ask Claude (ADR 0027, decision 218). Slate opens without a network when the notes folder is in iCloud Drive (decision 219).
 
-Next: the owner's manual checks (open from 40 on, new ones up to 163), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
+Next: the owner's manual checks (open from 40 on, new ones up to 164), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -335,6 +335,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 223. A diagram can be seen large and saved. Quick Look and Open show a PDF: `MermaidRenderer` already made one for the picture, so `DiagramPicture` keeps it and Preview zooms without blur. Save to Downloads and Copy Image give a PNG at 2x, because a PNG pastes into chats and trackers. Both use the light theme on white, drawn once more when the window is dark, so the file reads in any app. The hover buttons sit left of Copy Code in the top strip of the block; the right-click menu and the double-click work on the picture only, so a click on the code still edits it.
 
+224. The open note shows where it is. A note opened from search or by an agent (`slate://`) kept the old folder in the list and the sidebar, and the note itself showed no folder. Now the top row of the note, after Back and Forward, shows its folders (`NoteLocationBar`, `NoteLocationMapper`); a click reveals the folder: `VaultStore.reveal` opens its parents in the tree and calls `Navigator.reveal`, whose `revealCount` makes `RootView` close the search and show the list, and the sidebar and the list scroll to the folder and the note. The sidebar keeps one selection, the folder shown in the list; a second mark for the folder of the open note would make it unclear which folder the list shows. No info button: the title row has six buttons already, and the path menu has Show in Finder, Copy Path and Copy Link.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.
@@ -639,6 +641,7 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 
 162. Search for `7929` in a folder where a note has `BACK-7929` in a table link: the note shows, with `7929` highlighted. Search for `792` and for `29`: the same note shows. The first launch after the update shows the notes after the index is built.
 163. In a note with a Mermaid diagram, hover the diagram: Quick Look and Save show left of Copy Code. Double-click the picture: Quick Look opens and zooms. Right-click → Open: Preview shows the PDF, sharp when you zoom in. Right-click → Save to Downloads: `<note> diagram.png` is in Downloads, light on white also in dark mode. Right-click → Copy Image and paste into Slack: the picture shows.
+164. Search all notes and open a note in a sub-folder: the top row of the note shows its folders after Back and Forward, the first in its folder colour. Click the last folder: the search closes, the sidebar opens the tree down to it and marks it, the list shows it and scrolls to the note. Open a note by a `slate://` link from an agent, press `⌥⌘R`: the same. Make the window narrow: the middle folders fold into "…", which lists them. Right-click a folder in the path: Show in Finder, Copy Path, Copy Link work. Open a file from the list: its path shows the same way.
 
 ## Known gaps
 

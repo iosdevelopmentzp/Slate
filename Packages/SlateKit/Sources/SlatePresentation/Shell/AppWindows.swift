@@ -128,6 +128,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         let vault = assembly.vault
         let settings = assembly.settings
         let editor = assembly.editor
+        let navigator = assembly.navigator
         let selectNeighbour: (Int) -> Void = { offset in
             noteList.selectNeighbour(offset, in: search.isActive ? search.results.map(\.summary) : nil)
         }
@@ -135,6 +136,10 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         var go: [Command] = [
             Command(title: "Back", key: String(UnicodeScalar(NSLeftArrowFunctionKey)!), modifiers: [.command, .control]) { noteList.goBack() },
             Command(title: "Forward", key: String(UnicodeScalar(NSRightArrowFunctionKey)!), modifiers: [.command, .control]) { noteList.goForward() },
+            Command(title: "Show in Folder", key: "r", modifiers: [.command, .option]) {
+                guard let path = navigator.selectedFile ?? editor.document?.path else { return }
+                vault.reveal(path.folderPath)
+            },
             Command(title: "Previous Note", key: String(UnicodeScalar(NSUpArrowFunctionKey)!), modifiers: [.command]) {
                 if TextFocus.isEditingText { TextFocus.send(#selector(NSResponder.moveToBeginningOfDocument(_:))) } else { selectNeighbour(-1) }
             },

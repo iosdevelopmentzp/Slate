@@ -151,6 +151,7 @@ Packages/SlateKit/
       Features/NoteList/         NoteListStore, Models/ (NoteRowModel, NoteRowMapper, NoteRowActions, TrashRowModel, TrashRowMapper), Views/ (NoteListColumn, NoteListView, NoteCard, NoteRowMenu, TrashListView, TrashRow)
       Features/Editor/           EditorStore (+Attachments, +Journal), Models/ (SaveState, BodyFocus, MarkdownInsertion, FormatBarMapper, FormatButtonModel, FormatStyleModel), Views/ (EditorView, FormatBar, FormatButton, ConflictBanner, RecoveryBanner)
       Features/Search/           SearchStore, Models/ (SearchResultRowModel, SearchResultMapper), Views/ (SearchResultsView, SearchResultRow)
+      Features/Location/         Models/ (NoteLocationModel, NoteLocationMapper, LocationSegment, LocationItem, LocationActions), Views/ (NoteLocationBar, LocationPath, LocationSegmentButton, LocationMoreMenu): the folders of the open note or file in the top row of the note
       Features/Capture/          CaptureStore, Views/ (CaptureView, CaptureTextView)
       Features/History/          HistoryStore, Views/
       Features/Settings/         SettingsStore, Views/ (SettingsView, GeneralSettingsView with Check-up, ShortcutSettingsView)
@@ -406,7 +407,7 @@ package struct EditorHandlers {
 
 | Store | Owns | Gets in `init` |
 |---|---|---|
-| `VaultStore` | The folders: create, inline rename, delete with inline confirmation and Undo, reorder, colour and icon (S2); sub-folders: the list from disk, the open state of the tree (saved), create inside, rename, delete with Undo (ADR 0011). Holds the editing and confirmation state of the sidebar | config, files, the space and folder use cases, `KeyValueStore`, `Navigator`, `Toaster`, `ActivityLog`, `AppEvents` |
+| `VaultStore` | The folders: create, inline rename, delete with inline confirmation and Undo, reorder, colour and icon (S2); sub-folders: the list from disk, the open state of the tree (saved), create inside, rename, delete with Undo (ADR 0011). `reveal(_:)` opens the parents of a folder and shows it through `Navigator.reveal`, which counts the request so the sidebar and the list scroll to it. Holds the editing and confirmation state of the sidebar | config, files, the space and folder use cases, `KeyValueStore`, `Navigator`, `Toaster`, `ActivityLog`, `AppEvents` |
 | `NoteListStore` | summaries, trash items, filter text, the trash confirmation; create, pin, move with Undo, duplicate, trash with Undo, restore. The list source (all, a space, the Trash) and the selection live in `Navigator` | index, trash, use cases (create, updateHeader, move, archive, duplicate, trash, restore), `Navigator`, `Toaster`, `ActivityLog`, `AppEvents`, `KeyValueStore` |
 | `FolderFilesStore` | ADR 0014: the files of the open folder that are not notes, the file being renamed; select a file (ADR 0020), Quick Look, Open, Show in Finder, Save to Downloads, Copy Path, import from Finder, rename that keeps the extension and the selection, Move to Trash with Undo | `VaultFileStore`, `WorkspaceOpening`, `NoteExporting`, `Navigator`, `Toaster`, `ActivityLog`, `AppEvents` |
 | `SearchStore` files | ADR 0020: `fileResults` from `searchFiles` with the same query and folder scope as the notes; `open(FileHit)` selects the file | `SearchIndex`, `Navigator` |

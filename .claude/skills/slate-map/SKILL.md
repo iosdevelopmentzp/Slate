@@ -42,6 +42,7 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | Code colours | `SlateEditor/Highlighting/` |
 | Note screen, format bar, banners | `SlatePresentation/Features/Editor/` |
 | Notes list, Back and Forward | `SlatePresentation/Features/NoteList/`, `Shared/Navigator.swift`, `Shared/NavigationHistory.swift` |
+| The folders of the open note over the title, Show in Folder (`⌥⌘R`) | `SlatePresentation/Features/Location/`, `VaultStore.reveal`, `Navigator.reveal` |
 | Folders, sidebar, menus, window | `SlatePresentation/Features/Vault/`, `Shell/` (`SidebarView`, `MainMenuBuilder`, `AppWindows`) |
 | Versions and folder changes | `SlatePresentation/Features/History/`, `SlateData/History/` |
 | Search | `SlatePresentation/Features/Search/`, `SlateData/Index/` |

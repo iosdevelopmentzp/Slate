@@ -14,8 +14,17 @@ struct NoteListView: View {
     @State private var dropTarget: FolderPath?
     @State private var isFileDropTarget = false
     @State private var versionsOf: VaultPath?
+    @State private var scrollTarget: NavigationPlace?
 
     var body: some View {
+        content
+            .onChange(of: navigator.revealCount) {
+                scrollTarget = navigator.place
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if store.source == .trash {
             TrashListView()
         } else if search.isActive {
@@ -56,25 +65,54 @@ struct NoteListView: View {
                 Task { await store.createNote() }
             }
         } else {
-            ScrollView {
-                LazyVStack(spacing: Theme.cardGap) {
-                    ForEach(folders) { model in
-                        subfolder(model)
-                    }
-                    ForEach(notes) { summary in
-                        card(summary, now: now)
-                    }
-                    if files.files.isEmpty == false {
-                        ListSectionHeader("Files", detail: "\(files.files.count)")
-                        ForEach(files.files, id: \.path) { meta in
-                            file(meta, now: now)
-                        }
-                    }
-                }
-                .padding(.horizontal, Theme.columnPadding)
-                .padding(.bottom, Theme.columnPadding)
+            ScrollViewReader { proxy in
+                list(notes: notes, folders: folders, now: now)
+                    .task(id: scrollTarget) { await scroll(proxy) }
+                    .onChange(of: files.files) { Task { await scroll(proxy) } }
             }
         }
+    }
+
+    private func list(notes: [NoteSummary], folders: [FolderRowModel], now: Date) -> some View {
+        ScrollView {
+            LazyVStack(spacing: Theme.cardGap) {
+                ForEach(folders) { model in
+                    subfolder(model)
+                }
+                ForEach(notes) { summary in
+                    card(summary, now: now)
+                }
+                if files.files.isEmpty == false {
+                    ListSectionHeader("Files", detail: "\(files.files.count)")
+                    ForEach(files.files, id: \.path) { meta in
+                        file(meta, now: now)
+                    }
+                }
+            }
+            .padding(.horizontal, Theme.columnPadding)
+            .padding(.bottom, Theme.columnPadding)
+        }
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy) async {
+        guard let target = scrollTarget, isListed(target) else { return }
+        await Task.yield()
+        withAnimation(Theme.hoverAnimation) {
+            if let file = target.file {
+                proxy.scrollTo(file, anchor: .center)
+            } else if let note = target.note {
+                proxy.scrollTo(note, anchor: .center)
+            }
+        }
+        scrollTarget = nil
+    }
+
+    private func isListed(_ place: NavigationPlace) -> Bool {
+        if let file = place.file {
+            return files.files.contains { $0.path == file }
+        }
+        guard let note = place.note else { return false }
+        return store.visibleNotes.contains { $0.id == note }
     }
 
     private func card(_ summary: NoteSummary, now: Date) -> some View {

@@ -7,6 +7,7 @@ struct PanelToggles: View {
 
     static let topPadding: CGFloat = 4
     static let height = topPadding + IconButton.side
+    static let trailingSpace: CGFloat = 64
 
     var body: some View {
         HStack(spacing: 4) {
@@ -24,8 +25,11 @@ struct PanelToggles: View {
             IconButton(systemImage: "chevron.right", help: "Forward (⌃⌘→)") { noteList.goForward() }
                 .disabled(noteList.canGoForward == false)
                 .accessibilityLabel("Forward")
+            NoteLocationBar()
+                .padding(.leading, 6)
         }
         .padding(.top, Self.topPadding)
+        .padding(.trailing, Self.trailingSpace)
         .padding(.leading, layout.showsSidebar || layout.showsList ? 10 : WindowLayout.trafficLightsWidth)
     }
 
