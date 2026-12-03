@@ -7,6 +7,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 ## [Unreleased]
 
 ### Added
+- Look at a diagram closely and save it. Double-click a Mermaid diagram, or click the new expand button over it, to see it in Quick Look, where you can zoom. Right-click it for Quick Look, Open (a PDF in Preview, sharp at any zoom), Copy Image and Save to Downloads (a PNG named after the note). The saved and copied pictures use the light theme on white, also in dark mode.
 - Ask Claude about a note (ADR 0027). The sparkles button next to the title has Summarize, Open Items, Standup Update and Ask a Question…. Slate runs your local `claude` command; the answer shows in a card under the title with Insert (at the caret), Copy and Close. Your own prompts are Markdown files in `.slate/prompts/` of the notes folder: the file name is the menu item, the text is the instruction. Claude only reads the note; it changes nothing.
 - The Log of a task note stays short. It keeps the newest 20 entries; when an agent logs more, the oldest move to a note "ABC-123 Log archive" in the task folder, and the Log links to it. The Log section of a task note shows collapsed until you open it; Slate remembers if you do.
 - Give a folder to an agent. Copy Path or the new Copy Link in the menu of a folder: `slate mcp` takes the absolute path, a `~` path or the `slate://folder?path=…` link wherever a tool asks for a folder. Before, an absolute folder path was refused, so agents read the files around Slate. A `slate://folder` link opens the folder in Slate.

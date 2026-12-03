@@ -15,4 +15,9 @@ enum PasteboardWriter {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects([image])
     }
+
+    static func writeImage(_ png: Data) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setData(png, forType: .png)
+    }
 }

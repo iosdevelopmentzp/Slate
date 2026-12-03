@@ -36,7 +36,7 @@ final class MermaidRenderer: NSObject, WKNavigationDelegate {
             guard let data = try? await webView.pdf(configuration: configuration), let image = Self.image(fromPDF: data, size: size) else {
                 return DiagramPicture(image: nil, size: .zero, error: DiagramDrawing.unknownError)
             }
-            return DiagramPicture(image: image, size: size)
+            return DiagramPicture(image: image, size: size, pdf: data)
         }
     }
 

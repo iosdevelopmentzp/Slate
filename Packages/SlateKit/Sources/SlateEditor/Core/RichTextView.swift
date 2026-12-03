@@ -216,6 +216,11 @@ final class RichTextView: NSTextView {
         controller?.removeImage(at: sender.tag)
     }
 
+    @objc func slateDiagramAction(_ sender: NSMenuItem) {
+        guard let choice = sender.representedObject as? DiagramMenuChoice else { return }
+        controller?.performDiagramAction(choice.action, at: choice.location)
+    }
+
     @objc func slateImageAction(_ sender: NSMenuItem) {
         guard let choice = sender.representedObject as? ImageMenuChoice else { return }
         controller?.handlers.attachment(choice.path, choice.action)

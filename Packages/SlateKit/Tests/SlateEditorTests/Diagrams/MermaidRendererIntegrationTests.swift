@@ -14,6 +14,7 @@ import Testing
         #expect(picture.image != nil)
         #expect(picture.size.width > 0)
         #expect(picture.size.height > 0)
+        #expect(picture.pdf?.isEmpty == false)
     }
 
     @Test func aDarkDiagramIsDrawnToo() async {

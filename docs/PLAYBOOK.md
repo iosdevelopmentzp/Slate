@@ -139,6 +139,7 @@ Copy `ShellRunner`, `ShellResult`, `LineBatcher`, `CommandFormatter` from `../De
 - Trap: the PDF has a white page under the diagram unless the web view draws no background: `setValue(false, forKey: "drawsBackground")` and `underPageBackgroundColor = .clear`. Draw the page with `CGContext.drawPDFPage` in an `NSImage` drawing handler; the image stays vector.
 - Trap: a content rule list `url-filter` has no `|` ("Disjunctions are not supported yet"); write one rule per scheme.
 - Trap: two code blocks in a row with the same language are one run of `slate.language`; walk the paragraphs inside a run.
+- Trap: set `NSBitmapImageRep.size` before `NSGraphicsContext(bitmapImageRep:)`. The context takes its scale from the size at creation, so a size set later draws a 2x picture into a quarter of the bitmap. `DiagramExport.png` sets the size first.
 - Trap: `cacheDisplay(in:to:)` of a TextKit 2 text view gives an empty picture offscreen. For a picture of the editor in a test, call `draw(at:in:)` of each layout fragment into a bitmap context.
 
 ## 10. GRDB and FTS5 — verified (M3)

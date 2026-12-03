@@ -210,7 +210,7 @@ final class RichTextStyler {
         let shown = text.attribute(.slateDiagram, at: paragraph.location, effectiveRange: nil) as? DiagramPicture
         var picture = diagram(source) ?? shown
         if let found = picture, found.image == nil, let error = found.error, let image = shown?.image {
-            picture = DiagramPicture(image: image, size: shown?.size ?? .zero, error: error)
+            picture = DiagramPicture(image: image, size: shown?.size ?? .zero, error: error, pdf: shown?.pdf)
         }
         let area = DiagramLayout.areaHeight(of: picture, blockWidth: blockWidth, scale: configuration.scale)
         let style = (paragraphStyle(for: block).mutableCopy() as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()

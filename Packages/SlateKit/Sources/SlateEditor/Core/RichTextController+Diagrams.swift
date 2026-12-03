@@ -51,7 +51,7 @@ extension RichTextController {
         return paragraph.location
     }
 
-    private func diagramSource(of paragraph: NSRange) -> String {
+    func diagramSource(of paragraph: NSRange) -> String {
         DiagramSource.text(of: string.substring(with: contentRange(of: paragraph)))
     }
 

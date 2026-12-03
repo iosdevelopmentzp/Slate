@@ -8,7 +8,7 @@ Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), ag
 
 2026-11-17: `slate mcp` restarts its server after an install (decision 215), folder paths and `slate://folder` links for agents (216), the Log archive of task notes (217), and Ask Claude (ADR 0027, decision 218). Slate opens without a network when the notes folder is in iCloud Drive (decision 219).
 
-Next: the owner's manual checks (open from 40 on, new ones up to 162), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
+Next: the owner's manual checks (open from 40 on, new ones up to 163), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -333,6 +333,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 222. Search finds any part of the text (ADR 0028). The FTS5 tokenizer was `unicode61 tokenchars '_-'` with prefix queries, so `BACK-7929` was one token and `7929` found nothing. Now both FTS tables use `trigram remove_diacritics 1`; a word of three or more characters is a quoted `MATCH`, a shorter one a `LIKE` (`FTSTextFilter`), because a trigram `MATCH` needs three characters. `SearchHighlightPolicy` matches anywhere too, so the mock search and the result highlight agree with the index. `IndexSchema.version` is 4; the index file is built again once. 10,000 generated notes: full scan 9.9 s, search 43 ms median.
 
+223. A diagram can be seen large and saved. Quick Look and Open show a PDF: `MermaidRenderer` already made one for the picture, so `DiagramPicture` keeps it and Preview zooms without blur. Save to Downloads and Copy Image give a PNG at 2x, because a PNG pastes into chats and trackers. Both use the light theme on white, drawn once more when the window is dark, so the file reads in any app. The hover buttons sit left of Copy Code in the top strip of the block; the right-click menu and the double-click work on the picture only, so a click on the code still edits it.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.
@@ -636,6 +638,7 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 161. Drag a PDF into a note. Make a new folder and press `⌘N` in it: the new note is empty and has no title. Click a file in the list, then click a note: the note does not get the PDF.
 
 162. Search for `7929` in a folder where a note has `BACK-7929` in a table link: the note shows, with `7929` highlighted. Search for `792` and for `29`: the same note shows. The first launch after the update shows the notes after the index is built.
+163. In a note with a Mermaid diagram, hover the diagram: Quick Look and Save show left of Copy Code. Double-click the picture: Quick Look opens and zooms. Right-click → Open: Preview shows the PDF, sharp when you zoom in. Right-click → Save to Downloads: `<note> diagram.png` is in Downloads, light on white also in dark mode. Right-click → Copy Image and paste into Slack: the picture shows.
 
 ## Known gaps
 

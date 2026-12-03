@@ -256,6 +256,17 @@ struct EditorView: View {
                     if let url = editor.resolveLink(link) { PasteboardWriter.writeImage(at: url) }
                 }
             },
+            diagram: { export, action in
+                switch action {
+                case .quickLook: Task { await editor.openDiagram(export.pdf, quickLook: true) }
+                case .open: Task { await editor.openDiagram(export.pdf, quickLook: false) }
+                case .saveToDownloads: Task { await editor.saveDiagram(export.png) }
+                case .copyImage:
+                    PasteboardWriter.writeImage(export.png)
+                    editor.toaster.show("Copied the diagram")
+                case .markUp, .reveal: break
+                }
+            },
             pasteImage: { data, fileExtension in Task { await editor.pasteImage(data, fileExtension: fileExtension) } },
             pasteFiles: { urls in Task { await editor.pasteFiles(urls) } },
             requestScreenshot: { kind in

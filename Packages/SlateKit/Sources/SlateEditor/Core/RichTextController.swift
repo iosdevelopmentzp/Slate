@@ -25,6 +25,8 @@ final class RichTextController: NSObject {
     let tailMarker = TailMarkerView()
     let linkBar = LinkBar()
     let codeCopyButton = CodeCopyButton()
+    let diagramZoomButton = BlockIconButton(symbol: "arrow.up.left.and.arrow.down.right", label: "Quick Look")
+    let diagramSaveButton = BlockIconButton(symbol: "arrow.down.to.line", label: "Save to Downloads")
     let suggestionList = NoteSuggestionList()
     var wikiNames: [String]?
     var wikiNamesTask: Task<Void, Never>?
@@ -94,6 +96,14 @@ final class RichTextController: NSObject {
             guard let self else { return }
             copyCode(at: location)
         }
+        diagramZoomButton.onPress = { [weak self] location in
+            guard let self else { return }
+            performDiagramAction(.quickLook, at: location)
+        }
+        diagramSaveButton.onPress = { [weak self] location in
+            guard let self else { return }
+            performDiagramAction(.saveToDownloads, at: location)
+        }
         imageButton.onSave = { [weak self] path in
             guard let self else { return }
             handlers.attachment(path, .saveToDownloads)
@@ -159,6 +169,7 @@ final class RichTextController: NSObject {
         imageTarget = nil
         linkBar.hide()
         codeCopyButton.hide()
+        hideDiagramButtons()
         hideWikiCompletion()
         publishTask?.cancel()
         publishTask = nil

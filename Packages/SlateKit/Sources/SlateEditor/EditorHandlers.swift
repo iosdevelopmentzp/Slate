@@ -5,6 +5,7 @@ package struct EditorHandlers {
     package var resolveImage: (String) -> URL?
     package var openLink: (EditorLink) -> Void
     package var attachment: (String, AttachmentAction) -> Void
+    package var diagram: (DiagramExport, AttachmentAction) -> Void
     package var pasteImage: (Data, String) -> Void
     package var pasteFiles: ([URL]) -> Void
     package var requestScreenshot: (ScreenshotKind) -> Void
@@ -17,6 +18,7 @@ package struct EditorHandlers {
         resolveImage: @escaping (String) -> URL? = { _ in nil },
         openLink: @escaping (EditorLink) -> Void = { _ in },
         attachment: @escaping (String, AttachmentAction) -> Void = { _, _ in },
+        diagram: @escaping (DiagramExport, AttachmentAction) -> Void = { _, _ in },
         pasteImage: @escaping (Data, String) -> Void = { _, _ in },
         pasteFiles: @escaping ([URL]) -> Void = { _ in },
         requestScreenshot: @escaping (ScreenshotKind) -> Void = { _ in },
@@ -28,6 +30,7 @@ package struct EditorHandlers {
         self.resolveImage = resolveImage
         self.openLink = openLink
         self.attachment = attachment
+        self.diagram = diagram
         self.pasteImage = pasteImage
         self.pasteFiles = pasteFiles
         self.requestScreenshot = requestScreenshot

@@ -16,6 +16,10 @@ extension RichTextController {
             toggleCheckbox(at: location)
             return true
         }
+        if event.clickCount == 2, let location = diagramHit(at: point) {
+            performDiagramAction(.quickLook, at: location)
+            return true
+        }
         let index = characterIndex(at: point)
         if event.modifierFlags.contains(.command), let index, openLink(at: index) {
             return true

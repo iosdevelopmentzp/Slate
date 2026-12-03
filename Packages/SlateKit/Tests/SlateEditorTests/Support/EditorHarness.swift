@@ -107,7 +107,20 @@ final class EditorHarness {
     }
 
     static func diagramPicture(size: CGSize = CGSize(width: 200, height: 100)) -> DiagramPicture {
-        DiagramPicture(image: NSImage(size: size), size: size)
+        let pdf = diagramPDF(size: size)
+        return DiagramPicture(image: MermaidRenderer.image(fromPDF: pdf, size: size), size: size, pdf: pdf)
+    }
+
+    static func diagramPDF(size: CGSize) -> Data {
+        let data = NSMutableData()
+        var box = CGRect(origin: .zero, size: size)
+        guard let consumer = CGDataConsumer(data: data as CFMutableData), let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
+        context.beginPDFPage(nil)
+        context.setFillColor(NSColor.systemBlue.cgColor)
+        context.fill(CGRect(x: 10, y: 10, width: size.width - 20, height: size.height - 20))
+        context.endPDFPage()
+        context.closePDF()
+        return data as Data
     }
 
     func waitForDiagrams() async {
