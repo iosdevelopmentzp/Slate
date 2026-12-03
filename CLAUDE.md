@@ -70,10 +70,29 @@ No company, product, host, ticket prefix, branch pattern or person name appears 
 
 ## Working rules for the build agent
 
-- One feature ID at a time (`docs/SPEC.md` section 4). Finish it end to end: Domain, Data, Presentation, tests, a manual check, `CHANGELOG.md`. Then commit.
+- One feature ID at a time (`docs/SPEC.md` section 4). Finish it end to end: Domain, Data, Presentation, tests, a manual check, `CHANGELOG.md`. Then squash it into `main` as one commit (see "Git" below).
 - Read `docs/PLAYBOOK.md` before touching a topic it covers. Do not rediscover those problems.
 - Run `Scripts/build.sh` and `Scripts/test.sh` after every change. Both clean before a commit.
 - A step that fails twice in a row: stop, write what failed and what was tried into `docs/STATUS.md` under "Known gaps", and continue with the next item. Do not loop.
 - Never widen the task: no refactor of untouched code, no new abstraction without a second user, no new package without an ADR.
 - When a doc and the code disagree, fix one of them in the same session and say which.
 - The skills under `.claude/skills/` were copied from DevHub. Treat their examples as patterns, take the Slate types from `docs/ARCHITECTURE.md`, and update a skill the first time its topic is touched.
+
+## Git: one feature, one commit on `main`
+
+- `main` gets exactly one commit per feature or fix. Never commit unfinished work on `main`.
+- Start every feature or fix on its own branch from the newest `main`: `git switch -c feat/<short-name> main` (or `fix/`, `docs/`, `chore/`). Commit on the branch as often as is useful.
+- When it is done (`Scripts/build.sh` and `Scripts/test.sh` clean, `CHANGELOG.md` and `docs/STATUS.md` updated), squash it into `main`:
+
+  ```sh
+  git switch main
+  git merge --squash feat/<short-name>
+  git commit
+  git branch -D feat/<short-name>
+  ```
+
+  Use `-D`: after a squash, git does not see the branch as merged.
+- The squashed commit has one Conventional Commits message: `type(scope): summary`, then a body that says what changed for the user and why, in plain English.
+- A later fix to a feature that is already on `main` is a new branch and a new commit. Never rewrite `main` after a push.
+- Several features in one session: one branch each, squashed into `main` one after the other.
+- Push `main` only when the owner asks. Update Now installs the pushed `main` (ADR 0023), so a push is a release.
