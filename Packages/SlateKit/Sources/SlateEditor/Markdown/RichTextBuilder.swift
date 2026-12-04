@@ -5,6 +5,10 @@ struct RichTextBuilder {
     private var previous: BlockAttributes?
     private var groups = 0
 
+    var hasBlocks: Bool {
+        previous != nil
+    }
+
     mutating func nextGroup() -> Int {
         groups += 1
         return groups

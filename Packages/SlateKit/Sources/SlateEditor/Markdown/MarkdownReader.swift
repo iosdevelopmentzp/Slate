@@ -17,21 +17,39 @@ package enum MarkdownReader {
                 appendGap(lines, from: nextLine, to: first - 1, into: &builder)
             }
             append(child, lines: lines, first: first, last: last, into: &builder)
-            nextLine = max(nextLine, last + 1)
+            nextLine = max(nextLine, lastText(lines, from: first, to: last) + 1)
         }
         if nextLine <= lines.count {
-            appendGap(lines, from: nextLine, to: lines.count, into: &builder)
+            appendGap(lines, from: nextLine, to: lines.count, endsDocument: true, into: &builder)
         }
         return builder.result
     }
 
-    private static func appendGap(_ lines: [String], from first: Int, to last: Int, into builder: inout RichTextBuilder) {
+    private static func appendGap(_ lines: [String], from first: Int, to last: Int, endsDocument: Bool = false, into builder: inout RichTextBuilder) {
         var start = first
         var end = last
         while start <= end, isBlank(lines[start - 1]) { start += 1 }
         while end >= start, isBlank(lines[end - 1]) { end -= 1 }
-        guard start <= end else { return }
+        guard start <= end else {
+            if endsDocument == false { appendEmptyLines(last - first, into: &builder) }
+            return
+        }
+        appendEmptyLines(start - first - 1, into: &builder)
         appendRaw(lines, first: start, last: end, into: &builder)
+        if endsDocument == false { appendEmptyLines(last - end - 1, into: &builder) }
+    }
+
+    private static func appendEmptyLines(_ count: Int, into builder: inout RichTextBuilder) {
+        guard builder.hasBlocks, count > 0 else { return }
+        for _ in 0..<count {
+            builder.append(NSAttributedString(), block: BlockAttributes())
+        }
+    }
+
+    private static func lastText(_ lines: [String], from first: Int, to last: Int) -> Int {
+        var end = min(last, lines.count)
+        while end > first, isBlank(lines[end - 1]) { end -= 1 }
+        return end
     }
 
     private static func isBlank(_ line: String) -> Bool {

@@ -84,12 +84,36 @@ import Testing
         #expect(MarkdownWriter.write(text) == "3. a\n4. b\n")
     }
 
-    @Test func emptyParagraphsAndItemsAreDropped() {
+    @Test func anEmptyLineBetweenBlocksIsOneMoreBlankLine() {
         let text = MarkdownReader.read("a\n\n- b\n")
         let mutable = NSMutableAttributedString(attributedString: text)
-        mutable.insert(NSAttributedString(string: "\n", attributes: BlockAttributes().attributes), at: 1)
+        mutable.insert(NSAttributedString(string: "\n\n", attributes: BlockAttributes().attributes), at: 1)
 
-        #expect(MarkdownWriter.write(mutable) == "a\n\n- b\n")
+        #expect(MarkdownWriter.write(mutable) == "a\n\n\n\n- b\n")
+    }
+
+    @Test func emptyLinesAtTheEdgesAndEmptyItemsAreDropped() {
+        var builder = RichTextBuilder()
+        builder.append(NSAttributedString(), block: BlockAttributes())
+        builder.append(NSAttributedString(string: "a"), block: BlockAttributes())
+        builder.append(NSAttributedString(string: "b"), block: BlockAttributes(kind: .bullet, group: 1))
+        builder.append(NSAttributedString(), block: BlockAttributes(kind: .bullet, group: 1))
+        builder.append(NSAttributedString(string: "c"), block: BlockAttributes(kind: .bullet, group: 1))
+        builder.append(NSAttributedString(), block: BlockAttributes())
+
+        #expect(MarkdownWriter.write(builder.result) == "a\n\n- b\n- c\n")
+    }
+
+    @Test func anEmptyLineInsideAListOrAQuoteIsDropped() {
+        var builder = RichTextBuilder()
+        builder.append(NSAttributedString(string: "a"), block: BlockAttributes(kind: .bullet, group: 1))
+        builder.append(NSAttributedString(), block: BlockAttributes())
+        builder.append(NSAttributedString(string: "b"), block: BlockAttributes(kind: .bullet, group: 1))
+        builder.append(NSAttributedString(string: "q"), block: BlockAttributes(kind: .quote, group: 2))
+        builder.append(NSAttributedString(), block: BlockAttributes(kind: .quote, group: 2))
+        builder.append(NSAttributedString(string: "r"), block: BlockAttributes(kind: .quote, group: 2))
+
+        #expect(MarkdownWriter.write(builder.result) == "- a\n- b\n\n> q\n>\n> r\n")
     }
 
     @Test func emptyDocumentIsEmpty() {

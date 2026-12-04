@@ -17,6 +17,24 @@ import Testing
         return kinds
     }
 
+    @Test func extraBlankLinesBetweenBlocksAreEmptyLines() {
+        let text = MarkdownReader.read("a\n\n\n\nb\n\n- c\n\n\nd\n")
+
+        #expect(text.string == "a\n\n\nb\nc\n\nd")
+        #expect(Self.kinds(text) == [.body, .body, .body, .body, .bullet, .body, .body])
+    }
+
+    @Test func blankLinesAtTheStartAndTheEndAreNotEmptyLines() {
+        #expect(MarkdownReader.read("\n\n\na\n\n\n\n").string == "a")
+    }
+
+    @Test func blankLinesAroundARawBlockAreEmptyLines() {
+        let text = MarkdownReader.read("a\n\n\n[x]: https://example.com\n\n\n\nb\n")
+
+        #expect(text.string == "a\n\n[x]: https://example.com\n\n\nb")
+        #expect(Self.kinds(text) == [.body, .body, .raw, .body, .body, .body])
+    }
+
     @Test func listsInsideAQuoteAreQuotedListItems() {
         let text = MarkdownReader.read("> **Known**\n> 1. Row 3\n> 2. Row 4\n>\n> - Q1\n\n- outside")
         let blocks = MarkdownWriter.paragraphs(of: text).map(\.block)

@@ -3,9 +3,11 @@ import Foundation
 package enum MarkdownWriter {
 
     package static func write(_ text: NSAttributedString) -> String {
-        var rendered: [String] = []
+        var rendered = ""
+        var pendingEmptyLines = 0
         var previousList: ListFamily?
-        for block in group(paragraphs(of: text)) {
+        for (emptyLines, block) in group(paragraphs(of: text)) {
+            pendingEmptyLines += emptyLines
             let output: String?
             if block.first?.block.isInQuote == false, let item = block.first(where: { $0.block.kind.isList }) {
                 let family = ListFamily.family(of: item.block.kind)
@@ -16,10 +18,13 @@ package enum MarkdownWriter {
                 output = render(block)
                 if output?.isEmpty == false { previousList = nil }
             }
-            if let output, output.isEmpty == false { rendered.append(output) }
+            guard let output, output.isEmpty == false else { continue }
+            if rendered.isEmpty == false { rendered += "\n\n" + String(repeating: "\n", count: pendingEmptyLines) }
+            rendered += output
+            pendingEmptyLines = 0
         }
         guard rendered.isEmpty == false else { return "" }
-        return rendered.joined(separator: "\n\n") + "\n"
+        return rendered + "\n"
     }
 
     static func paragraphs(of text: NSAttributedString) -> [WriterParagraph] {
@@ -40,16 +45,26 @@ package enum MarkdownWriter {
         return result
     }
 
-    private static func group(_ paragraphs: [WriterParagraph]) -> [[WriterParagraph]] {
-        var groups: [[WriterParagraph]] = []
-        for paragraph in paragraphs where isEmpty(paragraph) == false {
-            if let current = groups.last, let last = current.last, belongTogether(last.block, paragraph.block), sameListFamily(current, paragraph) {
-                groups[groups.count - 1].append(paragraph)
-            } else {
-                groups.append([paragraph])
+    private static func group(_ paragraphs: [WriterParagraph]) -> [(emptyLines: Int, paragraphs: [WriterParagraph])] {
+        var groups: [(emptyLines: Int, paragraphs: [WriterParagraph])] = []
+        var emptyLines = 0
+        for paragraph in paragraphs {
+            guard isEmpty(paragraph) == false else {
+                if isEmptyLine(paragraph.block) { emptyLines += 1 }
+                continue
             }
+            if let current = groups.last?.paragraphs, let last = current.last, belongTogether(last.block, paragraph.block), sameListFamily(current, paragraph) {
+                groups[groups.count - 1].paragraphs.append(paragraph)
+            } else {
+                groups.append((groups.isEmpty ? 0 : emptyLines, [paragraph]))
+            }
+            emptyLines = 0
         }
         return groups
+    }
+
+    private static func isEmptyLine(_ block: BlockAttributes) -> Bool {
+        block.kind.isList == false && block.isInQuote == false
     }
 
     private static func isEmpty(_ paragraph: WriterParagraph) -> Bool {
