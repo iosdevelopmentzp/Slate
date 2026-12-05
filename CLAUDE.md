@@ -56,6 +56,7 @@ Modules, one direction: `Composition → Presentation → Domain ← Data`; Pres
 ## Rules that apply from day one
 
 - Third-party packages: exact versions only (`exact:` in `Package.swift`, both `Package.resolved` files in git, `Scripts/check-deps.sh`). Bundled files (now only `mermaid.min.js`, ADR 0024) are pinned by SHA-256 in `Packages/SlateKit/Vendored.lock`. A new package or bundled library, a version update or a removal needs the owner's permission first. Never run `swift package update` or reset package caches to newer versions without it.
+- Responsiveness comes first, in every feature. No heavy work on the main thread: no parsing, no file reads, no Markdown reading or writing, no search, no processes. A view `body` does not build a large model on every change: a model is rebuilt only when its inputs change. Where SwiftUI cannot keep up (long lists, the editor), use AppKit or TextKit 2. A key press and a scroll step on a big note and a long list aim at about 16 ms of main-thread time.
 - The storage format in `docs/STORAGE-FORMAT.md` is a contract shared with other tools (Obsidian, the CLI, scripts). Change it only with a new ADR in `docs/adr/`.
 - Every screen follows `docs/UX.md` revision 2: native but soft, rounded, two visible concepts (Folders, Notes), keyboard first, no modal dialogs, plain words from its section 7.
 - v1 scope is `SPEC.md` section 0.9 (ADR 0007). A parked feature never appears in the UI. The editor is rich text with Markdown files (ADR 0008); no Markdown marks on screen.

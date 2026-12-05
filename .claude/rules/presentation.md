@@ -112,6 +112,9 @@ enum WorktreeRowMapper {
   (hover comes from `RowContainer`). Constant styling (a fixed tint on a button, a warning icon) may stay in the view;
   a choice made from domain state may not.
 - A screen reads its store, `ProjectSession`, `AppActions` and the lookups it needs to build its models (`SimulatorsView` reads five). A row reads `Toaster` and `AppActions` at most; everything else arrives as a model or a closure.
+- Responsiveness first (`CLAUDE.md`). `body` reads ready models; it does not map, sort, filter or parse large data. A
+  store rebuilds a model only when its inputs change, and file reads, Markdown, search and processes run off the main
+  thread. Observe the narrowest state a view needs, so one change does not redraw the whole window.
 - Cross-feature actions go through `AppActions` (`appActions.buildAndRun(worktreeID:)`). Never `navigator.show` plus a
   store call in one closure.
 - Formatting through `SlateUI/Formatters/` (`Date+RelativeDescription`, `ByteFormat`, `CountText`,
