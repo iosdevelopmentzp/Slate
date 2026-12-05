@@ -100,7 +100,8 @@ package final class PresentationAssembly {
             toaster: toaster,
             create: useCases.create,
             journal: ports.journal,
-            sectionFolds: SectionFolds(store: ports.keyValues)
+            sectionFolds: SectionFolds(store: ports.keyValues),
+            wideNotes: WideNotes(store: ports.keyValues)
         )
         settings = SettingsStore(
             store: ports.keyValues,

@@ -193,6 +193,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
             view: [
                 Command(title: "Show or Hide the Folders", key: "0", modifiers: [.command]) { layout.showsSidebar.toggle() },
                 Command(title: "Show or Hide the Notes List", key: "0", modifiers: [.command, .option]) { layout.showsList.toggle() },
+                Command(title: "Full Width", key: "0", modifiers: [.command, .shift], isOn: { editor.isWide }) { editor.toggleWide() },
             ],
             appearance: AppAppearance.allCases.map { choice in
                 Command(title: choice.title, key: "", modifiers: [], isOn: { settings.appearance == choice }) { settings.appearance = choice }

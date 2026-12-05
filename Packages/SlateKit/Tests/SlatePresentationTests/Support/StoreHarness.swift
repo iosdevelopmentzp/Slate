@@ -91,7 +91,8 @@ final class StoreHarness {
         toaster: toaster,
         create: useCases.create,
         journal: ports.journal,
-        sectionFolds: SectionFolds(store: keyValues)
+        sectionFolds: SectionFolds(store: keyValues),
+        wideNotes: WideNotes(store: keyValues)
     )
     lazy var settings = SettingsStore(
         store: keyValues,

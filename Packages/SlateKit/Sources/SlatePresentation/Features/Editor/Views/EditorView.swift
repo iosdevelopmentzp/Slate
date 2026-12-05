@@ -51,7 +51,7 @@ struct EditorView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 header(for: document)
-                    .frame(maxWidth: Self.textWidth + Self.sidePadding * 2)
+                    .frame(maxWidth: columnWidth)
                     .frame(maxWidth: .infinity)
                 if assistant.state != .idle {
                     AssistantCard(
@@ -65,14 +65,14 @@ struct EditorView: View {
                     )
                     .padding(.horizontal, Self.sidePadding)
                     .padding(.bottom, 8)
-                    .frame(maxWidth: Self.textWidth + Self.sidePadding * 2)
+                    .frame(maxWidth: columnWidth)
                     .frame(maxWidth: .infinity)
                     .transition(.opacity)
                 }
                 FormatBar(commands: commands)
                     .padding(.horizontal, Self.sidePadding)
                     .padding(.bottom, 8)
-                    .frame(maxWidth: Self.textWidth + Self.sidePadding * 2, alignment: .leading)
+                    .frame(maxWidth: columnWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 RichTextEditorView(
                     markdown: Bindable(editor).text,
@@ -88,7 +88,7 @@ struct EditorView: View {
                     imageRevision: editor.imageRevision
                 )
                 .padding(.horizontal, Self.sidePadding - 4 - RichTextEditorView.sideMargin)
-                .frame(maxWidth: Self.textWidth + Self.sidePadding * 2)
+                .frame(maxWidth: columnWidth)
                 .frame(maxWidth: .infinity)
             }
             .overlay(alignment: .topTrailing) {
@@ -201,6 +201,14 @@ struct EditorView: View {
                 commands.perform(.outline)
             }
             .accessibilityLabel("Headings")
+            IconButton(
+                systemImage: editor.isWide ? "arrow.right.and.line.vertical.and.arrow.left" : "arrow.left.and.right",
+                help: editor.isWide ? "Back to the normal width  ⇧⌘0" : "Use the full width of the window  ⇧⌘0"
+            ) {
+                editor.toggleWide()
+            }
+            .accessibilityLabel("Full Width")
+            .accessibilityValue(editor.isWide ? "On" : "Off")
             Menu {
                 Button("Export as PDF") { Task { await editor.exportPDF() } }
                 Button("Export as HTML") { Task { await editor.exportHTML() } }
@@ -223,6 +231,10 @@ struct EditorView: View {
             }
             .accessibilityLabel("Versions")
         }
+    }
+
+    private var columnWidth: CGFloat {
+        editor.isWide ? .infinity : Self.textWidth + Self.sidePadding * 2
     }
 
     private var project: ProjectInfo? {

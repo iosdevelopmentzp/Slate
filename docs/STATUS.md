@@ -343,6 +343,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 226. Quick notes go to `Drafts` (ADR 0030). `SpacesConfig.defaultSpace` is `Drafts`; `VaultBootstrap` makes `Drafts/` with the welcome note and writes `spaces.json` with `"version": 2`. `FileVaultConfigRepository.ensureDefaults` runs once per notes folder: while `spaces.json` is below version 2, it applies `DraftsMigrationPolicy` (quick notes in `Notes` and no `Drafts`: add `Drafts` at the top, point `captureSpace` and an archive in `Notes` at it), makes the folder, writes `agents.json` with `Notes` when that file is missing, and sets version 2. `saveSpaces` keeps the stored version and writes 1 only when there is none, so a save never skips the move. The delete and move guards use `captureSpace`, so they hold for `Drafts` with no change.
 
+227. Full Width per note. The text of a note was capped at 720 pt, so a wide table scrolled inside a narrow column even on a wide screen. Now View → Full Width (`⇧⌘0`) or the `arrow.left.and.right` button in the title row lets the open note use the whole editor column: the title row, the Ask Claude card, the format bar and the text, with the usual side padding and no other limit. `EditorView` takes the width from `EditorStore.isWide`; `SlateEditor` did not change, because the text container already follows the view width. The state is kept per note id in the app settings (`WideNotes`, key `editor.wideNotes`), like collapsed sections (decision 163), so the note file does not change and a rename or a move keeps it. The switch has no animation. Tables, diagrams and code that grow past the text column on their own are a later step.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.
@@ -653,6 +655,10 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 ### Drafts folder (ADR 0030)
 
 166. Choose an empty folder as the notes folder: it gets `Drafts` with the welcome note, with the pencil icon. Press `⌃⌥Space` and write a line: the note is in `Drafts`. Open an older notes folder whose quick notes went to `Notes`: `Drafts` is at the top of the sidebar and empty, the notes in `Notes` did not move, a new quick note goes to `Drafts`. Right-click `Drafts`: Delete is off, and it cannot be dropped into another folder; Move up and Move down work, and its icon and colour change. Quit and open Slate again: no second `Drafts`. In a notes folder whose quick notes go to `Inbox`, nothing changed.
+
+### Full Width (decision 227)
+
+167. Hide the folders and the list (`⌘0`, `⌥⌘0`) on a wide window and open a note with a table that scrolls sideways. Press `⇧⌘0`: the title, the format bar and the text use the whole column, and the table shows all its columns without a scroll. View → Full Width has a tick, and the button next to Headings shows the narrow icon; press it: the note is narrow again. A Mermaid diagram grows only up to its natural size; an image does not grow. The switch moves the text no more than a window resize does, and the caret and the scroll stay on the same line. Open another note: it is narrow. Come back, and quit and open Slate: the first note is still wide. Rename the wide note: it stays wide.
 
 ## Known gaps
 

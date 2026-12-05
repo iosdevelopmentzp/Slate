@@ -102,6 +102,7 @@ struct RootView: View {
             shortcut(",", modifiers: .command) { openSettings() }
             shortcut("0", modifiers: .command) { layout.showsSidebar.toggle() }
             shortcut("0", modifiers: [.command, .option]) { layout.showsList.toggle() }
+            shortcut("0", modifiers: [.command, .shift]) { editor.toggleWide() }
             shortcut("[", modifiers: [.command, .shift]) { noteList.show(ListSource.cycle(from: noteList.source, spaces: vault.spaces.map(\.folder), by: -1)) }
             shortcut("]", modifiers: [.command, .shift]) { noteList.show(ListSource.cycle(from: noteList.source, spaces: vault.spaces.map(\.folder), by: 1)) }
             shortcut(.upArrow, modifiers: [.command, .option]) { selectNeighbour(-1) }
