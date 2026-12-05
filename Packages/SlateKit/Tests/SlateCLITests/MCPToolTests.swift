@@ -22,6 +22,7 @@ import Testing
         for folder in ["Notes", "Work/Clients", ".slate", "_attachments"] {
             try FileManager.default.createDirectory(at: vault.url.appendingPathComponent(folder), withIntermediateDirectories: true)
         }
+        _ = try vault.write(#"{"version": 1, "writableFolders": ["Notes"]}"#, to: ".slate/agents.json")
         HistorySettings(isEnabled: false).save(to: keyValues)
         ports = try Ports.live(root: vault.url, support: support.url, keyValues: keyValues, recorder: NoopRecorder())
         let opened = opened
@@ -220,7 +221,7 @@ import Testing
         try put("x", at: "Notes/extra.swift")
 
         let refused = await call("trash_file", ["path": "Notes/extra.swift"])
-        try await allow(AgentPermissions(allowTrash: true))
+        try await allow(AgentPermissions(writableFolders: ["Notes"], allowTrash: true))
         let note = await call("trash_file", ["path": "Notes/Plan.md"])
 
         #expect(refused.isError)
@@ -260,7 +261,7 @@ import Testing
     }
 
     @Test func createNoteNeedsTheCreateFlag() async throws {
-        try await allow(AgentPermissions(allowCreate: false))
+        try await allow(AgentPermissions(writableFolders: ["Notes"], allowCreate: false))
 
         let answer = await call("create_note", ["folder": "Notes", "title": "Plan"])
 
@@ -535,7 +536,7 @@ import Testing
         let id = try await create("Groceries")
 
         let refused = await call("trash_note", ["id": .string(id)])
-        try await allow(AgentPermissions(allowTrash: true))
+        try await allow(AgentPermissions(writableFolders: ["Notes"], allowTrash: true))
         let trashed = await call("trash_note", ["id": .string(id)])
 
         #expect(refused.text.hasPrefix("Agents may not move notes to the Trash."))

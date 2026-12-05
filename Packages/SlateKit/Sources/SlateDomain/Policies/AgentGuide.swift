@@ -80,10 +80,10 @@ package enum AgentGuide {
 
     Every command takes `--json` for JSON output and `--vault <folder>` for another notes folder.
 
-    - `slate new "Groceries" --space Notes --body "Milk"`: make a note and print its path.
-    - `slate append "Eggs" --path "Notes/Groceries.md" --section "To buy"`: add text to a note, under a heading.
+    - `slate new "Groceries" --space Drafts --body "Milk"`: make a note and print its path.
+    - `slate append "Eggs" --path "Drafts/Groceries.md" --section "To buy"`: add text to a note, under a heading.
     - `slate search "milk"`: search titles and text.
-    - `slate list --space Notes`: list the notes, newest first.
+    - `slate list --space Drafts`: list the notes, newest first.
     - `slate path --title "Groceries"`: print the file path of a note.
     - `slate open --title "Groceries"`: show a note in Slate. The link `slate://open?id=<id>` does the same. A folder has the link `slate://folder?path=<folder>`; a tool that takes a folder also takes that link or the absolute path of the folder.
     - `slate project`: the project of the current repository and its tasks. `slate project add MyApp --repo .` links a repository to a project.
@@ -91,7 +91,7 @@ package enum AgentGuide {
 
     ## MCP server
 
-    `slate mcp` is an MCP server over stdio. Add it to Claude Code with `\(registration)`. Its tools: `list_folders`, `list_notes`, `search_notes`, `read_note`, `read_section`, `list_backlinks`, `list_questions`, `answer_question`, `create_note`, `append_to_note`, `replace_in_note`, `update_section`, `batch_edit`, `update_note`, `move_note`, `rename_note`, `trash_note`, `list_trash`, `restore_note`, `move_folder`, `attach_image`, `open_in_slate`, and for projects `project_context`, `start_task`, `set_task_status`, `set_plan_item`, `log_progress`, `add_file`, `list_files`, `save_version`, and for other files of a folder `read_file`, `replace_in_file`, `update_file`, `trash_file`. The resource `slate://note/<id>` gives the text of a note. Wherever a tool asks for a note `id`, the note's path (`Notes/Groceries.md` or an absolute path), its `slate://` link or its exact title works too.
+    `slate mcp` is an MCP server over stdio. Add it to Claude Code with `\(registration)`. Its tools: `list_folders`, `list_notes`, `search_notes`, `read_note`, `read_section`, `list_backlinks`, `list_questions`, `answer_question`, `create_note`, `append_to_note`, `replace_in_note`, `update_section`, `batch_edit`, `update_note`, `move_note`, `rename_note`, `trash_note`, `list_trash`, `restore_note`, `move_folder`, `attach_image`, `open_in_slate`, and for projects `project_context`, `start_task`, `set_task_status`, `set_plan_item`, `log_progress`, `add_file`, `list_files`, `save_version`, and for other files of a folder `read_file`, `replace_in_file`, `update_file`, `trash_file`. The resource `slate://note/<id>` gives the text of a note. Wherever a tool asks for a note `id`, the note's path (`Drafts/Groceries.md` or an absolute path), its `slate://` link or its exact title works too.
 
     The owner chooses in Slate which folders agents may change, and whether agents may create notes or move notes to the Trash. A tool that is not allowed answers with a sentence that says so. Slate keeps a version of the note before every change by an agent.
 

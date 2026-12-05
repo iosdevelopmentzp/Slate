@@ -55,15 +55,24 @@ import Testing
         #expect(text.contains(#""note" : "mine""#))
     }
 
-    @Test func withoutAFileTheDefaultOrderAppliesToExistingFolders() async throws {
+    @Test func withoutAFileTheFoldersOnDiskAreListedAndQuickNotesGoToNotes() async throws {
         try makeFolders(["Work", "Notes", "Ideas", "_attachments", ".slate"])
 
         let config = try await repository.spaces()
 
-        #expect(config.spaces.map(\.folder.rawValue) == ["Notes", "Ideas", "Work"])
+        #expect(config.spaces.map(\.folder.rawValue) == ["Ideas", "Notes", "Work"])
         #expect(config.spaces.first?.icon == "folder.fill")
-        #expect(config.spaces.last?.icon == "folder.fill")
         #expect(config.captureSpace == SpaceName(rawValue: "Notes"))
+    }
+
+    @Test func aConfigWithoutCaptureSpaceKeepsQuickNotesInNotes() async throws {
+        try makeFolders(["Notes", "Work"])
+        _ = try folder.write(#"{"version": 1, "spaces": [{"folder": "Notes"}, {"folder": "Work"}]}"#, to: ".slate/spaces.json")
+
+        let config = try await repository.spaces()
+
+        #expect(config.captureSpace == SpaceName(rawValue: "Notes"))
+        #expect(config.archiveSpace == SpaceName(rawValue: "Notes"))
     }
 
     @Test func savedOrderAndIconsAreReadBackAndUnknownKeysSurvive() async throws {
@@ -123,14 +132,67 @@ import Testing
         #expect(types.last?.defaultSpace == SpaceName(rawValue: "Tasks"))
     }
 
-    @Test func ensureDefaultsWritesOnlyTheFolderList() async throws {
-        try makeFolders(["Notes"])
+    @Test func ensureDefaultsWritesTheFolderListWithoutAFile() async throws {
+        try makeFolders(["Inbox"])
+        _ = try folder.write(#"{"version": 1, "writableFolders": ["Inbox"]}"#, to: ".slate/agents.json")
 
         try await repository.ensureDefaults()
 
-        #expect(FileManager.default.fileExists(atPath: folder.path(".slate/spaces.json")))
-        let written = try FileManager.default.contentsOfDirectory(atPath: folder.path(".slate"))
-        #expect(written == ["spaces.json"])
+        let written = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path(".slate")))
+        #expect(written == ["spaces.json", "agents.json"])
+        #expect(try await repository.spaces().spaces.map(\.folder.rawValue) == ["Drafts", "Inbox"])
+    }
+
+    @Test func migrationAddsDraftsWhenQuickNotesGoToNotes() async throws {
+        try makeFolders(["Notes", "Work"])
+        _ = try folder.write(#"{"version": 1, "spaces": [{"folder": "Notes"}, {"folder": "Work"}], "captureSpace": "Notes", "archiveSpace": "Notes"}"#, to: ".slate/spaces.json")
+
+        try await repository.ensureDefaults()
+
+        let config = try await repository.spaces()
+        #expect(FileManager.default.fileExists(atPath: folder.path("Drafts")))
+        #expect(config.spaces.map(\.folder.rawValue) == ["Drafts", "Notes", "Work"])
+        #expect(config.spaces.first?.icon == "square.and.pencil")
+        #expect(config.captureSpace == SpaceName(rawValue: "Drafts"))
+        #expect(config.archiveSpace == SpaceName(rawValue: "Drafts"))
+        #expect(try await repository.agentPermissions().writableFolders == ["Notes"])
+        let text = try String(contentsOf: folder.url.appendingPathComponent(".slate/spaces.json"), encoding: .utf8)
+        #expect(text.contains(#""version" : 2"#))
+    }
+
+    @Test func migrationChangesNothingWhenQuickNotesGoToInbox() async throws {
+        try makeFolders(["Inbox", "Notes"])
+        _ = try folder.write(#"{"version": 1, "spaces": [{"folder": "Inbox"}, {"folder": "Notes"}], "captureSpace": "Inbox", "archiveSpace": "Notes"}"#, to: ".slate/spaces.json")
+
+        try await repository.ensureDefaults()
+
+        let config = try await repository.spaces()
+        #expect(FileManager.default.fileExists(atPath: folder.path("Drafts")) == false)
+        #expect(config.spaces.map(\.folder.rawValue) == ["Inbox", "Notes"])
+        #expect(config.captureSpace == SpaceName(rawValue: "Inbox"))
+        #expect(config.archiveSpace == SpaceName(rawValue: "Notes"))
+        #expect(FileManager.default.fileExists(atPath: folder.path(".slate/agents.json")) == false)
+        let text = try String(contentsOf: folder.url.appendingPathComponent(".slate/spaces.json"), encoding: .utf8)
+        #expect(text.contains(#""version" : 2"#))
+    }
+
+    @Test func migrationRunsOnlyOnce() async throws {
+        try makeFolders(["Notes"])
+        _ = try folder.write(#"{"version": 1, "spaces": [{"folder": "Notes"}], "captureSpace": "Notes"}"#, to: ".slate/spaces.json")
+        try await repository.ensureDefaults()
+        var config = try await repository.spaces()
+        config.captureSpace = SpaceName(rawValue: "Notes")
+        config.spaces.removeAll { $0.folder == SpaceName(rawValue: "Drafts") }
+        try FileManager.default.removeItem(atPath: folder.path("Drafts"))
+        try await repository.saveSpaces(config)
+
+        try await repository.ensureDefaults()
+
+        let again = try await repository.spaces()
+        #expect(FileManager.default.fileExists(atPath: folder.path("Drafts")) == false)
+        #expect(again.captureSpace == SpaceName(rawValue: "Notes"))
+        let text = try String(contentsOf: folder.url.appendingPathComponent(".slate/spaces.json"), encoding: .utf8)
+        #expect(text.contains(#""version" : 2"#))
     }
 
     @Test func withoutFilesViewsAndActionsAreTheBuiltInOnes() async throws {

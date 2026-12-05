@@ -10,7 +10,7 @@ Vocabulary: the **vault** is the root folder. A **space** is a top-level folder 
 
 ```
 Slate/                          the vault (user-chosen folder, default ~/Documents/Slate, ADR 0002)
-  Notes/                        space; the only folder a new vault gets (ADR 0007)
+  Drafts/                       space; the only folder a new vault gets, quick notes go here (ADR 0030)
   <Folder>/                     every other space the user makes
   <Project>/                    a space with a `project` object in spaces.json (ADR 0014)
     <ABC-123 Title>/            a task folder, directly in the project or in a sub-folder like Features/ (ADR 0019)
@@ -33,7 +33,7 @@ Slate/                          the vault (user-chosen folder, default ~/Documen
     _attachments/<file>
 ```
 
-Before ADR 0007 a new vault got six spaces: `Inbox`, `Tasks`, `Notes`, `Daily`, `Snippets`, `Archive`. Such vaults stay valid; every folder in them is shown.
+Before ADR 0007 a new vault got six spaces: `Inbox`, `Tasks`, `Notes`, `Daily`, `Snippets`, `Archive`. From ADR 0007 to ADR 0030 it got one, `Notes`. Such vaults stay valid; every folder in them is shown. When Slate opens a vault whose quick notes go to `Notes` and that has no `Drafts`, it makes an empty `Drafts/` at the top of the list and points `captureSpace` (and an `archiveSpace` of `Notes`) at it, once (section 7.1).
 
 Rules:
 
@@ -264,21 +264,23 @@ Built-in bodies:
 
 ## 7. Configuration in `.slate/`
 
-All files are JSON with a top-level `"version": 1`. Unknown keys are ignored and preserved when the app writes the file. The app writes a config file only through its Settings UI or on first launch when the file is missing.
+All files are JSON with a top-level `"version": 1` (`spaces.json`: 2, section 7.1). Unknown keys are ignored and preserved when the app writes the file. The app writes a config file only through its Settings UI or on first launch when the file is missing.
 
 ### 7.1 `spaces.json`
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "spaces": [
-    { "folder": "Notes", "icon": "folder.fill", "color": "blue", "defaultType": "note" }
+    { "folder": "Drafts", "icon": "square.and.pencil", "color": "blue", "defaultType": "note" }
   ],
-  "captureSpace": "Notes",
-  "archiveSpace": "Notes",
+  "captureSpace": "Drafts",
+  "archiveSpace": "Drafts",
   "dailySpace": "Daily"
 }
 ```
+
+`"version": 2` (ADR 0030) means the move to `Drafts` has run. When Slate opens a vault whose `spaces.json` is missing or has a lower version, it moves quick notes from `Notes` to a new `Drafts` folder as described in section 1, writes `agents.json` with `"writableFolders": ["Notes"]` if that file is missing, and then writes `"version": 2`. A missing `captureSpace` or `archiveSpace` means `Notes`, the default before ADR 0030.
 
 `color` is one of `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`; missing means `blue`. A folder on disk that is missing from the list is appended with `folder.fill`, `blue`, `note`. Deleting a folder in the app moves its notes to `captureSpace` and removes the entry.
 
@@ -365,7 +367,7 @@ A task in a project is a folder in it, directly or in a sub-folder like `Feature
 ```json
 {
   "version": 1,
-  "writableFolders": ["Notes"],
+  "writableFolders": ["Drafts"],
   "allowCreate": true,
   "allowTrash": false
 }

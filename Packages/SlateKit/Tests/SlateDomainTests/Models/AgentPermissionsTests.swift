@@ -5,10 +5,10 @@ import Testing
 @Suite struct AgentPermissionsTests {
     private let root = URL(fileURLWithPath: "/Users/me/Notes", isDirectory: true)
 
-    @Test func defaultsAllowCreateInNotesOnly() {
+    @Test func defaultsAllowCreateInDraftsOnly() {
         let permissions = AgentPermissions()
 
-        #expect(permissions.writableFolders == ["Notes"])
+        #expect(permissions.writableFolders == ["Drafts"])
         #expect(permissions.allowCreate)
         #expect(permissions.allowTrash == false)
     }
@@ -43,8 +43,8 @@ import Testing
     @Test func createAndTrashFollowTheirFlags() throws {
         let closed = AgentPermissions(allowCreate: false, allowTrash: false)
         let open = AgentPermissions(allowCreate: true, allowTrash: true)
-        let notes = FolderPath(rawValue: "Notes")
-        let path = VaultPath(rawValue: "Notes/Plan.md")
+        let notes = FolderPath(rawValue: "Drafts")
+        let path = VaultPath(rawValue: "Drafts/Plan.md")
 
         #expect(throws: AgentError.createNotAllowed) { try closed.checkCreate(in: notes) }
         #expect(throws: AgentError.trashNotAllowed) { try closed.checkTrash(path) }

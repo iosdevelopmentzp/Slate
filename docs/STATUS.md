@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## Stage
 
@@ -8,7 +8,9 @@ Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), ag
 
 2026-11-17: `slate mcp` restarts its server after an install (decision 215), folder paths and `slate://folder` links for agents (216), the Log archive of task notes (217), and Ask Claude (ADR 0027, decision 218). Slate opens without a network when the notes folder is in iCloud Drive (decision 219).
 
-Next: the owner's manual checks (open from 40 on, new ones up to 165), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
+2026-12-05: quick notes go to a new folder Drafts; `Notes` is an ordinary folder (ADR 0030, decision 226). An existing notes folder whose quick notes go to `Notes` gets an empty `Drafts` at the top when Slate opens it.
+
+Next: the owner's manual checks (open from 40 on, new ones up to 166), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -130,10 +132,10 @@ Numbered. What, then why. A later session must not undo these without a new numb
 14. Phase 2 scope (owner, 2026-10-16): v1 shows Folders and Notes only. Parked features keep their Domain and Data code and tests; their Presentation code is removed. ADR 0007.
 15. The editor is rich text on TextKit 2; Markdown stays the file format through `MarkdownRichText.read` and `write` with raw blocks for anything outside the subset of `STORAGE-FORMAT.md` section 11. ADR 0008 replaces ADR 0005.
 16. The look follows `UX.md` revision 2: rounded cards and pills, no divider lines, tinted folder icons, a format bar, friendly empty states.
-17. First launch creates one folder, `Notes`, and no templates, types, views, links or actions. Existing vaults keep working.
+17. First launch creates one folder, `Notes` (`Drafts` since ADR 0030), and no templates, types, views, links or actions. Existing vaults keep working.
 
 63. S1 parked-word check: `git grep -n -i -E` for the ten words over `Sources/SlatePresentation`, word-like. The hits that stay are Swift and AppKit names, not features: `Task {…}`, `.task(id:)`, `refreshTask` and the other `*Task` properties, and `NSImage.isTemplate`.
-64. `SpacesConfig.defaults` is one folder, `Notes` (`folder.fill`); the capture and archive fallback is `Notes`. The six folders of M1 are `SpacesConfig.sixFolders`, used by the test spies so the parked use cases keep their tests.
+64. `SpacesConfig.defaults` is one folder, `Drafts` (`square.and.pencil`) since ADR 0030; before it was `Notes`. A `spaces.json` without `captureSpace` or `archiveSpace` still means `Notes` (`SpacesConfig.legacyDefaultSpace`). The six folders of M1 are `SpacesConfig.sixFolders`, used by the test spies so the parked use cases keep their tests.
 65. `slate://open` goes through `OpenTargetUseCase` (Domain): id, title, and ticket. A ticket without a note still makes a task note, because the CLI contract (`slate open --ticket`) stays (ADR 0007, kept but quiet). Presentation only shows the outcome.
 66. The quick note field and Services always save a plain note (`type: note`); a leading ticket key no longer makes a task.
 67. The New note global shortcut has no default keys: `UX.md` section 8 lists only two global keys, and a third default could take a key from another app.
@@ -339,6 +341,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 225. Empty lines stay (ADR 0029). The writer dropped every empty paragraph and the reader skipped every blank line between blocks, so space the owner added between parts of a note was gone after the note was opened again. Now `MarkdownWriter.group` counts the empty paragraphs before each block, and `write` adds one blank line per empty paragraph. `MarkdownReader.appendGap` turns N blank lines between blocks into N - 1 empty paragraphs. Only empty paragraphs outside lists and quotes count: an empty paragraph between items of one list or inside a quote is still dropped, so the list or the quote stays one block. The reader cuts a block range at its last line with text, because `swift-markdown` counts the blank lines after a list as part of the list.
 
+226. Quick notes go to `Drafts` (ADR 0030). `SpacesConfig.defaultSpace` is `Drafts`; `VaultBootstrap` makes `Drafts/` with the welcome note and writes `spaces.json` with `"version": 2`. `FileVaultConfigRepository.ensureDefaults` runs once per notes folder: while `spaces.json` is below version 2, it applies `DraftsMigrationPolicy` (quick notes in `Notes` and no `Drafts`: add `Drafts` at the top, point `captureSpace` and an archive in `Notes` at it), makes the folder, writes `agents.json` with `Notes` when that file is missing, and sets version 2. `saveSpaces` keeps the stored version and writes 1 only when there is none, so a save never skips the move. The delete and move guards use `captureSpace`, so they hold for `Drafts` with no change.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.
@@ -351,7 +355,7 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 
 ### S1 Simplify
 
-1. A new notes folder (Settings → Choose another folder…, an empty folder) gets only `Notes/` with the welcome note, `_attachments/` and `.slate/spaces.json`.
+1. A new notes folder (Settings → Choose another folder…, an empty folder) gets only `Notes/` (`Drafts/` since ADR 0030) with the welcome note, `_attachments/` and `.slate/spaces.json`.
 2. No menu, panel, window, card or Settings page shows tasks, tickets, branches, status, Today, tags, saved searches, the palette, actions, export, Float on Top or the outline.
 3. The status item: left click opens the panel; right click shows New Note, Quick Note, Open Window, Settings, Appearance, Quit.
 4. Settings has two pages, General and Shortcuts. The New note shortcut has no keys until you set them.
@@ -645,6 +649,10 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 163. In a note with a Mermaid diagram, hover the diagram: Quick Look and Save show left of Copy Code. Double-click the picture: Quick Look opens and zooms. Right-click → Open: Preview shows the PDF, sharp when you zoom in. Right-click → Save to Downloads: `<note> diagram.png` is in Downloads, light on white also in dark mode. Right-click → Copy Image and paste into Slack: the picture shows.
 164. Search all notes and open a note in a sub-folder: the top row of the note shows its folders after Back and Forward, the first in its folder colour. Click the last folder: the search closes, the sidebar opens the tree down to it and marks it, the list shows it and scrolls to the note. Open a note by a `slate://` link from an agent, press `⌥⌘R`: the same. Make the window narrow: the middle folders fold into "…", which lists them. Right-click a folder in the path: Show in Finder, Copy Path, Copy Link work. Open a file from the list: its path shows the same way.
 165. In a note, press Return twice between two paragraphs, and once more between a heading and a list, then open another note and come back: the empty lines are still there. Open the file in another editor: each empty line is one more blank line. Add an empty line at the very end of a note: it is gone after you open the note again. Open a file with three blank lines between two paragraphs: Slate shows two empty lines between them.
+
+### Drafts folder (ADR 0030)
+
+166. Choose an empty folder as the notes folder: it gets `Drafts` with the welcome note, with the pencil icon. Press `⌃⌥Space` and write a line: the note is in `Drafts`. Open an older notes folder whose quick notes went to `Notes`: `Drafts` is at the top of the sidebar and empty, the notes in `Notes` did not move, a new quick note goes to `Drafts`. Right-click `Drafts`: Delete is off, and it cannot be dropped into another folder; Move up and Move down work, and its icon and colour change. Quit and open Slate again: no second `Drafts`. In a notes folder whose quick notes go to `Inbox`, nothing changed.
 
 ## Known gaps
 

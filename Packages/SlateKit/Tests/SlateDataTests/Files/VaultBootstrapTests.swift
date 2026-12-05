@@ -5,7 +5,7 @@ import Testing
 @testable import SlateData
 
 @Suite struct VaultBootstrapTests {
-    @Test func newVaultGetsOneFolderAndAWelcomeNote() throws {
+    @Test func newVaultGetsADraftsFolderWithAWelcomeNote() async throws {
         let folder = try TemporaryDirectory()
         let root = folder.url.appendingPathComponent("Slate")
 
@@ -13,10 +13,17 @@ import Testing
 
         #expect(isNew)
         let names = Set(try FileManager.default.contentsOfDirectory(atPath: root.path))
-        #expect(names == ["Notes", "_attachments", ".slate"])
-        let welcome = try String(contentsOf: root.appendingPathComponent("Notes/Welcome to Slate.md"), encoding: .utf8)
+        #expect(names == ["Drafts", "_attachments", ".slate"])
+        let welcome = try String(contentsOf: root.appendingPathComponent("Drafts/Welcome to Slate.md"), encoding: .utf8)
         #expect(welcome.contains("title: Welcome to Slate"))
         #expect(welcome.contains("⌘N"))
+        let config = try await FileVaultConfigRepository(root: root).spaces()
+        #expect(config.spaces.map(\.folder.rawValue) == ["Drafts"])
+        #expect(config.spaces.first?.icon == "square.and.pencil")
+        #expect(config.captureSpace == SpaceName(rawValue: "Drafts"))
+        #expect(config.archiveSpace == SpaceName(rawValue: "Drafts"))
+        let text = try String(contentsOf: root.appendingPathComponent(".slate/spaces.json"), encoding: .utf8)
+        #expect(text.contains(#""version" : 2"#))
     }
 
     @Test func existingVaultIsLeftAloneExceptStaleTemporaryFiles() throws {

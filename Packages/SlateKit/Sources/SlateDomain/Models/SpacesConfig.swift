@@ -1,7 +1,8 @@
 import Foundation
 
 package struct SpacesConfig: Hashable, Sendable {
-    package static let defaultSpace = SpaceName(rawValue: "Notes")
+    package static let defaultSpace = SpaceName(rawValue: "Drafts")
+    package static let legacyDefaultSpace = SpaceName(rawValue: "Notes")
     package static let defaultDailySpace = SpaceName(rawValue: "Daily")
 
     package var spaces: [Space]
@@ -25,9 +26,9 @@ package struct SpacesConfig: Hashable, Sendable {
         spaces.first { $0.folder == name }
     }
 
-    package static let defaults = SpacesConfig(spaces: [
-        Space(folder: SpacesConfig.defaultSpace, icon: "folder.fill", defaultType: "note"),
-    ])
+    package static let drafts = Space(folder: SpacesConfig.defaultSpace, icon: "square.and.pencil", defaultType: "note")
+
+    package static let defaults = SpacesConfig(spaces: [SpacesConfig.drafts])
 
     package static let sixFolders = SpacesConfig(
         spaces: [

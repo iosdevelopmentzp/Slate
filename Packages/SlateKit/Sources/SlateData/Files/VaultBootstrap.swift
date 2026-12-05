@@ -32,10 +32,17 @@ package struct VaultBootstrap: Sendable {
             for space in SpacesConfig.defaults.spaces {
                 try manager.createDirectory(at: root.appendingPathComponent(space.folder.rawValue, isDirectory: true), withIntermediateDirectories: true)
             }
+            try writeSpaces()
             try writeWelcomeNote(now: now, timeZone: timeZone)
         }
         removeStaleTemporaryFiles(now: now)
         return isNew
+    }
+
+    private func writeSpaces() throws {
+        let url = root.appendingPathComponent(FileVaultConfigRepository.folderName).appendingPathComponent("spaces.json")
+        let object = FileVaultConfigRepository.spacesObject(SpacesConfig.defaults, over: ["version": FileVaultConfigRepository.spacesVersion])
+        try JSONFile.write(object, to: url)
     }
 
     private func writeWelcomeNote(now: Date, timeZone: TimeZone) throws {

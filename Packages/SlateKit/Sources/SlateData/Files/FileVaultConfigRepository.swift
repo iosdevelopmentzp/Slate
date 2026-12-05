@@ -3,6 +3,7 @@ import SlateDomain
 
 actor FileVaultConfigRepository: VaultConfigRepository {
     static let folderName = ".slate"
+    static let spacesVersion = 2
 
     let root: URL
 
@@ -53,20 +54,27 @@ actor FileVaultConfigRepository: VaultConfigRepository {
         spaces += folders.filter { listed.contains($0) == false }.map { Space(folder: $0, icon: "folder.fill", defaultType: NoteType.defaultName) }
         return SpacesConfig(
             spaces: spaces,
-            captureSpace: (stored?["captureSpace"] as? String).map(SpaceName.init(rawValue:)) ?? SpacesConfig.defaultSpace,
-            archiveSpace: (stored?["archiveSpace"] as? String).map(SpaceName.init(rawValue:)) ?? SpacesConfig.defaultSpace,
+            captureSpace: (stored?["captureSpace"] as? String).map(SpaceName.init(rawValue:)) ?? SpacesConfig.legacyDefaultSpace,
+            archiveSpace: (stored?["archiveSpace"] as? String).map(SpaceName.init(rawValue:)) ?? SpacesConfig.legacyDefaultSpace,
             dailySpace: (stored?["dailySpace"] as? String).map(SpaceName.init(rawValue:)) ?? SpacesConfig.defaultDailySpace
         )
     }
 
     func saveSpaces(_ config: SpacesConfig) async throws {
         var object = try JSONFile.object(at: spacesURL) ?? [:]
+        if object["version"] == nil {
+            object["version"] = 1
+        }
+        try JSONFile.write(Self.spacesObject(config, over: object), to: spacesURL)
+    }
+
+    static func spacesObject(_ config: SpacesConfig, over stored: [String: Any]) -> [String: Any] {
+        var object = stored
         let previous = (object["spaces"] as? [[String: Any]] ?? []).reduce(into: [String: [String: Any]]()) { result, entry in
             if let folder = entry["folder"] as? String {
                 result[folder] = entry
             }
         }
-        object["version"] = 1
         object["spaces"] = config.spaces.map { space -> [String: Any] in
             var entry = previous[space.folder.rawValue] ?? [:]
             entry["folder"] = space.folder.rawValue
@@ -79,7 +87,7 @@ actor FileVaultConfigRepository: VaultConfigRepository {
         object["captureSpace"] = config.captureSpace.rawValue
         object["archiveSpace"] = config.archiveSpace.rawValue
         object["dailySpace"] = config.dailySpace.rawValue
-        try JSONFile.write(object, to: spacesURL)
+        return object
     }
 
     func types() async throws -> [NoteType] {
@@ -100,8 +108,22 @@ actor FileVaultConfigRepository: VaultConfigRepository {
     }
 
     func ensureDefaults() async throws {
-        guard FileManager.default.fileExists(atPath: spacesURL.path) == false else { return }
-        try await saveSpaces(try await spaces())
+        let stored = try JSONFile.object(at: spacesURL)
+        guard (stored?["version"] as? Int ?? 0) < Self.spacesVersion else { return }
+        let current = try await spaces()
+        var object = stored ?? Self.spacesObject(current, over: [:])
+        if let migrated = DraftsMigrationPolicy.migrated(current) {
+            try FileManager.default.createDirectory(at: root.appendingPathComponent(SpacesConfig.defaultSpace.rawValue, isDirectory: true), withIntermediateDirectories: true)
+            try await keepLegacyAgentPermissions()
+            object = Self.spacesObject(migrated, over: object)
+        }
+        object["version"] = Self.spacesVersion
+        try JSONFile.write(object, to: spacesURL)
+    }
+
+    private func keepLegacyAgentPermissions() async throws {
+        guard FileManager.default.fileExists(atPath: agentsURL.path) == false else { return }
+        try await saveAgentPermissions(AgentPermissions(writableFolders: [SpacesConfig.legacyDefaultSpace.rawValue]))
     }
 
     func linkPatterns() async throws -> [LinkPattern] {
