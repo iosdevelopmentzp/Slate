@@ -22,6 +22,16 @@ nonisolated enum ParagraphDecoration: Equatable {
         }
     }
 
+    var calloutMarker: String? {
+        guard case .callout(let marker, _) = self else { return nil }
+        return marker
+    }
+
+    static func continuesCallout(_ attributes: [NSAttributedString.Key: Any]) -> Bool {
+        if case .callout(_, let header) = of(attributes) { return header == false }
+        return quoteFrame(of: attributes).calloutMarker != nil
+    }
+
     static func quoteFrame(of attributes: [NSAttributedString.Key: Any]) -> ParagraphDecoration {
         let block = BlockAttributes(attributes)
         guard block.isQuoted, block.continuesList else { return .none }

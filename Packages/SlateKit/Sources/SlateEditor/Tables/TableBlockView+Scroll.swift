@@ -16,6 +16,7 @@ extension TableBlockView {
     func scroll(to offset: CGFloat) {
         let clamped = min(max(offset, 0), maxScrollOffset).rounded()
         scrollOffset = clamped
+        updateCutEdge()
         guard bounds.origin.x != clamped else { return }
         setBoundsOrigin(NSPoint(x: clamped, y: 0))
         needsDisplay = true
@@ -49,8 +50,27 @@ extension TableBlockView {
     func scrollerRect(layout: TableLayout) -> CGRect? {
         guard overflows else { return nil }
         let width = frame.width
-        let knob = max(width * width / contentWidth, 24)
+        let inset = EditorMetrics.Spacing.xxs
+        let knob = max(width * width / contentWidth, EditorMetrics.Control.small)
         let x = scrollOffset + (width - knob) * scrollOffset / maxScrollOffset
-        return CGRect(x: x + 2, y: layout.size.height + 1, width: knob - 4, height: 2.5)
+        return CGRect(x: x + inset, y: layout.size.height + EditorMetrics.Stroke.hairline, width: knob - inset * 2, height: inset)
+    }
+
+    func updateCutEdge() {
+        clipsToBounds = overflows
+        let fades = subviews.compactMap { $0 as? TableEdgeFade }
+        guard overflows || fades.isEmpty == false else { return }
+        let height = currentLayout.size.height
+        for edge in [TableEdgeFade.Edge.leading, .trailing] {
+            let fade = fades.first { $0.edge == edge } ?? addFade(edge)
+            fade.isHidden = TableEdgeFade.shows(edge: edge, offset: scrollOffset, maxOffset: maxScrollOffset) == false
+            fade.frame = TableEdgeFade.frame(edge: edge, offset: scrollOffset, visibleWidth: frame.width, height: height)
+        }
+    }
+
+    private func addFade(_ edge: TableEdgeFade.Edge) -> TableEdgeFade {
+        let fade = TableEdgeFade(edge: edge)
+        addSubview(fade)
+        return fade
     }
 }

@@ -1,7 +1,7 @@
 import AppKit
 
-final class BlockIconButton: NSButton {
-    static let side: CGFloat = 22
+final class TextBlockButton: NSButton {
+    static let side = EditorMetrics.Control.small
 
     private(set) var location: Int?
     var onPress: (Int) -> Void = { _ in }
@@ -9,14 +9,14 @@ final class BlockIconButton: NSButton {
     init(symbol: String, label: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: Self.side, height: Self.side))
         image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .medium))
+            .withSymbolConfiguration(EditorMetrics.Font.iconSmall)
         imagePosition = .imageOnly
         isBordered = false
         contentTintColor = .secondaryLabelColor
         toolTip = label
         setAccessibilityLabel(label)
         wantsLayer = true
-        layer?.cornerRadius = 5
+        layer?.cornerRadius = EditorMetrics.Radius.control
         target = self
         action = #selector(press)
         isHidden = true
@@ -31,7 +31,7 @@ final class BlockIconButton: NSButton {
     }
 
     override func updateLayer() {
-        layer?.backgroundColor = NSColor.controlBackgroundColor.withAlphaComponent(0.9).cgColor
+        layer?.backgroundColor = EditorColors.pageColor.cgColor
     }
 
     func show(location: Int, at origin: CGPoint, in view: NSView) {

@@ -1,12 +1,15 @@
 import AppKit
 
 extension TableBlockView {
+    private static let plusArm: CGFloat = 7
+    private static let plusStroke: CGFloat = 1.5
+    private static let dragThreshold: CGFloat = 3
 
     // MARK: Drawing
 
     func drawGrips(layout: TableLayout, colors: EditorColors) {
         if let grab {
-            drawGrab(grab, layout: layout)
+            drawGrab(grab, layout: layout, colors: colors)
             return
         }
         guard let hoverPoint else { return }
@@ -14,32 +17,36 @@ extension TableBlockView {
         for grip in layout.grips(near: hoverPoint) {
             let rect = layout.rect(of: grip)
             if grip.isInsertion {
-                drawInsertion(grip, in: rect, layout: layout)
+                drawInsertion(grip, in: rect, layout: layout, colors: colors)
             } else {
-                (grip == hit ? NSColor.controlAccentColor : colors.secondaryText.withAlphaComponent(0.45)).setFill()
-                NSBezierPath(roundedRect: rect, xRadius: 2.5, yRadius: 2.5).fill()
+                (grip == hit ? colors.accent : colors.handle).setFill()
+                let radius = min(rect.width, rect.height) / 2
+                NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
             }
         }
     }
 
-    private func drawInsertion(_ grip: TableGrip, in rect: CGRect, layout: TableLayout) {
-        NSColor.controlAccentColor.setFill()
+    private func drawInsertion(_ grip: TableGrip, in rect: CGRect, layout: TableLayout, colors: EditorColors) {
+        let line = EditorMetrics.Stroke.accent
+        colors.accent.setFill()
         switch grip {
         case .insertRow(let row):
-            CGRect(x: rect.maxX, y: layout.rowTop(row) - 1, width: layout.size.width - rect.maxX, height: 2).fill()
+            CGRect(x: rect.maxX, y: layout.rowTop(row) - line / 2, width: layout.size.width - rect.maxX, height: line).fill()
         case .insertColumn(let column):
-            CGRect(x: layout.columnLeft(column) - 1, y: rect.maxY, width: 2, height: layout.size.height - rect.maxY).fill()
+            CGRect(x: layout.columnLeft(column) - line / 2, y: rect.maxY, width: line, height: layout.size.height - rect.maxY).fill()
         case .row, .column:
             break
         }
         NSBezierPath(ovalIn: rect).fill()
         NSColor.white.setFill()
         let center = CGPoint(x: rect.midX, y: rect.midY)
-        CGRect(x: center.x - 3.5, y: center.y - 0.75, width: 7, height: 1.5).fill()
-        CGRect(x: center.x - 0.75, y: center.y - 3.5, width: 1.5, height: 7).fill()
+        let arm = Self.plusArm
+        let stroke = Self.plusStroke
+        CGRect(x: center.x - arm / 2, y: center.y - stroke / 2, width: arm, height: stroke).fill()
+        CGRect(x: center.x - stroke / 2, y: center.y - arm / 2, width: stroke, height: arm).fill()
     }
 
-    private func drawGrab(_ grab: TableGrab, layout: TableLayout) {
+    private func drawGrab(_ grab: TableGrab, layout: TableLayout, colors: EditorColors) {
         let moving: CGRect
         switch grab.grip {
         case .row(let row):
@@ -51,15 +58,16 @@ extension TableBlockView {
         case .insertRow, .insertColumn:
             return
         }
-        NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
+        colors.selectionFill.setFill()
         moving.fill()
         guard let target = grab.target else { return }
-        NSColor.controlAccentColor.setFill()
+        colors.accent.setFill()
+        let line = EditorMetrics.Stroke.drop
         switch grab.grip {
         case .row:
-            CGRect(x: 0, y: layout.rowTop(target) - 1.5, width: layout.size.width, height: 3).fill()
+            CGRect(x: 0, y: layout.rowTop(target) - line / 2, width: layout.size.width, height: line).fill()
         case .column:
-            CGRect(x: layout.columnLeft(target) - 1.5, y: 0, width: 3, height: layout.size.height).fill()
+            CGRect(x: layout.columnLeft(target) - line / 2, y: 0, width: line, height: layout.size.height).fill()
         case .insertRow, .insertColumn:
             break
         }
@@ -81,7 +89,7 @@ extension TableBlockView {
 
     func dragGrip(to point: CGPoint) {
         guard var grab, let model = attachment?.model else { return }
-        guard grab.isDragging || hypot(point.x - grab.start.x, point.y - grab.start.y) > 3 else { return }
+        guard grab.isDragging || hypot(point.x - grab.start.x, point.y - grab.start.y) > Self.dragThreshold else { return }
         grab.isDragging = true
         let layout = currentLayout
         switch grab.grip {
@@ -125,7 +133,7 @@ extension TableBlockView {
         selectCells(range)
         let rect = currentLayout.rect(of: grip)
         TableMenu.menu(for: range.topLeft, model: model, target: self, selection: range)
-            .popUp(positioning: nil, at: CGPoint(x: rect.minX, y: rect.maxY + 2), in: self)
+            .popUp(positioning: nil, at: CGPoint(x: rect.minX, y: rect.maxY + EditorMetrics.Spacing.xxs), in: self)
     }
 
     // MARK: Moves

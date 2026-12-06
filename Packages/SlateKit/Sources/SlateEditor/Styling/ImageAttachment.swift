@@ -1,7 +1,7 @@
 import AppKit
 
 nonisolated final class ImageAttachment: NSTextAttachment {
-    static let cornerRadius: CGFloat = 8
+    static let cornerRadius = EditorMetrics.Radius.card
     static let missingSize = CGSize(width: 220, height: 64)
     static let smallestWidth: CGFloat = 40
 
@@ -56,21 +56,22 @@ nonisolated final class ImageAttachment: NSTextAttachment {
         let borderColor = borderColor
         let name = (path as NSString).lastPathComponent
         return NSImage(size: size, flipped: false) { rect in
-            let shape = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: Self.cornerRadius, yRadius: Self.cornerRadius)
+            let line = EditorMetrics.Stroke.hairline
+            let shape = NSBezierPath(roundedRect: rect.insetBy(dx: line / 2, dy: line / 2), xRadius: Self.cornerRadius, yRadius: Self.cornerRadius)
             if let picture {
                 NSGraphicsContext.saveGraphicsState()
                 shape.addClip()
                 picture.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
                 NSGraphicsContext.restoreGraphicsState()
             } else {
-                NSColor.quaternaryLabelColor.withAlphaComponent(0.2).setFill()
+                EditorColors.hoverColor.setFill()
                 shape.fill()
-                let label = NSAttributedString(string: "Image not found: \(name)", attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
+                let label = NSAttributedString(string: "Image not found: \(name)", attributes: [.font: EditorMetrics.Font.meta, .foregroundColor: NSColor.secondaryLabelColor])
                 let size = label.size()
                 label.draw(at: CGPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2))
             }
             borderColor.setStroke()
-            shape.lineWidth = 1
+            shape.lineWidth = line
             shape.stroke()
             return true
         }

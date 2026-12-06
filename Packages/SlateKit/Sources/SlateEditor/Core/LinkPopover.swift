@@ -38,23 +38,24 @@ final class LinkPopover: NSObject, NSPopoverDelegate, NSComboBoxDelegate {
             field.widthAnchor.constraint(equalToConstant: Self.fieldWidth).isActive = true
         }
         let hint = NSTextField(wrappingLabelWithString: "A web address, or the name of a note in Slate.")
-        hint.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        hint.font = EditorMetrics.Font.meta
         hint.textColor = .secondaryLabelColor
         let grid = NSGridView(views: [
             [Self.label("Text"), textField],
             [Self.label("Link to"), addressField],
             [NSGridCell.emptyContentView, hint],
         ])
-        grid.rowSpacing = 8
-        grid.columnSpacing = 8
+        grid.rowSpacing = EditorMetrics.Spacing.m
+        grid.columnSpacing = EditorMetrics.Spacing.m
         grid.rowAlignment = .firstBaseline
         grid.column(at: 0).xPlacement = .trailing
         grid.row(at: 0).isHidden = editsText == false
         let stack = NSStackView(views: [grid, buttons()])
         stack.orientation = .vertical
         stack.alignment = .trailing
-        stack.spacing = 12
-        stack.edgeInsets = NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
+        stack.spacing = EditorMetrics.Spacing.l
+        let padding = EditorMetrics.Spacing.xl
+        stack.edgeInsets = NSEdgeInsets(top: padding, left: padding, bottom: padding, right: padding)
         let controller = NSViewController()
         controller.view = stack
         popover.contentViewController = controller
@@ -79,7 +80,7 @@ final class LinkPopover: NSObject, NSPopoverDelegate, NSComboBoxDelegate {
         }
         let row = NSStackView(views: views)
         row.orientation = .horizontal
-        row.spacing = 8
+        row.spacing = EditorMetrics.Spacing.m
         return row
     }
 

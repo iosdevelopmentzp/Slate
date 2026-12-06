@@ -25,8 +25,8 @@ final class RichTextController: NSObject {
     let tailMarker = TailMarkerView()
     let linkBar = LinkBar()
     let codeCopyButton = CodeCopyButton()
-    let diagramZoomButton = BlockIconButton(symbol: "arrow.up.left.and.arrow.down.right", label: "Quick Look")
-    let diagramSaveButton = BlockIconButton(symbol: "arrow.down.to.line", label: "Save to Downloads")
+    let diagramZoomButton = TextBlockButton(symbol: "arrow.up.left.and.arrow.down.right", label: "Quick Look")
+    let diagramSaveButton = TextBlockButton(symbol: "arrow.down.to.line", label: "Save to Downloads")
     let suggestionList = NoteSuggestionList()
     var wikiNames: [String]?
     var wikiNamesTask: Task<Void, Never>?

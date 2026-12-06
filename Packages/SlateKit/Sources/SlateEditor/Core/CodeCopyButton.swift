@@ -1,8 +1,8 @@
 import AppKit
 
 final class CodeCopyButton: NSButton {
-    static let side: CGFloat = 22
-    static let gap: CGFloat = 4
+    static let side = EditorMetrics.Control.small
+    static let gap = EditorMetrics.Spacing.xs
     static let copiedTime: Duration = .milliseconds(1200)
 
     private(set) var location: Int?
@@ -17,7 +17,7 @@ final class CodeCopyButton: NSButton {
         toolTip = "Copy Code"
         setAccessibilityLabel("Copy Code")
         wantsLayer = true
-        layer?.cornerRadius = 5
+        layer?.cornerRadius = EditorMetrics.Radius.control
         target = self
         action = #selector(copyCode)
         isHidden = true
@@ -33,7 +33,7 @@ final class CodeCopyButton: NSButton {
     }
 
     override func updateLayer() {
-        layer?.backgroundColor = NSColor.controlBackgroundColor.withAlphaComponent(0.9).cgColor
+        layer?.backgroundColor = EditorColors.pageColor.cgColor
     }
 
     func show(location: Int, at origin: CGPoint, in view: NSView) {
@@ -53,7 +53,7 @@ final class CodeCopyButton: NSButton {
 
     private func showIcon(copied: Bool) {
         image = NSImage(systemSymbolName: copied ? "checkmark" : "doc.on.doc", accessibilityDescription: nil)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .medium))
+            .withSymbolConfiguration(EditorMetrics.Font.iconSmall)
     }
 
     @objc private func copyCode() {

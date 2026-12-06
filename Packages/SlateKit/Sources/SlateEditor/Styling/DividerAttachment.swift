@@ -29,8 +29,9 @@ nonisolated final class DividerAttachment: NSTextAttachment {
     private func rendered(size: CGSize) -> NSImage {
         let color = color
         return NSImage(size: size, flipped: false) { rect in
+            let line = EditorMetrics.Stroke.hairline
             color.setFill()
-            NSBezierPath(roundedRect: CGRect(x: rect.minX, y: rect.midY - 0.5, width: rect.width, height: 1), xRadius: 0.5, yRadius: 0.5).fill()
+            NSBezierPath(roundedRect: CGRect(x: rect.minX, y: rect.midY - line / 2, width: rect.width, height: line), xRadius: line / 2, yRadius: line / 2).fill()
             return true
         }
     }

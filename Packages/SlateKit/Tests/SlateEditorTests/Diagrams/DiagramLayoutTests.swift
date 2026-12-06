@@ -26,6 +26,19 @@ import Testing
         #expect(DiagramLayout.areaHeight(of: nil, blockWidth: 600, scale: 1) == DiagramLayout.pendingHeight)
     }
 
+    @Test func aDiagramBeingDrawnAgainKeepsItsLastHeight() {
+        #expect(DiagramLayout.areaHeight(of: nil, blockWidth: 600, scale: 1, lastHeight: 180) == 180)
+        #expect(DiagramLayout.areaHeight(of: DiagramPicture(image: nil, size: .zero), blockWidth: 600, scale: 1, lastHeight: 180) == 180)
+    }
+
+    @Test func aDrawnDiagramIgnoresTheLastHeight() {
+        let picture = DiagramPicture(image: NSImage(size: CGSize(width: 200, height: 100)), size: CGSize(width: 200, height: 100))
+
+        let height = DiagramLayout.areaHeight(of: picture, blockWidth: 600, scale: 1, lastHeight: 500)
+
+        #expect(height == 100 + DiagramLayout.topPadding + DiagramLayout.padding)
+    }
+
     @Test func theAreaHoldsThePictureAndTheError() {
         let picture = DiagramPicture(image: NSImage(size: CGSize(width: 200, height: 100)), size: CGSize(width: 200, height: 100), error: "Parse error on line 2:\nA -->")
 

@@ -1,15 +1,16 @@
 import AppKit
 
 nonisolated enum DiagramLayout {
-    static let padding: CGFloat = 12
+    static let padding = EditorMetrics.Spacing.l
     static let topPadding: CGFloat = 28
     static let pendingHeight: CGFloat = 40
     static let errorLineHeight: CGFloat = 15
-    static let errorGap: CGFloat = 6
+    static let errorGap = EditorMetrics.Spacing.s
     static let maxErrorLines = 4
+    static let rememberedHeights = 256
     static let hiddenLineHeight: CGFloat = 0.01
 
-    static var errorFont: NSFont { .monospacedSystemFont(ofSize: 11, weight: .regular) }
+    nonisolated(unsafe) static let errorFont = NSFont.monospacedSystemFont(ofSize: EditorMetrics.FontSize.meta, weight: .regular)
 
     static func displaySize(of size: CGSize, blockWidth: CGFloat, scale: CGFloat) -> CGSize {
         let natural = CGSize(width: size.width * scale, height: size.height * scale)
@@ -26,8 +27,13 @@ nonisolated enum DiagramLayout {
         return Array(lines.prefix(maxErrorLines))
     }
 
-    static func areaHeight(of picture: DiagramPicture?, blockWidth: CGFloat, scale: CGFloat) -> CGFloat {
-        guard let picture, picture.image != nil || picture.error != nil else { return pendingHeight }
+    static func isDrawn(_ picture: DiagramPicture?) -> Bool {
+        guard let picture else { return false }
+        return picture.image != nil || picture.error != nil
+    }
+
+    static func areaHeight(of picture: DiagramPicture?, blockWidth: CGFloat, scale: CGFloat, lastHeight: CGFloat? = nil) -> CGFloat {
+        guard let picture, isDrawn(picture) else { return lastHeight ?? pendingHeight }
         var height = topPadding + padding
         if picture.image != nil {
             height += displaySize(of: picture.size, blockWidth: blockWidth, scale: scale).height

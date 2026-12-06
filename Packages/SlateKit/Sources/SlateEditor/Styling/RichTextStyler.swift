@@ -25,6 +25,7 @@ final class RichTextStyler {
     private var styles: [StyleKey: NSParagraphStyle] = [:]
     private var attachments: [String: ImageAttachment] = [:]
     private var files: [String: FileAttachment] = [:]
+    private var diagramHeights: [String: CGFloat] = [:]
 
     init(configuration: EditorConfiguration) {
         self.configuration = configuration
@@ -212,7 +213,8 @@ final class RichTextStyler {
         if let found = picture, found.image == nil, let error = found.error, let image = shown?.image {
             picture = DiagramPicture(image: image, size: shown?.size ?? .zero, error: error, pdf: shown?.pdf)
         }
-        let area = DiagramLayout.areaHeight(of: picture, blockWidth: blockWidth, scale: configuration.scale)
+        let area = DiagramLayout.areaHeight(of: picture, blockWidth: blockWidth, scale: configuration.scale, lastHeight: diagramHeights[source])
+        if DiagramLayout.isDrawn(picture) { keepDiagramHeight(area, for: source) }
         let style = (paragraphStyle(for: block).mutableCopy() as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()
         style.paragraphSpacingBefore += area
         var attributes: [NSAttributedString.Key: Any] = [.slateDiagramArea: area, .paragraphStyle: style]
@@ -226,6 +228,11 @@ final class RichTextStyler {
         attributes[.font] = NSFont.monospacedSystemFont(ofSize: DiagramLayout.hiddenLineHeight, weight: .regular)
         attributes[.foregroundColor] = NSColor.clear
         return attributes
+    }
+
+    private func keepDiagramHeight(_ height: CGFloat, for source: String) {
+        if diagramHeights.count >= DiagramLayout.rememberedHeights { diagramHeights.removeAll() }
+        diagramHeights[source] = height
     }
 
     private func references(in text: NSAttributedString, content: NSRange, block: BlockAttributes) -> [(range: NSRange, reference: TextReference)] {

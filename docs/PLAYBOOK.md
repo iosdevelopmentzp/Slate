@@ -123,6 +123,7 @@ Copy `ShellRunner`, `ShellResult`, `LineBatcher`, `CommandFormatter` from `../De
 - Trap (S3): an `NSTextAttachment` subclass with `allowsTextAttachmentView = false` must also set its `image` property. Overriding `image(for:attributes:location:textContainer:)` alone reserves the space but draws nothing.
 - Trap (S3): `layoutFragmentFrame.minX` is the paragraph indent. A background or a bar drawn from the left edge of the text column subtracts it.
 - Trap (S3): in a test there is no event loop, so the `UndoManager` puts every change into one group. Tests set `groupsByEvent = false` and open a group per step.
+- Trap (P4): TextKit 2 keeps the layout fragment of an unchanged paragraph when the paragraph below it changes; `invalidateLayout(for:)` re-lays the same fragment object and does not ask the delegate for a new one. A fragment property that depends on the next paragraph (the last line of a callout) goes stale: update the property on the existing fragment, then invalidate its range (`RichTextController+Delegates`, `refreshCalloutEnd`).
 - Writing Markdown for 130,000 characters takes about 100 ms in a debug build. The controller writes long notes 250 ms after the last key, and flushes before a save.
 
 ### Tables as attachment views (S6, ADR 0009)

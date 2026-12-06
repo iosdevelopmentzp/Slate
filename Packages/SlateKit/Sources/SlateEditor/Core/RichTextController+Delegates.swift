@@ -59,6 +59,7 @@ extension RichTextController: NSTextViewDelegate, NSTextStorageDelegate, NSTextL
     func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions, range editedRange: NSRange, changeInLength delta: Int) {
         imageButton.hide()
         imageHandle.hide()
+        refreshCalloutEnd(before: editedRange.location)
         if editedMask.contains(.editedCharacters) {
             findClient.storageChanged()
             clearMatchHighlights()
@@ -85,6 +86,9 @@ extension RichTextController: NSTextViewDelegate, NSTextStorageDelegate, NSTextL
             fragment.fold = foldMark(at: textLayoutManager.offset(from: textLayoutManager.documentRange.location, to: location))
         }
         fragment.colors = styler.configuration.colors
+        if fragment.hasCalloutBand, let end = textElement.elementRange?.endLocation {
+            fragment.isCalloutEnd = calloutEnds(at: textLayoutManager.offset(from: textLayoutManager.documentRange.location, to: end))
+        }
         fragment.fontSize = (attributes[.font] as? NSFont)?.pointSize ?? styler.size(for: .body)
         if case .callout(let marker, true) = decoration, paragraph.attributedString.string.trimmingCharacters(in: .newlines).isEmpty {
             fragment.calloutPlaceholder = CalloutKind.label(for: marker)
@@ -100,6 +104,26 @@ extension RichTextController: NSTextViewDelegate, NSTextStorageDelegate, NSTextL
             fragment.hidesCode = attributes[.slateDiagramHidden] as? Bool == true
         }
         return fragment
+    }
+
+    private func calloutEnds(at next: Int) -> Bool {
+        next >= storage.length || ParagraphDecoration.continuesCallout(storage.attributes(at: next, effectiveRange: nil)) == false
+    }
+
+    private func refreshCalloutEnd(before location: Int) {
+        guard location > 0, location <= storage.length else { return }
+        let previous = paragraphRange(at: location - 1).location
+        let attributes = storage.attributes(at: previous, effectiveRange: nil)
+        guard ParagraphDecoration.of(attributes).calloutMarker ?? ParagraphDecoration.quoteFrame(of: attributes).calloutMarker != nil,
+              let layout = textView.textLayoutManager, let content = layout.textContentManager,
+              let start = content.location(content.documentRange.location, offsetBy: previous),
+              let fragment = layout.textLayoutFragment(for: start) as? RichLayoutFragment, fragment.hasCalloutBand,
+              let range = fragment.textElement?.elementRange
+        else { return }
+        let ends = calloutEnds(at: content.offset(from: content.documentRange.location, to: range.endLocation))
+        guard fragment.isCalloutEnd != ends else { return }
+        fragment.isCalloutEnd = ends
+        layout.invalidateLayout(for: range)
     }
 
     func textContentManager(_ textContentManager: NSTextContentManager, shouldEnumerate textElement: NSTextElement, options: NSTextContentManager.EnumerationOptions) -> Bool {

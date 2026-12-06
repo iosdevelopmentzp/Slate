@@ -95,6 +95,16 @@ BlockRow(isSelected: model.id == selectedID, isActiveColumn: isListActive, keeps
 }
 ```
 
+## Inside the text (`SlateEditor`)
+
+`SlateEditor` imports nothing from the package, so it cannot use the tokens. Its AppKit controls read
+`EditorMetrics` (`Spacing`, `Radius`, `Control`, `FontSize`, `Font`, `Shadow`, `Motion`, `Opacity`, `Stroke`,
+`Callout`) with the same numbers, and the fills of `EditorColors` (`page`, `hoverFill`, `pressedFill`, `selectionFill`,
+`warning`, `overlay`, `handle`). `EditorMetricsTests` in `SlatePresentationTests` fails when a token changes and the
+editor does not. A floating thing in the text (link bar, `[[` list) uses `EditorFloatingStyle.apply(to:bounds:)` in
+`updateLayer`. Fonts and colours are cached statics: never make one in a draw method. The editor's own icon button is
+`TextBlockButton`; `Block…` names belong to `SlateUI`.
+
 ## States (plan appendix C)
 
 | State | Look |

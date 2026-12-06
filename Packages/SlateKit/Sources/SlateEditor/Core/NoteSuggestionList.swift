@@ -2,8 +2,9 @@ import AppKit
 
 final class NoteSuggestionList: NSView {
     static let width: CGFloat = 300
-    static let rowHeight: CGFloat = 26
-    static let inset: CGFloat = 4
+    static let rowHeight = EditorMetrics.Control.regular
+    static let inset = EditorFloatingStyle.inset
+    static let textStart = EditorMetrics.Spacing.m + EditorMetrics.Control.iconColumn + EditorMetrics.Spacing.xs
 
     var onPick: (NoteSuggestion) -> Void = { _ in }
     private(set) var suggestions: [NoteSuggestion] = []
@@ -31,16 +32,9 @@ final class NoteSuggestionList: NSView {
 
     override func updateLayer() {
         guard let layer else { return }
-        layer.cornerRadius = 8
-        layer.borderWidth = 1
-        layer.borderColor = NSColor.separatorColor.cgColor
-        layer.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        layer.shadowColor = NSColor.black.cgColor
-        layer.shadowOpacity = 0.14
-        layer.shadowRadius = 6
-        layer.shadowOffset = CGSize(width: 0, height: -2)
+        EditorFloatingStyle.apply(to: layer, bounds: bounds)
         for (index, row) in rows.enumerated() {
-            row.layer?.backgroundColor = index == selected ? NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor : NSColor.clear.cgColor
+            row.layer?.backgroundColor = index == selected ? EditorColors.selectionColor.cgColor : NSColor.clear.cgColor
         }
     }
 
@@ -69,9 +63,11 @@ final class NoteSuggestionList: NSView {
         }
         let size = CGSize(width: Self.width, height: CGFloat(suggestions.count) * Self.rowHeight + Self.inset * 2)
         let visible = view.visibleRect
-        let x = max(min(caret.minX - 8, visible.maxX - size.width - 4), visible.minX + 4)
-        let below = caret.maxY + 4
-        let y = below + size.height > visible.maxY && caret.minY - size.height - 4 > visible.minY ? caret.minY - size.height - 4 : below
+        let gap = EditorMetrics.Spacing.xs
+        let x = max(min(caret.minX - Self.inset - Self.textStart, visible.maxX - size.width - gap), visible.minX + gap)
+        let below = caret.maxY + gap
+        let above = caret.minY - size.height - gap
+        let y = below + size.height > visible.maxY && above > visible.minY ? above : below
         frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
         isHidden = false
         needsDisplay = true
@@ -94,15 +90,18 @@ final class NoteSuggestionList: NSView {
         rows = suggestions.enumerated().map { index, suggestion in
             let row = NSView(frame: CGRect(x: Self.inset, y: Self.inset + CGFloat(index) * Self.rowHeight, width: Self.width - Self.inset * 2, height: Self.rowHeight))
             row.wantsLayer = true
-            row.layer?.cornerRadius = 5
+            row.layer?.cornerRadius = EditorFloatingStyle.innerRadius
             let icon = NSImageView(image: NSImage(systemSymbolName: suggestion.isNew ? "plus" : "doc.text", accessibilityDescription: nil) ?? NSImage())
+            icon.symbolConfiguration = EditorMetrics.Font.iconColumn
             icon.contentTintColor = .secondaryLabelColor
-            icon.frame = CGRect(x: 8, y: 5, width: 16, height: 16)
+            let side = EditorMetrics.Control.iconColumn
+            icon.frame = CGRect(x: EditorMetrics.Spacing.m, y: (Self.rowHeight - side) / 2, width: side, height: side)
             let title = NSTextField(labelWithString: suggestion.isNew ? "Link to “\(suggestion.name)”" : suggestion.name)
-            title.font = .systemFont(ofSize: 13)
+            title.font = EditorMetrics.Font.body
             title.textColor = suggestion.isNew ? .secondaryLabelColor : .labelColor
             title.lineBreakMode = .byTruncatingTail
-            title.frame = CGRect(x: 30, y: 4, width: row.frame.width - 38, height: 18)
+            let titleHeight = ceil(title.intrinsicContentSize.height)
+            title.frame = CGRect(x: Self.textStart, y: (Self.rowHeight - titleHeight) / 2, width: row.frame.width - Self.textStart - EditorMetrics.Spacing.m, height: titleHeight)
             row.addSubview(icon)
             row.addSubview(title)
             row.setAccessibilityElement(true)

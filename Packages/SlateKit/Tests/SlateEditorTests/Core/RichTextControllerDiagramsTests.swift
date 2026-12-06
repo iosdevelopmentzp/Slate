@@ -60,6 +60,20 @@ import Testing
         #expect((style?.paragraphSpacingBefore ?? 0) > (area ?? 0))
     }
 
+    @Test func aDiagramOpenedAgainKeepsItsHeightWhileItIsDrawn() async {
+        let harness = EditorHarness(markdown: Self.note)
+        await harness.waitForDiagrams()
+        let drawn = harness.controller.storage.attribute(.slateDiagramArea, at: codeLocation(in: harness), effectiveRange: nil) as? CGFloat
+
+        harness.controller.diagrams.pictures.removeAll()
+        harness.controller.setMarkdown(Self.note.replacingOccurrences(of: "Intro", with: "Start"))
+        let waiting = harness.controller.storage.attribute(.slateDiagramArea, at: codeLocation(in: harness), effectiveRange: nil) as? CGFloat
+
+        #expect(drawn == 100 + DiagramLayout.topPadding + DiagramLayout.padding)
+        #expect(waiting == drawn)
+        #expect(harness.controller.storage.attribute(.slateDiagram, at: codeLocation(in: harness), effectiveRange: nil) == nil)
+    }
+
     @Test func theFileKeepsTheCodeBlock() async {
         let harness = EditorHarness(markdown: Self.note)
         await harness.waitForDiagrams()

@@ -18,6 +18,10 @@ nonisolated final class RichLayoutFragment: NSTextLayoutFragment {
     var diagramArea: CGFloat = 0
     var diagramScale: CGFloat = 1
     var hidesCode = false
+    var isCalloutEnd = false
+    private lazy var calloutKind: CalloutKind? = (decoration.calloutMarker ?? quoteFrame.calloutMarker).map(CalloutKind.init(marker:))
+
+    private static let calloutFills = Dictionary(uniqueKeysWithValues: CalloutKind.allCases.map { ($0, $0.color.withAlphaComponent(EditorColors.calloutFillOpacity)) })
 
     static var labelFont: NSFont { .systemFont(ofSize: 10, weight: .medium) }
 
@@ -190,20 +194,42 @@ nonisolated final class RichLayoutFragment: NSTextLayoutFragment {
             context.addPath(CGPath(roundedRect: quoteRect, cornerWidth: 1.5, cornerHeight: 1.5, transform: nil))
             context.setFillColor(colors.quoteBar.cgColor)
             context.fillPath()
-        case .callout(let marker, _):
-            let color = CalloutKind(marker: marker).color
-            let rect = calloutRect
-            context.setFillColor(color.withAlphaComponent(0.09).cgColor)
-            context.fill(rect)
-            context.setFillColor(color.cgColor)
-            context.fill(CGRect(x: rect.minX, y: rect.minY, width: 3, height: rect.height))
+        case .callout:
+            drawCalloutBand(in: context)
         default:
             break
         }
     }
 
+    var hasCalloutBand: Bool {
+        decoration.calloutMarker != nil || quoteFrame.calloutMarker != nil
+    }
+
+    private var isCalloutStart: Bool {
+        if case .callout(_, true) = decoration { return true }
+        return false
+    }
+
     private var calloutRect: CGRect {
         CGRect(x: padding - layoutFragmentFrame.minX, y: 0, width: containerWidth - padding * 2, height: layoutFragmentFrame.height)
+    }
+
+    var calloutBand: CGRect {
+        CalloutBand.rect(in: calloutRect, isStart: isCalloutStart, isEnd: isCalloutEnd)
+    }
+
+    private func drawCalloutBand(in context: CGContext) {
+        guard let kind = calloutKind else { return }
+        let band = calloutBand
+        let radius = EditorMetrics.Callout.radius
+        context.saveGState()
+        context.addPath(CalloutBand.path(band, top: isCalloutStart ? radius : 0, bottom: isCalloutEnd ? radius : 0))
+        context.clip()
+        context.setFillColor((Self.calloutFills[kind] ?? kind.color).cgColor)
+        context.fill(band)
+        context.setFillColor(kind.color.cgColor)
+        context.fill(CGRect(x: band.minX, y: band.minY, width: EditorMetrics.Callout.bar, height: band.height))
+        context.restoreGState()
     }
 
     private func drawCalloutHeader(in context: CGContext) {

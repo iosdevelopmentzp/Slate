@@ -1,8 +1,8 @@
 import AppKit
 
 final class LinkBar: NSView {
-    static let height: CGFloat = 40
-    static let gap: CGFloat = 4
+    static let height = EditorMetrics.Control.regular + EditorMetrics.Spacing.s * 2
+    static let gap = EditorMetrics.Spacing.xs
 
     var onAction: (LinkAction, NSRange) -> Void = { _, _ in }
     private(set) var range: NSRange?
@@ -17,14 +17,14 @@ final class LinkBar: NSView {
             guard let self, let range else { return }
             onAction(.open, range)
         }
-        preview.heightAnchor.constraint(equalToConstant: Self.height - 8).isActive = true
+        preview.heightAnchor.constraint(equalToConstant: Self.height - EditorFloatingStyle.inset * 2).isActive = true
         let actions = LinkAction.allCases.filter { $0 != .open }
         for action in actions { buttons[action] = button(for: action) }
         stack.setViews([preview] + actions.compactMap { buttons[$0] }, in: .leading)
         stack.orientation = .horizontal
-        stack.spacing = 2
-        stack.edgeInsets = NSEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
-        stack.setCustomSpacing(6, after: preview)
+        stack.spacing = EditorMetrics.Spacing.xxs
+        stack.edgeInsets = NSEdgeInsets(top: 0, left: EditorFloatingStyle.inset, bottom: 0, right: EditorFloatingStyle.inset)
+        stack.setCustomSpacing(EditorMetrics.Spacing.s, after: preview)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -47,14 +47,7 @@ final class LinkBar: NSView {
 
     override func updateLayer() {
         guard let layer else { return }
-        layer.cornerRadius = 8
-        layer.borderWidth = 1
-        layer.borderColor = NSColor.separatorColor.cgColor
-        layer.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        layer.shadowColor = NSColor.black.cgColor
-        layer.shadowOpacity = 0.12
-        layer.shadowRadius = 4
-        layer.shadowOffset = CGSize(width: 0, height: -1)
+        EditorFloatingStyle.apply(to: layer, bounds: bounds)
     }
 
     override func resetCursorRects() {
@@ -65,15 +58,15 @@ final class LinkBar: NSView {
 
     private func button(for action: LinkAction) -> NSView {
         let image = NSImage(systemSymbolName: action.symbol, accessibilityDescription: action.title)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)) ?? NSImage()
+            .withSymbolConfiguration(EditorMetrics.Font.iconSmall) ?? NSImage()
         let button = NSButton(image: image, target: self, action: #selector(runAction(_:)))
         button.isBordered = false
         button.tag = action.rawValue
         button.toolTip = action.title
         button.contentTintColor = .secondaryLabelColor
         button.setAccessibilityLabel(action.title)
-        button.widthAnchor.constraint(equalToConstant: 26).isActive = true
-        button.heightAnchor.constraint(equalToConstant: 24).isActive = true
+        button.widthAnchor.constraint(equalToConstant: EditorMetrics.Control.small).isActive = true
+        button.heightAnchor.constraint(equalToConstant: EditorMetrics.Control.small).isActive = true
         return button
     }
 
@@ -97,7 +90,8 @@ final class LinkBar: NSView {
         }
         let size = CGSize(width: ceil(stack.fittingSize.width), height: Self.height)
         let visible = view.visibleRect
-        let x = max(min(rect.minX, visible.maxX - size.width - 4), visible.minX + 4)
+        let margin = EditorMetrics.Spacing.xs
+        let x = max(min(rect.minX, visible.maxX - size.width - margin), visible.minX + margin)
         let y = view.isFlipped ? rect.maxY + Self.gap : rect.minY - Self.gap - size.height
         frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
         isHidden = false

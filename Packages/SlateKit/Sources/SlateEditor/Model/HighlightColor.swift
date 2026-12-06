@@ -42,9 +42,11 @@ nonisolated package enum HighlightColor: Int, CaseIterable, Hashable, Sendable {
         Self.displayColors[self] ?? swatch
     }
 
+    private static let darkYellow = NSColor(srgbRed: 0.50, green: 0.38, blue: 0.06, alpha: 0.85)
+
     private func makeDisplayColor() -> NSColor {
         let light = NSColor(hex: hex, alpha: 0.75)
-        let dark = NSColor(hex: hex, alpha: 0.32)
+        let dark = self == .yellow ? Self.darkYellow : NSColor(hex: hex, alpha: 0.32)
         return NSColor(name: nil) { appearance in
             appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
         }

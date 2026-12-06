@@ -1,8 +1,10 @@
 import AppKit
 
 final class ImageResizeHandle: NSView {
-    static let side: CGFloat = 16
-    static let inset: CGFloat = 6
+    static let side = EditorMetrics.Control.handle
+    static let inset = EditorMetrics.Spacing.s
+    private static let gripInset = EditorMetrics.Spacing.xs
+    private static let gripSteps: [CGFloat] = [EditorMetrics.Spacing.xs, EditorMetrics.Spacing.m]
 
     private(set) var location: Int?
     private(set) var isDragging = false
@@ -26,15 +28,17 @@ final class ImageResizeHandle: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 4, yRadius: 4)
-        NSColor.black.withAlphaComponent(0.55).setFill()
+        let radius = EditorMetrics.Radius.innerMinimum
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: EditorMetrics.Stroke.hairline, dy: EditorMetrics.Stroke.hairline), xRadius: radius, yRadius: radius)
+        EditorColors.overlayColor.setFill()
         shape.fill()
         NSColor.white.setStroke()
         let grip = NSBezierPath()
-        grip.lineWidth = 1.2
-        for offset in [4.0, 8.0] {
-            grip.move(to: CGPoint(x: bounds.maxX - 4, y: bounds.maxY - 4 - offset))
-            grip.line(to: CGPoint(x: bounds.maxX - 4 - offset, y: bounds.maxY - 4))
+        grip.lineWidth = EditorMetrics.Stroke.hairline
+        let corner = CGPoint(x: bounds.maxX - Self.gripInset, y: bounds.maxY - Self.gripInset)
+        for offset in Self.gripSteps {
+            grip.move(to: CGPoint(x: corner.x, y: corner.y - offset))
+            grip.line(to: CGPoint(x: corner.x - offset, y: corner.y))
         }
         grip.stroke()
     }

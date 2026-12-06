@@ -1,7 +1,7 @@
 import AppKit
 
 final class LinkPreviewView: NSView {
-    static let tileSide: CGFloat = 28
+    static let tileSide = EditorMetrics.Control.regular
     static let textWidth: CGFloat = 260
 
     var onOpen: () -> Void = {}
@@ -19,11 +19,11 @@ final class LinkPreviewView: NSView {
     init() {
         super.init(frame: .zero)
         tile.wantsLayer = true
-        tile.layer?.cornerRadius = 6
+        tile.layer?.cornerRadius = EditorMetrics.Radius.control
         icon.contentTintColor = .controlAccentColor
-        icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
-        title.font = .systemFont(ofSize: 12, weight: .semibold)
-        detail.font = .systemFont(ofSize: 11)
+        icon.symbolConfiguration = EditorMetrics.Font.iconRegular
+        title.font = EditorMetrics.Font.rowTitle
+        detail.font = EditorMetrics.Font.meta
         detail.textColor = .secondaryLabelColor
         for label in [title, detail] {
             label.lineBreakMode = .byTruncatingMiddle
@@ -33,13 +33,13 @@ final class LinkPreviewView: NSView {
         let lines = NSStackView(views: [title, detail])
         lines.orientation = .vertical
         lines.alignment = .leading
-        lines.spacing = 1
+        lines.spacing = 0
         icon.translatesAutoresizingMaskIntoConstraints = false
         tile.addSubview(icon)
         let row = NSStackView(views: [tile, lines])
         row.orientation = .horizontal
-        row.spacing = 8
-        row.edgeInsets = NSEdgeInsets(top: 0, left: 6, bottom: 0, right: 8)
+        row.spacing = EditorMetrics.Spacing.m
+        row.edgeInsets = NSEdgeInsets(top: 0, left: EditorFloatingStyle.inset, bottom: 0, right: EditorMetrics.Spacing.m)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -80,10 +80,10 @@ final class LinkPreviewView: NSView {
     }
 
     override func updateLayer() {
-        layer?.cornerRadius = 6
-        let tint = NSColor.labelColor.withAlphaComponent(isPressed ? 0.12 : isHovered ? 0.06 : 0)
-        layer?.backgroundColor = tint.cgColor
-        tile.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.14).cgColor
+        layer?.cornerRadius = EditorFloatingStyle.innerRadius
+        let fill: NSColor = isPressed ? EditorColors.pressedColor : isHovered ? EditorColors.hoverColor : .clear
+        layer?.backgroundColor = fill.cgColor
+        tile.layer?.backgroundColor = EditorColors.selectionColor.cgColor
     }
 
     override func updateTrackingAreas() {

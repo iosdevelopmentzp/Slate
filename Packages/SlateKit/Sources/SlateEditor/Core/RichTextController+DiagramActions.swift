@@ -25,9 +25,9 @@ extension RichTextController {
             hideDiagramButtons()
             return
         }
-        let zoomX = copyButtonX - CodeCopyButton.gap - BlockIconButton.side
+        let zoomX = copyButtonX - CodeCopyButton.gap - TextBlockButton.side
         diagramZoomButton.show(location: location, at: CGPoint(x: zoomX, y: top), in: textView)
-        diagramSaveButton.show(location: location, at: CGPoint(x: zoomX - CodeCopyButton.gap - BlockIconButton.side, y: top), in: textView)
+        diagramSaveButton.show(location: location, at: CGPoint(x: zoomX - CodeCopyButton.gap - TextBlockButton.side, y: top), in: textView)
     }
 
     func hideDiagramButtons() {
