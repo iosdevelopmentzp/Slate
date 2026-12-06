@@ -8,13 +8,15 @@ package struct BlockRow<Content: View, Trailing: View>: View {
     package let keepsTrailing: Bool
     package let height: CGFloat?
     package let style: BlockRowStyle
+    private let action: (() -> Void)?
+    private let doubleAction: (() -> Void)?
     private let content: Content
     private let trailing: Trailing
     var previewState: BlockFillState?
 
     @State private var isHovered = false
-    @State private var isPressed = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.blockPress) private var press
 
     package init(
         isSelected: Bool = false,
@@ -24,6 +26,8 @@ package struct BlockRow<Content: View, Trailing: View>: View {
         keepsTrailing: Bool = false,
         height: CGFloat? = TokenLayout.rowHeight,
         style: BlockRowStyle = .plain,
+        action: (() -> Void)? = nil,
+        doubleAction: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder trailing: () -> Trailing
     ) {
@@ -34,6 +38,8 @@ package struct BlockRow<Content: View, Trailing: View>: View {
         self.keepsTrailing = keepsTrailing
         self.height = height
         self.style = style
+        self.action = action
+        self.doubleAction = doubleAction
         self.content = content()
         self.trailing = trailing()
     }
@@ -65,11 +71,14 @@ package struct BlockRow<Content: View, Trailing: View>: View {
         .opacity(isEnabled ? 1 : TokenColor.disabledOpacity)
         .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
         .onHover { isHovered = $0 }
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in if isPressed == false { isPressed = true } }
-                .onEnded { _ in isPressed = false }
-        )
+        .simultaneousGesture(TapGesture(count: 2).onEnded { doubleAction?() }, including: doubleAction == nil ? .none : .all)
+        .simultaneousGesture(TapGesture().onEnded { action?() }, including: action == nil ? .none : .all)
+        .accessibilityAddTraits(BlockRowAccess.traits(hasAction: action != nil, isSelected: isSelected))
+        .modifier(BlockRowPressAction(action: action))
+    }
+
+    private var isPressed: Bool {
+        press?.isPressing(hasAction: action != nil, isHovered: isHovered) ?? false
     }
 
     private var shape: RoundedRectangle {
@@ -101,6 +110,8 @@ package extension BlockRow where Trailing == EmptyView {
         isFocused: Bool = false,
         height: CGFloat? = TokenLayout.rowHeight,
         style: BlockRowStyle = .plain,
+        action: (() -> Void)? = nil,
+        doubleAction: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.init(
@@ -110,6 +121,8 @@ package extension BlockRow where Trailing == EmptyView {
             isFocused: isFocused,
             height: height,
             style: style,
+            action: action,
+            doubleAction: doubleAction,
             content: content
         ) {
             EmptyView()
@@ -125,6 +138,18 @@ package extension BlockRow where Trailing == EmptyView {
 #Preview("Dark") {
     BlockRowPreview()
         .preferredColorScheme(.dark)
+}
+
+private struct BlockRowPressAction: ViewModifier {
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.accessibilityAction(.default, action)
+        } else {
+            content
+        }
+    }
 }
 
 private struct BlockRowPreview: View {

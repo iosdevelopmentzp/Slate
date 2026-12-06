@@ -10,7 +10,9 @@ package final class PresentationAssembly {
     package let activity: ActivityLog
     let toaster: Toaster
     let hints: HintCenter
+    let press: BlockPress
     let layout: WindowLayout
+    let focus: ShellFocus
     let feed: VaultChangeFeed
     let agentMarks: AgentMarks
     let updates: UpdateStore
@@ -35,8 +37,10 @@ package final class PresentationAssembly {
         self.activity = activity
         toaster = Toaster(write: PasteboardWriter.write)
         hints = HintCenter()
+        press = BlockPress()
         panelVisibility = PanelVisibility()
         layout = WindowLayout(store: ports.keyValues)
+        focus = ShellFocus()
         agentMarks = AgentMarks(store: ports.keyValues, log: ports.agentChanges, now: ports.clock.now())
         feed = VaultChangeFeed(watcher: ports.watcher, reindex: useCases.reindex, activity: activity, events: events, agentChanges: ports.agentChanges, clock: ports.clock, marks: agentMarks)
         vault = VaultStore(

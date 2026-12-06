@@ -20,6 +20,7 @@ struct SidebarView: View {
             topBar
             ScrollViewReader { proxy in
                 folderList
+                    .background(ShellKeyScroll(proxy: proxy, column: .sidebar))
                     .onChange(of: navigator.revealCount) {
                         guard let folder = store.source.folder else { return }
                         withAnimation(TokenMotion.reveal(reduceMotion: reduceMotion)) { proxy.scrollTo(folder, anchor: .center) }
@@ -42,6 +43,7 @@ struct SidebarView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: TokenSpacing.xxs) {
                 SidebarSourceRow(source: .all, title: "All notes", icon: "tray.full", showsCount: true, isSelected: store.source == .all)
+                    .id(ListSource.all)
                     .contextMenu {
                         Button("Show in Finder", systemImage: "arrow.up.forward.square") { Task { await files.reveal(folder: nil) } }
                         Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(folder: nil) }

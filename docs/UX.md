@@ -188,7 +188,9 @@ Both appearances are checked in every preview.
 
 - Hover reveals actions with opacity, never with a layout change.
 - Every icon-only button has a hint and an accessibility label.
-- Keyboard focus is visible; Tab order is sidebar → list → title → text.
+- Keyboard focus is visible. Tab goes sidebar → list → title → text, ⇧Tab goes back; a hidden column is skipped, and a page with no title (a file) goes straight to its text. In the text, Tab and ⇧Tab belong to the text (indent, outdent, several carets); `⌃Tab` and `⌃⇧Tab` walk the columns from anywhere, also from the text. The search field counts as the list: Tab from it goes to the title.
+- The column with the keys shows its selected row in `selectionFill`; the selected row of every other column shows `selectionFillQuiet`. While you type in the note, both the sidebar and the list are quiet. A click on a row gives the keys to its column (and takes them from the note text), but never shows the focus ring; only a key move shows the 2 pt accent ring inside the row. A new window keeps the keys in the search field, as before, with the list as the active column: ↑ and ↓ walk the results from there, ⇧Tab goes to the sidebar, Tab to the title, and Esc leaves the field so the arrows walk the list.
+- In the sidebar ↑ and ↓ show the folder above or below in the visible tree (All notes first, Trash last), → opens a closed folder, ← closes an open folder or goes to its parent, Return moves the keys to the list. In the list ↑ and ↓ select the sub-folder, note or file above or below, over the groups; a note or a file opens as with a click, a sub-folder only gets the ring, and Return shows it. Return on a note or a file moves the keys to its text. In search results ↑ and ↓ walk the results and Return opens one, as from the search field. In the Trash ↑ and ↓ move the ring, the row shows Restore and Delete Now, and Return restores it.
 - Esc goes one level back: hint → menu → the search field (the focus leaves it, the results stay) → the search (it clears). In the window it only clears an active search; it never changes the folder and never hides the window.
 - Drag and drop: a card onto a folder moves it; a folder onto a folder moves it inside; an image onto the text inserts it at the drop point; a text file onto the list makes a note.
 - Text never jumps: the format bar has a fixed height and a fixed fold rule; the title grows to two lines at most; a save changes nothing on the page; Full Width moves the margins and wraps the text once, at the end.
@@ -221,6 +223,13 @@ Rules for text: a sentence, not a label with a colon, wherever there is room. Ve
 | `⌃F` | Find in Note whenever a note is open, wherever the focus is. With no note open: the search field |
 | `⇧⌘F` | The search field, also from the note text |
 | `↑`, `↓`, `Enter` in the search field | Walk the results and open the marked one |
+| `Tab`, `⇧Tab` | Next or previous column: sidebar → list → title → text. In the text they indent and outdent |
+| `⌃Tab`, `⌃⇧Tab` | Next or previous column from anywhere, also from the text |
+| `↑`, `↓` in the sidebar | The folder above or below (it shows at once) |
+| `→`, `←` in the sidebar | Open the folder; close it, or go to its parent |
+| `Return` in the sidebar | Move the keys to the list |
+| `↑`, `↓` in the list | The sub-folder, note or file above or below; in search results the result above or below; in the Trash the note above or below |
+| `Return` in the list | A note or a file: move the keys to its text. A sub-folder: show it. A search result: open it. In the Trash: restore the note |
 | `⌘0` | Show or hide the folders |
 | `⌥⌘0` | Show or hide the notes list |
 | `⇧⌘0` | Full Width for the open note, on or off |
@@ -257,6 +266,6 @@ All of them appear in the main menu of the window.
 4. Every icon button has a hint and an accessibility label.
 5. Empty, loading, error and conflict states exist and use the words of section 7.
 6. No modal dialog, no alert, no sheet.
-7. Keyboard: reachable with Tab, shortcuts from section 8, Esc goes back.
+7. Keyboard: the column is reached with Tab and its rows with ↑ and ↓ (`ShellKeys` routes them; a row passes its `action` to `BlockRow`), Return does the main action of the row, the ring shows only after a key, shortcuts from section 8, Esc goes back.
 8. Sizes, radii, fonts, colours, fills, shadows and motion only through the tokens of section 3 (`Token*`), the accent and the folder colours; repeated pieces only through the shared blocks (`Block*`). `Theme` is the old name; no new code uses it, and the last phase of ADR 0031 removes it.
 9. Nothing on screen names a kind, a ticket, a tag, a status, the index, the vault or a snapshot. Exception (ADR 0014): inside a project, task folders and task notes show their status, ticket and branch.

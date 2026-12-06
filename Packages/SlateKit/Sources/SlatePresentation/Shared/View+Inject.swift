@@ -11,6 +11,7 @@ extension View {
             .environment(assembly.activity)
             .environment(assembly.toaster)
             .environment(assembly.layout)
+            .environment(assembly.focus)
             .environment(assembly.vault)
             .environment(assembly.noteList)
             .environment(assembly.files)
@@ -26,6 +27,7 @@ extension View {
             .environment(assembly.assistant)
             .environment(\.editorPlaceLink, assembly.editor.placeLink)
             .environment(\.hintCenter, assembly.hints)
+            .environment(\.blockPress, assembly.press)
             .environment(\.copyToPasteboard, { value, label in assembly.toaster.copy(value, label: label) })
     }
 }

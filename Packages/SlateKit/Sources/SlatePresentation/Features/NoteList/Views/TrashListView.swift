@@ -31,15 +31,18 @@ struct TrashListView: View {
     private func list(_ items: [TrashItem]) -> some View {
         let now = store.now()
         let calendar = store.calendar
-        return ScrollView {
-            LazyVStack(spacing: TokenSpacing.s) {
-                ForEach(items, id: \.path) { item in
-                    TrashRow(model: TrashRowMapper.model(for: item, now: now, calendar: calendar))
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: TokenSpacing.s) {
+                    ForEach(items, id: \.path) { item in
+                        TrashRow(model: TrashRowMapper.model(for: item, now: now, calendar: calendar))
+                    }
                 }
+                .padding(.horizontal, TokenSpacing.l)
+                .padding(.bottom, TokenSpacing.l)
+                .animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: items.map(\.path))
             }
-            .padding(.horizontal, TokenSpacing.l)
-            .padding(.bottom, TokenSpacing.l)
-            .animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: items.map(\.path))
+            .background(ShellKeyScroll(proxy: proxy, column: .list))
         }
     }
 }

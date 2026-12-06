@@ -8,13 +8,17 @@ struct FileSearchRow: View {
     @Environment(SearchStore.self) private var search
     @Environment(Navigator.self) private var navigator
     @Environment(FolderFilesStore.self) private var files
+    @Environment(ShellFocus.self) private var focus
 
     var body: some View {
+        let isSelected = navigator.selectedFile == model.id
         BlockRow(
-            isSelected: navigator.selectedFile == model.id,
+            isSelected: isSelected,
+            isActiveColumn: isSelected && focus.isActive(.list),
             isFocused: search.highlighted == model.resultID,
             height: nil,
-            style: .card
+            style: .card,
+            action: open
         ) {
             HStack(alignment: .top, spacing: TokenSpacing.m) {
                 FileThumbnail(url: files.url(for: model.id), isImage: model.isImage, side: TokenLayout.controlSmall)
@@ -34,9 +38,12 @@ struct FileSearchRow: View {
         } trailing: {
             EmptyView()
         }
-        .onTapGesture { search.open(model.resultID) }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+    }
+
+    private func open() {
+        focus.focusByPointer(.list)
+        search.open(model.resultID)
     }
 }
 

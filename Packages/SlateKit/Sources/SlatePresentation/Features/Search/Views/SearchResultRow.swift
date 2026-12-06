@@ -8,13 +8,17 @@ struct SearchResultRow: View {
     @Environment(SearchStore.self) private var search
     @Environment(Navigator.self) private var navigator
     @Environment(NoteListStore.self) private var store
+    @Environment(ShellFocus.self) private var focus
 
     var body: some View {
+        let isSelected = navigator.selectedNote == model.id
         BlockRow(
-            isSelected: navigator.selectedNote == model.id,
+            isSelected: isSelected,
+            isActiveColumn: isSelected && focus.isActive(.list),
             isFocused: search.highlighted == model.resultID,
             height: nil,
-            style: .card
+            style: .card,
+            action: open
         ) {
             VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
                 HStack(spacing: TokenSpacing.xs) {
@@ -39,10 +43,13 @@ struct SearchResultRow: View {
         } trailing: {
             EmptyView()
         }
-        .onTapGesture { search.open(model.resultID) }
         .onDrag { store.dragProvider(id: model.id, path: model.path) }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+    }
+
+    private func open() {
+        focus.focusByPointer(.list)
+        search.open(model.resultID)
     }
 }
 

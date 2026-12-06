@@ -7,10 +7,19 @@ struct NoteCard: View {
 
     @Environment(NoteListStore.self) private var store
     @Environment(Navigator.self) private var navigator
+    @Environment(ShellFocus.self) private var focus
     @State private var isHovered = false
 
     var body: some View {
-        BlockRow(isSelected: navigator.selectedNote == model.id, height: nil, style: .card) {
+        let isSelected = navigator.selectedNote == model.id
+        BlockRow(
+            isSelected: isSelected,
+            isActiveColumn: isSelected && focus.isActive(.list),
+            isFocused: isSelected && focus.listRow == nil && focus.ringsRows(in: .list),
+            height: nil,
+            style: .card,
+            action: select
+        ) {
             VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
                 titleLine
                 if model.preview.isEmpty == false {
@@ -22,13 +31,19 @@ struct NoteCard: View {
             }
         }
         .onHover { isHovered = $0 }
-        .onTapGesture { store.select(model.id) }
         .contextMenu {
             NoteRowMenu(model: model)
         }
         .onDrag { store.dragProvider(id: model.id, path: model.path) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, select)
+    }
+
+    private func select() {
+        focus.focusByPointer(.list)
+        store.select(model.id)
     }
 
     private var titleLine: some View {

@@ -12,9 +12,15 @@ struct SidebarSourceRow: View {
     @Environment(NoteListStore.self) private var notes
     @Environment(SearchStore.self) private var search
     @Environment(WindowLayout.self) private var layout
+    @Environment(ShellFocus.self) private var focus
 
     var body: some View {
-        BlockRow(isSelected: isSelected) {
+        BlockRow(
+            isSelected: isSelected,
+            isActiveColumn: isSelected && focus.isActive(.sidebar),
+            isFocused: isSelected && focus.ringsRows(in: .sidebar),
+            action: show
+        ) {
             FolderRow(
                 title: title,
                 icon: icon,
@@ -22,12 +28,12 @@ struct SidebarSourceRow: View {
                 count: showsCount ? notes.count(in: nil) : nil
             )
         }
-        .onTapGesture { show() }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     private func show() {
+        focus.focusByPointer(.sidebar)
         search.clear()
         notes.show(source)
         layout.showsList = true

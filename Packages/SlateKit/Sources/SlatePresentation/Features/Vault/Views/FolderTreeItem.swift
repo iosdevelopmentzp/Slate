@@ -14,6 +14,7 @@ struct FolderTreeItem: View {
     @Environment(SearchStore.self) private var search
     @Environment(FolderFilesStore.self) private var files
     @Environment(WindowLayout.self) private var layout
+    @Environment(ShellFocus.self) private var focus
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isDropTarget = false
@@ -32,7 +33,14 @@ struct FolderTreeItem: View {
         } else {
             let look = FolderRowMapper.look(isSelected: isSelected, isDropTarget: isDropTarget, isDotFolder: isDotFolder)
             let count = notes.count(in: row.id)
-            BlockRow(isSelected: look.isSelected, isDropTarget: look.isDropTarget) {
+            BlockRow(
+                isSelected: look.isSelected,
+                isActiveColumn: look.isSelected && focus.isActive(.sidebar),
+                isDropTarget: look.isDropTarget,
+                isFocused: look.isSelected && focus.ringsRows(in: .sidebar),
+                action: show,
+                doubleAction: { vault.startRename(folder: row.id) }
+            ) {
                 if isConfirming {
                     confirmation(count: count)
                         .transition(.opacity)
@@ -50,8 +58,6 @@ struct FolderTreeItem: View {
                 }
             }
             .animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: isConfirming)
-            .onTapGesture { show() }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { vault.startRename(folder: row.id) })
             .contextMenu { menu }
             .onDrag { FolderDragPayload.provider(for: row.id) }
             .dropDestination(for: String.self) { items, _ in
@@ -103,6 +109,7 @@ struct FolderTreeItem: View {
     }
 
     private func show() {
+        focus.focusByPointer(.sidebar)
         search.clear()
         notes.show(.showing(row.id))
         layout.showsList = true

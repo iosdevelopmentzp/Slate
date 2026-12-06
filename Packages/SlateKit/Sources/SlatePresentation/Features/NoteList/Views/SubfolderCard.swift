@@ -7,10 +7,16 @@ struct SubfolderCard: View {
 
     @Environment(NoteListStore.self) private var store
     @Environment(FolderFilesStore.self) private var files
+    @Environment(ShellFocus.self) private var focus
     @State private var isDropTarget = false
 
     var body: some View {
-        BlockRow(isDropTarget: isDropTarget, height: TokenLayout.compactRowHeight) {
+        BlockRow(
+            isDropTarget: isDropTarget,
+            isFocused: focus.listRow == .folder(model.id) && focus.ringsRows(in: .list),
+            height: TokenLayout.compactRowHeight,
+            action: show
+        ) {
             HStack(spacing: TokenSpacing.m) {
                 Image(systemName: model.status == nil ? "folder.fill" : "checkmark.circle.fill")
                     .font(TokenFont.iconColumn)
@@ -35,7 +41,6 @@ struct SubfolderCard: View {
             }
         }
         .background(TokenColor.cardFill, in: RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous))
-        .onTapGesture { store.show(.folder(model.id)) }
         .contextMenu {
             Button("Show in Finder", systemImage: "arrow.up.forward.square") { Task { await files.reveal(folder: model.id) } }
             Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(folder: model.id) }
@@ -53,8 +58,12 @@ struct SubfolderCard: View {
             return true
         } isTargeted: { isDropTarget = $0 }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
         .accessibilityHint("Opens the folder")
+    }
+
+    private func show() {
+        focus.focusByPointer(.list)
+        store.show(.folder(model.id))
     }
 }
 

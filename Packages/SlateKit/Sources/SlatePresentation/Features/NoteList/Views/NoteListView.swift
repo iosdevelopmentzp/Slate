@@ -9,6 +9,7 @@ struct NoteListView: View {
     @Environment(AgentMarks.self) private var agentMarks
     @Environment(SearchStore.self) private var search
     @Environment(FolderFilesStore.self) private var files
+    @Environment(ShellFocus.self) private var focus
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isFileDropTarget = false
@@ -18,6 +19,9 @@ struct NoteListView: View {
         content
             .onChange(of: navigator.revealCount) {
                 scrollTarget = navigator.place
+            }
+            .onChange(of: store.source) {
+                focus.clearListRow()
             }
     }
 
@@ -66,6 +70,7 @@ struct NoteListView: View {
         } else {
             ScrollViewReader { proxy in
                 list(sections: sections, folders: folders)
+                    .background(ShellKeyScroll(proxy: proxy, column: .list))
                     .task(id: scrollTarget) { await scroll(proxy) }
                     .onChange(of: files.files) { Task { await scroll(proxy) } }
             }
@@ -133,19 +138,7 @@ struct NoteListView: View {
     }
 
     private var subfolders: [FolderRowModel] {
-        guard let folder = store.source.folder else { return [] }
-        let space = vault.spaces.first { $0.folder == folder.space }
-        let children = vault.children(of: folder)
-        guard space?.isProject == true, folder.isSpace else {
-            return children.map { child in
-                FolderRowMapper.model(forSubfolder: child, space: space, count: store.count(in: child))
-            }
-        }
-        return children
-            .map { child in
-                FolderRowMapper.model(forTask: child, space: space, count: store.count(in: child), note: store.taskNote(in: child))
-            }
-            .sorted { $0.statusRank < $1.statusRank }
+        NoteListSubfolders.models(store: store, vault: vault)
     }
 }
 

@@ -43,15 +43,13 @@ import Testing
         assembly.stop()
     }
 
-    @Test func anotherBuildSaysItDoesNotCheckForUpdates() async {
+    @Test func anotherBuildSaysItDoesNotCheckForUpdates() async throws {
         let assembly = makeAssembly()
         assembly.start(build: debug)
 
         assembly.checkForUpdates()
 
-        for _ in 0..<20 {
-            await Task.yield()
-        }
+        try await waitUntil { assembly.toaster.text == "This build does not check for updates." }
         #expect(spies.updater.checks == 0)
         #expect(assembly.toaster.text == "This build does not check for updates.")
         assembly.stop()

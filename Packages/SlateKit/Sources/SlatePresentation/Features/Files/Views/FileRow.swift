@@ -8,6 +8,7 @@ struct FileRow: View {
     @Environment(FolderFilesStore.self) private var files
     @Environment(FileViewerStore.self) private var viewer
     @Environment(Navigator.self) private var navigator
+    @Environment(ShellFocus.self) private var focus
     @State private var isHovered = false
     @State private var showsVersions = false
 
@@ -35,7 +36,15 @@ struct FileRow: View {
 
     private var row: some View {
         let path = model.id
-        return BlockRow(isSelected: navigator.selectedFile == path, height: TokenLayout.compactRowHeight) {
+        let isSelected = navigator.selectedFile == path
+        return BlockRow(
+            isSelected: isSelected,
+            isActiveColumn: isSelected && focus.isActive(.list),
+            isFocused: isSelected && focus.listRow == nil && focus.ringsRows(in: .list),
+            height: TokenLayout.compactRowHeight,
+            action: select,
+            doubleAction: { Task { await files.quickLook(path) } }
+        ) {
             HStack(spacing: TokenSpacing.m) {
                 FileThumbnail(url: files.url(for: path), isImage: model.isImage, side: TokenLayout.controlSmall)
                 Text(model.name)
@@ -62,8 +71,6 @@ struct FileRow: View {
         }
         .background(TokenColor.cardFill, in: RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous))
         .onHover { isHovered = $0 }
-        .onTapGesture(count: 2) { Task { await files.quickLook(path) } }
-        .simultaneousGesture(TapGesture().onEnded { files.select(path) })
         .contextMenu {
             FileRowMenu(path: path) { showsVersions = true }
         }
@@ -74,6 +81,11 @@ struct FileRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(model.name)
         .accessibilityHint("Click to read the file, double click to look at it")
+    }
+
+    private func select() {
+        focus.focusByPointer(.list)
+        files.select(model.id)
     }
 }
 

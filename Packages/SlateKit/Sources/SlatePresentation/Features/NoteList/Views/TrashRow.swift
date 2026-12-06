@@ -6,11 +6,12 @@ struct TrashRow: View {
     let model: TrashRowModel
 
     @Environment(NoteListStore.self) private var store
+    @Environment(ShellFocus.self) private var focus
     @State private var isHovered = false
     @State private var isConfirming = false
 
     var body: some View {
-        BlockRow(height: nil, style: .card) {
+        BlockRow(isFocused: isFocused, height: nil, style: .card) {
             VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
                 Text(model.title)
                     .font(TokenFont.rowTitle)
@@ -48,18 +49,26 @@ struct TrashRow: View {
                     .font(TokenFont.secondary)
                     .foregroundStyle(TokenColor.textSecondary)
                     .lineLimit(1)
-                    .opacity(isHovered ? 0 : 1)
+                    .opacity(showsActions ? 0 : 1)
                 HStack(spacing: TokenSpacing.xs) {
                     BlockButton("Restore", size: .small, action: restore)
                         .accessibilityLabel("Restore \(model.title)")
                     BlockButton("Delete Now", role: .destructive, size: .small) { isConfirming = true }
                         .accessibilityLabel("Delete \(model.title) now")
                 }
-                .opacity(isHovered ? 1 : 0)
-                .allowsHitTesting(isHovered)
+                .opacity(showsActions ? 1 : 0)
+                .allowsHitTesting(showsActions)
             }
-            .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
+            .animation(TokenMotion.hover(isHovered: showsActions), value: showsActions)
         }
+    }
+
+    private var isFocused: Bool {
+        focus.ringsRows(in: .list) && focus.listRow == .trash(model.id)
+    }
+
+    private var showsActions: Bool {
+        isHovered || isFocused
     }
 
     private func restore() {

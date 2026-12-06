@@ -8,6 +8,7 @@ struct RootView: View {
         ShellColumns()
             .ignoresSafeArea()
             .background(ShellShortcuts())
+            .background(ShellKeys())
             .overlay {
                 ShellHints()
             }

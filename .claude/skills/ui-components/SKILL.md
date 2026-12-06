@@ -2,7 +2,7 @@
 name: ui-components
 description: "Reference for Slate's SwiftUI building blocks: the tokens of the new UI (TokenSpacing, TokenLayout, TokenRadius, TokenFont, TokenColor, TokenShadow, TokenMotion), the shared blocks (BlockIconButton, BlockIconMenu, BlockButton, BlockRow, BlockSectionHeader, BlockToolbar, BlockBanner, BlockConfirm, BlockChip, BlockChipButton, BlockEmpty, BlockPopover, BlockKeyHint, blockField), their states, the icon table, the words rule, the old blocks that stay until their screens move, the SlateUI module rules (package access, previews), formatters, Tint, hints, copy on click, and the row model and mapper pattern. Load before building or changing any UI in Slate."
 ---
-> Matches `SlateUI` since phase `P1` of ADR 0031 (2026-12-06). The plan is `docs/ui-redesign-plan.md`; the token tables are in `docs/UX.md` section 3.
+> Matches `SlateUI` since phase `P1` of ADR 0031 (2026-12-06); `BlockRow` actions and `BlockPress` since `P10`. The plan is `docs/ui-redesign-plan.md`; the token tables are in `docs/UX.md` section 3.
 
 # UI components
 
@@ -60,7 +60,7 @@ Read Reduce Motion in the screen (`@Environment(\.accessibilityReduceMotion)`) a
 | `BlockIconButton` | `BlockIconButton(systemImage:hint:size: .small, isActive: false, tint: nil, action:)` | The one icon button, 24 (`.small`) or 28 (`.regular`) pt: hover, press, active (accent icon on `selectionFill`), disabled; the hint and the accessibility label come from `hint` | `IconButton`, `RoundButton`, `FormatButton`, bare images |
 | `BlockIconMenu` | `BlockIconMenu(systemImage:hint:size: .small) { items }` | The same look, opens a menu. The items closure is kept and called only inside the menu | `OverflowMenu`, the Sort, Export, Ask Claude, More and "+" menus |
 | `BlockButton` | `BlockButton(_ title:, role: .plain, size: .regular, action:)` | A text button, radius 6: `.primary` (accent, white text), `.plain` (`cardFill`), `.destructive` (red, white text). `BlockButtonStyle(role:size:)` for a `Button` with a custom label | `AccentButtonStyle`, system capsules and prominent buttons |
-| `BlockRow` | `BlockRow(isSelected:isActiveColumn:isDropTarget:isFocused:keepsTrailing:height: TokenLayout.rowHeight, style: .plain) { content } trailing: { actions }` | A row (`.plain`, radius 8, no rest fill) or a card (`.card`, radius 10, `cardFill`, padding 12, pass `height: nil`). Hover is its own state, so a hover redraws one row. Selection shows at once: `selectionFill` in the active column, `selectionFillQuiet` in the other. Drop look, 2 pt focus ring. The trailing slot fades in on hover by opacity and never changes the layout; `keepsTrailing: true` keeps it visible (a running `BlockConfirm`, a busy spinner) | `softPill` and the hand-made rows |
+| `BlockRow` | `BlockRow(isSelected:isActiveColumn:isDropTarget:isFocused:keepsTrailing:height: TokenLayout.rowHeight, style: .plain, action: nil, doubleAction: nil) { content } trailing: { actions }` | A row (`.plain`, radius 8, no rest fill) or a card (`.card`, radius 10, `cardFill`, padding 12, pass `height: nil`). Hover is its own state, so a hover redraws one row. Selection shows at once: `selectionFill` in the active column, `selectionFillQuiet` in the other. Drop look, 2 pt focus ring. Pass the click as `action` (and a double click as `doubleAction`), never as `.onTapGesture` around the row: the block then owns the tap, the button trait and the accessibility press (`BlockRowAccess`), and shows the press while the mouse is down over it (`BlockPress`, `\.blockPress`, read only by the hovered row). A row without an action adds no gesture. The trailing slot fades in on hover by opacity and never changes the layout; `keepsTrailing: true` keeps it visible (a running `BlockConfirm`, a busy spinner) | `softPill` and the hand-made rows |
 | `BlockSectionHeader` | `BlockSectionHeader(_ title:, count: nil) { accessory }` | A group header: `sectionHeader` font, third text colour, sentence case, the count in `meta` | `ListSectionHeader`, the "Folders" and "Projects" labels |
 | `BlockToolbar` | `BlockToolbar { leading } center: { … } trailing: { … }` | The 44 pt line of a column, side inset 12, the window drag area (`WindowDragGesture`) behind the controls. Leading and trailing keep their size; the centre takes the rest | the three hand-made headers |
 | `BlockBanner` | `BlockBanner(role:icon:text:) { actions }` | A notice under the toolbar; roles `.info`, `.warning`, `.danger`, `.agent`, `.update` (accent); fill is the role colour at 12 %, radius 10 | the editor banners, the red delete block, `InlineConfirmation` |
@@ -73,12 +73,17 @@ Read Reduce Motion in the screen (`@Environment(\.accessibilityReduceMotion)`) a
 | `SearchField` | `SearchField(prompt:text:keyHint:progress:isBusy:focusRequest:commands:)` | The list search field since `P7`: an AppKit text field in the `BlockField` look, so ↑, ↓, Enter and Esc arrive as `SearchFieldCommands` (Esc also leaves the field); a key hint while empty, a clear button with text, a 2 pt line on the lower edge (`SearchFieldLine`: a fraction or a quiet busy line). A higher `focusRequest` focuses it | the old `SearchField` |
 | `BlockField` | `TextField(…).blockField(isFocused:)` | The look of a name or search field: plain style, `body` font, 30 pt, `page` fill, radius 6, a 2 pt accent ring while focused. The caller owns the `@FocusState` | `FolderNameField`, `FileNameField`, `SearchField`, bordered system fields |
 
+Keys and focus (since `P10`): `ShellFocus` (Presentation, `Shared/`) says which column has the keys. A row passes
+`isActiveColumn: isSelected && focus.isActive(<column>)` and `isFocused: isSelected && focus.ringsRows(in: <column>)`, and
+calls `focus.focusByPointer(<column>)` in its `action`, so a click gives the keys to its column without a ring. Read the
+focus only when the row is selected, so a focus change redraws two rows.
+
 `BlockFillState.resolve(isSelected:isActiveColumn:isHovered:isPressed:isEnabled:)` is the one rule for fills:
 selection wins, then press, then hover; a disabled control shows no hover. `BlockControlSize` (`.small`, `.regular`)
 gives the side and the icon font.
 
 ```swift
-BlockRow(isSelected: model.id == selectedID, isActiveColumn: isListActive, keepsTrailing: isConfirming) {
+BlockRow(isSelected: isSelected, isActiveColumn: isSelected && focus.isActive(.list), isFocused: isSelected && focus.ringsRows(in: .list), keepsTrailing: isConfirming, action: select) {
     HStack(spacing: TokenSpacing.xs) {
         Image(systemName: model.icon)
             .font(TokenFont.iconColumn)

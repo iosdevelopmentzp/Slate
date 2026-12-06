@@ -238,3 +238,4 @@ The orchestrator adds one line per squashed phase: the date, the phase, the comm
 - 2026-12-06, P5 sidebar, this commit: the sidebar has groups with a "+" in each header, one straight icon column, a fixed foot with Trash and Settings, and a dot on the folder of the open note.
 - 2026-12-06, P7 search, this commit: the list toolbar says where you are; search is a mode of the list with its scope, a count and Done, results in groups by path, and the keys walk and open the results.
 - 2026-12-06, P8 editor, this commit: the note buttons live in the page toolbar in two groups, the title stands alone at 28 pt with a meta line under it, the format bar is a flat strip that folds to fit the narrowest page, and a save shows nothing unless it is slow or fails.
+- 2026-12-06, P10 keys, this commit: Tab walks the columns and the arrows walk the sidebar and the list with a visible focus; a real click and a drag on a row work again, and every row has an accessibility press.
