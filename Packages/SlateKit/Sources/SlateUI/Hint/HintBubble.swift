@@ -10,13 +10,13 @@ package struct HintBubble: View {
     package var body: some View {
         CappedWidthLayout(maxWidth: 260) {
             Text(text)
-                .font(.system(size: 11))
+                .font(TokenFont.meta)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.leading)
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.black.opacity(0.82)))
+        .padding(.horizontal, TokenSpacing.m)
+        .padding(.vertical, TokenSpacing.xs)
+        .background(RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous).fill(Color.black.opacity(0.82)))
         .shadow(color: Theme.shadow, radius: 3, y: 1)
     }
 }

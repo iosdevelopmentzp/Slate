@@ -2,7 +2,7 @@
 
 Personal macOS notes app for an iOS developer: one normal window, a Dock icon and a menu bar icon (ADR 0016). Markdown files in a local notes folder, a SQLite search index, task notes with ticket and branch, quick capture from a hotkey.
 
-Current stage: **Phases 2 to 4 built (v1, agents and tables, projects and versions); since then feature by feature** (editor, links, files, self-update, Ask Claude in ADR 0027). The owner's manual checks are open (`docs/STATUS.md`, "Manual checks"). v1 shows only Folders and Notes (ADR 0007); the parked features keep their Domain and Data code, their views are gone (the list is in `docs/STATUS.md`). Folders can be made, renamed, coloured and deleted with Undo; the look is soft and rounded (`docs/UX.md` revision 2). The editor is a TextKit 2 rich text editor with a format bar; files stay Markdown (ADR 0008). The quick note field, Settings with backup, and Undo toasts for Move and Trash are done. Tables are block attachments in the editor. Next: the manual checks, then M8 ideas. `docs/STATUS.md` says what is real.
+Current stage: **Phases 2 to 4 built (v1, agents and tables, projects and versions); since then feature by feature** (editor, links, files, self-update, Ask Claude in ADR 0027). The owner's manual checks are open (`docs/STATUS.md`, "Manual checks"). v1 shows only Folders and Notes (ADR 0007); the parked features keep their Domain and Data code, their views are gone (the list is in `docs/STATUS.md`). Folders can be made, renamed, coloured and deleted with Undo; the look is soft and rounded (`docs/UX.md` revision 3 (ADR 0031), in progress phase by phase). The editor is a TextKit 2 rich text editor with a format bar; files stay Markdown (ADR 0008). The quick note field, Settings with backup, and Undo toasts for Move and Trash are done. Tables are block attachments in the editor. Next: the manual checks, then M8 ideas. `docs/STATUS.md` says what is real.
 
 Read first, in this order: this file, the `slate-map` skill, `docs/STATUS.md`, `docs/ROADMAP.md`, then the document for the milestone (`docs/SPEC.md`, `docs/STORAGE-FORMAT.md`, `docs/ARCHITECTURE.md`, `docs/UX.md`). `docs/PLAYBOOK.md` has verified solutions and traps per topic; read its section before touching that topic.
 
@@ -44,7 +44,7 @@ Modules, one direction: `Composition → Presentation → Domain ← Data`; Pres
 | `Packages/SlateKit/Sources/SlateDomain/` | models, values, ports, policies, codec, use cases, `Ports`, `UseCases` |
 | `…/SlateData/` | live ports: `Files/`, `Index/` (GRDB and FTS5), `Watch/`, `Shell/`, `History/`, `Capture/`, `Secrets/`, `Persistence/`, `System/` (AppKit only here), `Assembly/Ports+Live.swift` |
 | `…/SlateMocks/` | mocks and `Ports.mock()` |
-| `…/SlateUI/` | shared SwiftUI blocks, `Theme`, `Tint`, formatters, hints |
+| `…/SlateUI/` | the tokens (`Tokens/`) and shared blocks (`Blocks/`) of the new UI (ADR 0031), the old blocks until their screens move, `Theme`, `Tint`, formatters, hints |
 | `…/SlateEditor/` | the TextKit 2 rich text editor that reads and writes Markdown (ADR 0008); imports nothing from the package |
 | `…/SlatePresentation/` | `Shared/`, `Shell/` (`AppWindows`, `RootView`), `Features/<Name>/` |
 | `…/SlateComposition/` | `AppContainer` (the app delegate, the only `public` type), `ServicesProvider` |
@@ -55,15 +55,20 @@ Modules, one direction: `Composition → Presentation → Domain ← Data`; Pres
 | `docs/` | `SPEC.md`, `STORAGE-FORMAT.md`, `ARCHITECTURE.md`, `UX.md`, `ROADMAP.md`, `PLAYBOOK.md`, `BOOTSTRAP.md`, `STATUS.md`, `ui-redesign-plan.md` (the phases of the new UI, ADR 0031), `adr/` |
 | `.claude/rules/` | `layers.md` (always), `domain.md`, `data.md`, `presentation.md`, `testing.md` (by path) |
 | `Skills/slate-task/` | The skill for agents in other repositories: keep task documentation in Slate through `slate mcp`. Linked into `~/.claude/skills/`, so a change here is live at once |
-| `.claude/skills/` | `slate-map` (where to look for a topic; load it first), `add-feature`, `add-use-case`, `build-and-run`, `panel-window`, `testing`, `ui-components`, `update-docs` (copied from DevHub; examples still name DevHub features) |
+| `.claude/skills/` | `slate-map` (where to look for a topic; load it first), `add-feature`, `add-use-case`, `build-and-run`, `panel-window`, `testing`, `ui-components` (the tokens and blocks of Slate), `update-docs` (the others were copied from DevHub; some examples still name DevHub features) |
 | `.claude/hooks/` | session brief on start, changelog check on stop |
 
 ## Rules that apply from day one
 
 - Third-party packages: exact versions only (`exact:` in `Package.swift`, both `Package.resolved` files in git, `Scripts/check-deps.sh`). Bundled files (now only `mermaid.min.js`, ADR 0024) are pinned by SHA-256 in `Packages/SlateKit/Vendored.lock`. A new package or bundled library, a version update or a removal needs the owner's permission first. Never run `swift package update` or reset package caches to newer versions without it.
-- Responsiveness comes first, in every feature. No heavy work on the main thread: no parsing, no file reads, no Markdown reading or writing, no search, no processes. A view `body` does not build a large model on every change: a model is rebuilt only when its inputs change. Where SwiftUI cannot keep up (long lists, the editor), use AppKit or TextKit 2. A key press and a scroll step on a big note and a long list aim at about 16 ms of main-thread time.
+- Responsiveness comes first, in every feature (ADR 0031 point 12). No heavy work on the main thread: no parsing, no file reads, no Markdown reading or writing, no search, no picture decode, no processes. A model is rebuilt only when its inputs change. Where SwiftUI cannot keep up (long lists, the editor), use AppKit or TextKit 2.
+  - A view `body` reads, it does not compute: no `filter`, `sorted` or `map` over all notes or all folders in a `body`, or in a computed property that a `body` reads. The store keeps the ready list.
+  - One row, one model: a row gets an `Equatable` model and ids, not closures made in the parent `body`. Selecting a note redraws two rows, not the list. Formatters are shared, never made per row.
+  - Work grows with what is on screen, not with the notes folder or the note. Lists are lazy.
+  - An `async` function is not off the main thread by itself: with `NonisolatedNonsendingByDefault` a use case or a struct port runs on the actor of its caller, and stores are on the main actor. Work on a whole note or on all notes goes into an actor or a `@concurrent` function.
+  - About 16 ms of main-thread time for a key press and a scroll step, on a big note and a long list, is the guide, not a gate. A change must not make a screen clearly slower than before.
 - The storage format in `docs/STORAGE-FORMAT.md` is a contract shared with other tools (Obsidian, the CLI, scripts). Change it only with a new ADR in `docs/adr/`.
-- Every screen follows `docs/UX.md` revision 2: native but soft, rounded, two visible concepts (Folders, Notes), keyboard first, no modal dialogs, plain words from its section 7.
+- Every screen follows `docs/UX.md` revision 3 (ADR 0031): tokens and shared blocks from `SlateUI` for every size, colour and repeated piece; native but soft, rounded, two visible concepts (Folders, Notes), keyboard first, no modal dialogs, plain words from its section 7.
 - v1 scope is `SPEC.md` section 0.9 (ADR 0007). A parked feature never appears in the UI. The editor is rich text with Markdown files (ADR 0008); no Markdown marks on screen.
 - No comments in code (`check-layers.sh` fails on a comment line; `// MARK` is allowed). Names and small functions carry the meaning.
 - Swift conventions as DevHub: `package` across modules, `guard` for early exit, `== false` instead of `!`, `[weak self]` closures start with `guard let self else { return }`, one type per file, block indentation for multi-line calls.

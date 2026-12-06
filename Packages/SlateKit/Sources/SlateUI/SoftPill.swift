@@ -21,9 +21,8 @@ package struct SoftPill: ViewModifier {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(base)
                     .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(fill))
+                    .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
             }
-            .animation(Theme.hoverAnimation, value: isSelected)
-            .animation(Theme.hoverAnimation, value: isHovered)
     }
 
     private var fill: Color {

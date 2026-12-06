@@ -3,6 +3,7 @@ name: add-feature
 description: "Add a new screen (tab) to Slate end to end through the package modules: Domain model with package init, repository port with mock, live implementation and spy, Ports and UseCases wiring, an optional use case, the feature store, row model and mapper, one view per file with hover actions, the FeatureID case and registry entry, mapper and store tests, the build, layer check and tests. Use for any 'add a screen / tab / feature / section' request."
 ---
 > Copied from DevHub at bootstrap. Examples still name DevHub features (worktrees, simulators, git commands). Read them as patterns; the Slate types are in `docs/ARCHITECTURE.md`. Update this file when the thing it describes changes in Slate.
+> The view examples use `ListState`, `ListMessage`, `RowContainer` and `IconTile`, which phase `P1` of ADR 0031 removed. Build views from the tokens and blocks of the `ui-components` skill (`BlockRow`, `BlockEmpty`, `BlockIconButton`).
 
 
 # Add Feature
@@ -325,8 +326,8 @@ Scripts/test.sh
 - [ ] Use case or policy only where there is logic, wired in `UseCases(ports:)`
 - [ ] Store takes everything in `init`; wired in `PresentationAssembly`, `View+Inject` and `StoreHarness`
 - [ ] Row model and mapper in `Models/`; no colour, icon or text chosen in a view
-- [ ] One view per file in `Views/`; screen filters with `session.matchesSearch`; `ListState` for the empty states
-- [ ] Row actions appear on hover through `RowContainer`; cross-feature actions through `AppActions`
+- [ ] One view per file in `Views/`; screen filters with `session.matchesSearch`; `BlockEmpty` for the empty states
+- [ ] Row actions appear on hover in the trailing slot of `BlockRow`; cross-feature actions through `AppActions`
 - [ ] `#Preview` on the screen and on every row
 - [ ] `FeatureID` case and `FeatureRegistry.all` line
 - [ ] Tests for the mapper, the store, the parser and any use case

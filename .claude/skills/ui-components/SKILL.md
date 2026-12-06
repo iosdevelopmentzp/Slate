@@ -1,258 +1,236 @@
 ---
 name: ui-components
-description: "Reference for Slate's shared SwiftUI building blocks (RowContainer, InlineConfirmation, ListState, ListMessage, ToolbarBar, ListSectionHeader, LinkButtonStyle, FieldLabel, Tag, ModelTag, TagModel, IconTile, IconButton, OverflowMenu, PanelCard, SectionHeader, SearchField, StatusDot, ActionBar, FlowLayout, hints, copy on click), the SlateUI module rules (package access, package var body, copyToPasteboard), the formatters, Tint, the row model and mapper pattern, spacing and colour rules. Load before building or changing any UI in Slate."
+description: "Reference for Slate's SwiftUI building blocks: the tokens of the new UI (TokenSpacing, TokenLayout, TokenRadius, TokenFont, TokenColor, TokenShadow, TokenMotion), the shared blocks (BlockIconButton, BlockIconMenu, BlockButton, BlockRow, BlockSectionHeader, BlockToolbar, BlockBanner, BlockConfirm, BlockChip, BlockChipButton, BlockEmpty, BlockPopover, BlockKeyHint, blockField), their states, the icon table, the words rule, the old blocks that stay until their screens move, the SlateUI module rules (package access, previews), formatters, Tint, hints, copy on click, and the row model and mapper pattern. Load before building or changing any UI in Slate."
 ---
-> Copied from DevHub at bootstrap. The tables match `SlateUI` since M0; some examples further down still name DevHub features (worktrees, simulators). Read those as patterns.
+> Matches `SlateUI` since phase `P1` of ADR 0031 (2026-12-06). The plan is `docs/ui-redesign-plan.md`; the token tables are in `docs/UX.md` section 3.
 
+# UI components
 
-# UI Components
-
-All shared blocks live in the `SlateUI` module (`Packages/SlateKit/Sources/SlateUI/`), one type per file;
-formatters in `Formatters/`, hints in `Hint/`. Check this list before writing a new view element. A new shared block
-goes into `SlateUI` with a `#Preview` and into this table. Rules: `.claude/rules/presentation.md`,
-`docs/ARCHITECTURE.md` section 6.
+All shared UI lives in the `SlateUI` module (`Packages/SlateKit/Sources/SlateUI/`), one type per file: `Tokens/`,
+`Blocks/`, `Formatters/`, `Hint/`, and at the top level `Theme`, `Tint` and the old blocks. Check this file before
+you write a view element. After `P1` the tokens and blocks are frozen: only the wiring phase of a wave adds one, on the
+orchestrator's word (plan 1.4). A missing token or block is reported, never typed by hand or copied locally.
 
 ## The SlateUI module
 
-- SlateUI depends on nothing in the package: SwiftUI, AppKit, Foundation, Observation only. MainActor is the
-  module default. It never imports `SlateDomain`; a component takes plain values (`String`, `URL`, `Color`, `Tint`).
-- Presentation uses the components from another module, so each one is `package`: the type, an explicit
-  `package init`, `package var body` (or `package func body(content:)` for a modifier), `package static` tokens,
-  `package` extension members (`.hint`, `.copyOnClick`, `relativeDescription`, `Tint.color`).
-- Every Presentation file that uses a component or an extension member has `import SlateUI`
-  (`MemberImportVisibility`).
-- `FolderPicker.chooseFolder(directory:prompt:message:)` takes its start folder and texts. It runs the system open
-  panel; use it only for "Choose…" in the first launch window and in Settings.
-- Tests for formatters, `TagModel` and `Tint` live in `Tests/SlateUITests/`. Views have no tests.
+- SlateUI depends on nothing in the package: SwiftUI, AppKit, Foundation, Observation only. MainActor is the module
+  default. It never imports `SlateDomain`; a block takes plain values (`String`, `Bool`, `Color`, `CGFloat`, closures).
+- Presentation uses it from another module, so everything is `package`: the type, an explicit `package init`,
+  `package var body` (`package func body(content:)` for a modifier), `package static` tokens, extension members
+  (`.hint`, `.copyOnClick`, `.blockField`, `.floatingShadow`, `Tint.color`).
+- Every Presentation file that uses a token, a block or an extension member has `import SlateUI`
+  (`MemberImportVisibility`). A test that compares a `CGFloat` token with a literal imports `CoreGraphics`.
+- A block has no store and reads no app environment value besides the hint centre. System values (`isEnabled`) are
+  fine.
+- Logic inside a block lives in a small type with a test in `Tests/SlateUITests/` (`BlockFillState`,
+  `BlockConfirmTimeout`, `TokenMotion.spec`). Views have no tests.
+- Every block has a light and a dark `#Preview` that shows rest, hover, pressed, selected, disabled and focus where
+  the block has them. Hover and press are shown with the internal `previewing(_ state: BlockFillState)` of
+  `BlockIconButton`, `BlockButton` and `BlockRow`.
+
+## Tokens (`SlateUI/Tokens/`)
+
+The full tables, with the use of each value, are in `docs/UX.md` section 3. Short form:
+
+| Type | Names |
+|---|---|
+| `TokenSpacing` | `xxs` 2, `xs` 4, `s` 6, `m` 8, `l` 12, `xl` 16, `xxl` 24, `xxxl` 32 |
+| `TokenLayout` | `toolbarHeight` 44, `windowButtons` 80, `windowControls` 144, `rowHeight` 30, `compactRowHeight` 36, `controlSmall` 24, `controlRegular` 28, `fieldHeight` 30, `barHeight` 36, `iconColumn` 18, `textWidth` 720, `narrowWindow` 900, `popoverNarrow` 320, `popoverRegular` 400, `popoverWide` 640 |
+| `TokenRadius` | `control` 6, `row` 8, `card` 10, `panel` 12, `float` 14; `inner(outer:padding:)` (never under 4); capsule only for tags and chips |
+| `TokenFont` | `pageTitle` 28 bold, `columnTitle` 17 semibold, `body` 13, `rowTitle` 13 semibold, `secondary` 12, `meta` 11, `sectionHeader` 11 semibold, `tag` 10 semibold, `mono` 12; icons `iconSmall` 12 medium (24 pt button), `iconRegular` 13 medium (28 pt button), `iconColumn` 14 |
+| `TokenColor` | planes `planeSidebar`, `planeList`, `page`; fills `cardFill`, `hoverFill`, `pressedFill`, `selectionFill`, `selectionFillQuiet`, `dropFill` + `dropStroke` (`dropStrokeWidth` 1.5), `matchFill`; text `textPrimary`, `textSecondary`, `textTertiary`; `separator`, `accent`; roles `success`, `warning`, `danger`, `info`, `agent`; `tintFillOpacity` 0.12, `disabledOpacity` 0.4, `focusRingWidth` 2; `dynamic(light:dark:)` |
+| `TokenShadow` | `floating` (black 16 %, radius 16, y 6, 0.5 pt separator outline), applied with `.floatingShadow(cornerRadius:)`. Only popovers, toasts, the quick note field and the editor's floating cards |
+| `TokenMotion` | `hover(isHovered:)` (in: none, out: ease out 120 ms), `reveal(reduceMotion:)` 180 ms, `layout(reduceMotion:)` 260 ms, `revealTransition(edge:reduceMotion:)`; press and selection have no animation; with Reduce Motion, reveal and layout are a 120 ms fade. `spec(_ kind: MotionKind, reduceMotion:) -> MotionSpec?` is the pure choice |
 
 ```swift
-package struct IconTile: View {
-    package let systemImage: String
-    package let tint: Color
-    package let size: CGFloat
+Text(model.title)
+    .font(TokenFont.rowTitle)
+    .foregroundStyle(TokenColor.textPrimary)
+    .padding(.horizontal, TokenSpacing.m)
+```
 
-    package init(systemImage: String, tint: Color = .accentColor, size: CGFloat = 30) { … }
+Read Reduce Motion in the screen (`@Environment(\.accessibilityReduceMotion)`) and pass it in:
+`.animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: rows)`. For hover:
+`.animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)`. Never `.animation` on a selection.
 
-    package var body: some View { … }
+## Shared blocks (`SlateUI/Blocks/`)
+
+| Block | Signature | What it is | Replaces (in the phase of the screen) |
+|---|---|---|---|
+| `BlockIconButton` | `BlockIconButton(systemImage:hint:size: .small, isActive: false, tint: nil, action:)` | The one icon button, 24 (`.small`) or 28 (`.regular`) pt: hover, press, active (accent icon on `selectionFill`), disabled; the hint and the accessibility label come from `hint` | `IconButton`, `RoundButton`, `FormatButton`, bare images |
+| `BlockIconMenu` | `BlockIconMenu(systemImage:hint:size: .small) { items }` | The same look, opens a menu. The items closure is kept and called only inside the menu | `OverflowMenu`, the Sort, Export, Ask Claude, More and "+" menus |
+| `BlockButton` | `BlockButton(_ title:, role: .plain, size: .regular, action:)` | A text button, radius 6: `.primary` (accent, white text), `.plain` (`cardFill`), `.destructive` (red, white text). `BlockButtonStyle(role:size:)` for a `Button` with a custom label | `AccentButtonStyle`, system capsules and prominent buttons |
+| `BlockRow` | `BlockRow(isSelected:isActiveColumn:isDropTarget:isFocused:keepsTrailing:height: TokenLayout.rowHeight, style: .plain) { content } trailing: { actions }` | A row (`.plain`, radius 8, no rest fill) or a card (`.card`, radius 10, `cardFill`, padding 12, pass `height: nil`). Hover is its own state, so a hover redraws one row. Selection shows at once: `selectionFill` in the active column, `selectionFillQuiet` in the other. Drop look, 2 pt focus ring. The trailing slot fades in on hover by opacity and never changes the layout; `keepsTrailing: true` keeps it visible (a running `BlockConfirm`, a busy spinner) | `softPill` and the hand-made rows |
+| `BlockSectionHeader` | `BlockSectionHeader(_ title:, count: nil) { accessory }` | A group header: `sectionHeader` font, third text colour, sentence case, the count in `meta` | `ListSectionHeader`, the "Folders" and "Projects" labels |
+| `BlockToolbar` | `BlockToolbar { leading } center: { … } trailing: { … }` | The 44 pt line of a column, side inset 12, the window drag area (`WindowDragGesture`) behind the controls. Leading and trailing keep their size; the centre takes the rest | the three hand-made headers |
+| `BlockBanner` | `BlockBanner(role:icon:text:) { actions }` | A notice under the toolbar; roles `.info`, `.warning`, `.danger`, `.agent`, `.update` (accent); fill is the role colour at 12 %, radius 10 | the editor banners, the red delete block, `InlineConfirmation` |
+| `BlockConfirm` | `BlockConfirm(question:confirmTitle:role: .destructive, onConfirm:onCancel:)` | "Move to the Trash?" with two real small buttons, for the trailing slot of a row. It takes the focus; Esc and five seconds (`BlockConfirmTimeout`) call `onCancel` | the three copies of "Yes · No" |
+| `BlockChip` | `BlockChip(_ text:, systemImage: nil, tint: TokenColor.textSecondary)` | A capsule for a status or a count, `tag` font, fill the tint at 12 % | `Tag`, hand-made capsules |
+| `BlockChipButton` | `BlockChipButton(_ title:, systemImage: nil, isSelected:, action:)` | A capsule that switches something (a search scope), 24 pt, `meta` font; selected is accent text on `selectionFill` | hand-made scope capsules |
+| `BlockEmpty` | `BlockEmpty(systemImage:title:actionTitle: nil, shortcut: nil, size: .page, action:)` | An empty state: `.page` (centred, large icon, primary button, key hint) or `.compact` (one line in a list) | `EmptyStateView`, plain texts |
+| `BlockPopover` | `BlockPopover(title:width: .regular, isFloating: false) { content }` | The frame of a popover: padding 16, `columnTitle` title, widths `.narrow` 320, `.regular` 400, `.wide` 640, `page` background. `isFloating: true` draws its own panel radius and `TokenShadow.floating` (a card the app places itself) | six popovers with their own padding and title |
+| `BlockKeyHint` | `BlockKeyHint(_ keys:)` | Keys as quiet text ("⌘N"), `meta` font, third text colour | typed strings |
+| `BlockField` | `TextField(…).blockField(isFocused:)` | The look of a name or search field: plain style, `body` font, 30 pt, `page` fill, radius 6, a 2 pt accent ring while focused. The caller owns the `@FocusState` | `FolderNameField`, `FileNameField`, `SearchField`, bordered system fields |
+
+`BlockFillState.resolve(isSelected:isActiveColumn:isHovered:isPressed:isEnabled:)` is the one rule for fills:
+selection wins, then press, then hover; a disabled control shows no hover. `BlockControlSize` (`.small`, `.regular`)
+gives the side and the icon font.
+
+```swift
+BlockRow(isSelected: model.id == selectedID, isActiveColumn: isListActive, keepsTrailing: isConfirming) {
+    HStack(spacing: TokenSpacing.xs) {
+        Image(systemName: model.icon)
+            .font(TokenFont.iconColumn)
+            .frame(width: TokenLayout.iconColumn)
+        Text(model.title)
+            .font(TokenFont.body)
+            .lineLimit(1)
+    }
+} trailing: {
+    if isConfirming {
+        BlockConfirm(question: "Move to the Trash?", confirmTitle: "Move to Trash", onConfirm: { store.trash(model.id) }, onCancel: { store.cancelTrash() })
+    } else {
+        BlockIconMenu(systemImage: "ellipsis", hint: "More") { NoteMenuItems(id: model.id) }
+    }
 }
 ```
 
+## States (plan appendix C)
+
+| State | Look |
+|---|---|
+| Rest | no fill (rows on a plane), `cardFill` (cards) |
+| Hover | `hoverFill` over the rest fill; trailing actions fade in without moving anything |
+| Pressed | `pressedFill` |
+| Selected, active column | `selectionFill`; the title stays in the primary colour |
+| Selected, other column | `selectionFillQuiet` |
+| Keyboard focus | a 2 pt accent ring inside the shape |
+| Disabled | 40 % opacity, no hover |
+| Drop target | `dropFill` and `dropStroke` |
+| Busy | a small spinner in the trailing slot; the row stays usable |
+
+## One icon per meaning
+
+| Meaning | Icon |
+|---|---|
+| Versions of a note | `clock.arrow.circlepath` |
+| Changes of a folder | `list.bullet.clipboard` |
+| Text found after a crash | `arrow.uturn.backward.circle` |
+| Links here | `link` |
+| Restore | `arrow.uturn.backward` |
+| Ask Claude | `sparkles` |
+| Changed by an agent | `wand.and.stars` |
+| Show in Finder | `arrow.up.forward.square` |
+| Move to | `folder` |
+| Back, Forward | `chevron.left`, `chevron.right` |
+| To the parent folder | the name of the parent as text, no icon |
+| Show or hide the folders | `sidebar.left` |
+| Show or hide the list | `rectangle.split.3x1` |
+| Headings | `list.bullet.indent` |
+| Find in Note | `text.magnifyingglass` |
+| Search | `magnifyingglass` |
+
+## Words
+
+- Commands in menus and on buttons: Title Case ("New Folder", "Move to Trash", "Keep Mine", "Back Up Now").
+- Sentences, hints, placeholders, section headers, row labels and empty states: sentence case ("All notes",
+  "This week", "Nothing here yet.").
+- The British spelling everywhere: "Colour".
+- The words of `UX.md` section 7 stay: Notes folder, Folder, Quick note, Version, Trash.
+- A sentence, not a label with a colon, where there is room. An error says what to do next.
+
+## Old blocks (until their screens move)
+
+These stay for the screens that no phase has moved yet; new code does not use them. `P15` removes what is left.
+
+| Old block | Today's users | New block |
+|---|---|---|
+| `IconButton(systemImage:help:tint:action:)`, `RoundButton(systemImage:help:isProminent:action:)` | toolbars, the list header, the editor | `BlockIconButton` |
+| `OverflowMenu { items }` | note cards, file rows | `BlockIconMenu` |
+| `AccentButtonStyle` | the update details | `BlockButton(role: .primary)` |
+| `Tag`, `ModelTag(model: TagModel)` | versions, sub-folder cards, task lines | `BlockChip` (`TagModel` stays the row-model value) |
+| `EmptyStateView` | the list, the Trash, the file viewer | `BlockEmpty` |
+| `InlineConfirmation` | Clear History, folder changes | `BlockConfirm`, `BlockBanner` |
+| `ListSectionHeader` | the list, search results | `BlockSectionHeader` |
+| `SearchField` | the list column | `.blockField(isFocused:)` |
+| `ToastView` | `RootView` | `P2` builds the new toast |
+| `.softPill(isSelected:isHovered:)` | sidebar rows, cards, search rows, versions | `BlockRow` |
+| `Theme.*` | most views | the tokens; each old name points to its token (`ThemeTests`) |
+
+Since `P1` the old blocks move like the new ones: selection shows at once, hover shows at once and fades out in
+120 ms, a press has no animation.
+
 ## Row model and mapper
 
-A list screen builds row models; a row renders one. No colour, icon, text, hint or enabled flag is chosen inside a
-view.
+A list screen builds row models in its store; a row renders one. No colour, icon, text, hint or enabled flag is
+chosen inside a view.
 
 ```
 SlatePresentation/Features/<Name>/Models/<Row>Model.swift    struct <Row>Model: Identifiable, Equatable { … static let preview }
 SlatePresentation/Features/<Name>/Models/<Row>Mapper.swift   enum <Row>Mapper { static func model(for:…) -> <Row>Model }
-SlatePresentation/Features/<Name>/Views/<Row>.swift          struct <Row>: View { let model: <Row>Model; let onX: () -> Void … }
+SlatePresentation/Features/<Name>/Views/<Row>.swift          struct <Row>: View { let model: <Row>Model … }
 ```
 
-- The model holds display strings, SF Symbol names, `Tint` values, `[TagModel]` lists, flags (`canDelete`,
-  `isHighlighted`), warning texts. No `Color`, no SwiftUI import.
-- The mapper is pure: domain values, `SlateDomain/Policies/` and the formatters in, model out. Sorting and grouping
-  live in a mapper or the store, never in `body`.
-- The screen reads its store, `ProjectSession`, `AppActions` and the lookups it needs, filters with
-  `session.matchesSearch`, maps, and passes each row its model plus closures for store actions. A row reads `Toaster` and `AppActions` at
-  most; its `@State` is confirmation or editing input only.
-- `#Preview { <Row>(model: .preview, onX: {}) }` for every row; `.previewEnvironment()` for every screen.
-
-## Layout blocks
-
-| Component | Signature | Use for |
-|---|---|---|
-| `RowContainer` | `RowContainer(verticalPadding: 8, isHighlighted: false, highlight: Color.accentColor.opacity(0.08)) { isHovered in … }` | Every list row: padding 14 / 7–8, hover background `Theme.hover`, highlight for a selected or current row, `contentShape`. The closure gets `isHovered` for the action opacity |
-| `InlineConfirmation` | `InlineConfirmation("Delete worktree X?", confirmTitle: "Delete", confirmRole: .destructive, layout: .line, systemImage: "exclamationmark.triangle.fill", tint: .red, titleFont: .caption, onCancel: {}, onConfirm: {}) { details } extra: { toggles }` | The in-row confirmation block. `layout: .stacked` for warning lines and toggles (worktree delete), `.line` for one sentence. `tint: .purple` for Clean Finished, `.orange` for rebase |
-| `ListState` | `ListState(failure: ListMessage?, isLoading: Bool, loadingTitle: "Reading worktrees…", empty: ListMessage?, noResultsFor: session.searchText) { list }` | The loading / error / empty / no-results triad of a screen. `ListMessage.failure("Cannot read worktrees", description: error) { retry }` for the error |
-| `ListMessage` | `ListMessage("No worktrees", systemImage: "arrow.triangle.branch", description: "…", actionTitle: "Fetch") { … }` | Title, icon, text and an optional button for `ListState` |
-| `ToolbarBar` | `ToolbarBar(verticalPadding: 8, controlSize: .small) { HStack { … } }` | The strip above a list: padding 14 / 8, `Theme.base` background |
-| `ListSectionHeader` | `ListSectionHeader("Finished", systemImage: "checkmark.seal.fill", iconTint: .purple, detail: "3", topPadding: 10, bottomPadding: 2) { trailing }` | Section title inside a list (caption, semibold); `SectionHeader` is the uppercase card-screen variant |
-| `PanelCard` | `PanelCard { VStack { … } }` | Rounded white surface with 12 padding, full width |
-| `SectionHeader` | `SectionHeader("Recent") { Button("Clear") {} }` | Uppercase caption title with an optional trailing control (Home) |
-| `FieldLabel` | `FieldLabel("Device ID")` | Caption label above a field in a panel |
-| `FlowLayout` | `FlowLayout(spacing: 6, lineSpacing: 4) { tags }` | Tags or short facts that wrap instead of being cut |
-| `ActionBar` | `ActionBar(items: [ActionItem("Push", systemImage: "arrow.up", hint: "git push", priority: 6, isDisabled: false) { … }])` | A row of labelled buttons that never truncates: low-priority buttons drop to icons first (`ActionBarLayout` + `ActionBarFit`) |
-| `HoverActions` | `HoverActions(isVisible: isHovered, count: 3, spacing: 2) { IconButton(…) … }` | Hover buttons of a row, built only on hover; keeps their space when hidden |
-| `RemovableChip` | `RemovableChip("into dev", systemImage: "arrow.triangle.branch", removeHint: "Remove this filter") { … }` | An active filter above a list; a click removes it. Chips go into `FlowLayout` |
-
-## Small blocks
-
-| Component | Signature | Use for |
-|---|---|---|
-| `Tag` | `Tag("clean", tint: .green, systemImage: "checkmark")` | Status capsule, `.fixedSize()` by itself |
-| `ModelTag` / `TagModel` | `ModelTag(model: TagModel("clean", tint: .green, systemImage: "checkmark", hint: "No uncommitted changes"))` | The same capsule from a row model; the hint is applied for you |
-| `IconTile` | `IconTile(systemImage: "folder", tint: .blue, size: 32)` | Rounded square icon at the start of a row or card. 28 grid tile, 32 row, 36 card header |
-| `IconButton` | `IconButton(systemImage: "trash", help: "Delete", tint: .red) { … }` | 24 × 24 icon action with hover background and hint |
-| `OverflowMenu` | `OverflowMenu { Button("Copy", systemImage: "doc.on.doc") {} }` | Ellipsis menu, same footprint as `IconButton` |
-| `StatusDot` | `StatusDot(color: .green)` | 7 pt dot for booted, success, failure |
-| `SearchField` | `SearchField(text: $session.searchText)` | Header search and the Output panel search |
-| `LinkButtonStyle` | `Button("Clear") {}.buttonStyle(LinkButtonStyle(.secondary))` or `(.accent, weight: .medium)` | Caption text link |
+- The model holds display strings, SF Symbol names, `Tint` values, `[TagModel]`, flags and ids. No `Color`, no
+  SwiftUI import.
+- The mapper is pure: domain values, policies and formatters in, model out. The store keeps the ready list as a
+  stored property and rebuilds it only when its inputs change; `body` never maps, sorts or filters it.
+- A row takes its model and ids and calls the store or `AppActions` with its id; it gets no closure that captures a
+  value built in the parent `body`. Its `@State` is editing input only (hover lives in `BlockRow`).
+- A list of more than about 50 rows is lazy (`LazyVStack`, `List`) or AppKit.
 
 ## Formatters (`SlateUI/Formatters/`)
 
 | Helper | Gives |
 |---|---|
-| `date.relativeDescription`, `date.relativeDescription(to: now)` | "2 hr. ago", "yesterday"; mappers pass `now` |
+| `date.relativeDescription`, `date.relativeDescription(to: now)` | "2 hr. ago", "yesterday"; mappers pass `now` (it makes a formatter per call; `P6` replaces it in the list) |
 | `ByteFormat.text(bytes)` | "1.2 GB" |
-| `CountText.count(n, "app", "apps")`, `CountText.invariant(n, "worktrees")` | "1 app", "3 apps", "7 worktrees" |
+| `CountText.count(n, "note", "notes")`, `CountText.invariant(n, "notes")` | "1 note", "3 notes" |
 | `DurationFormat.text(seconds)` | "320 ms", "4.1 s", "2 m 05 s" |
-| `LogTimestamp.text(date)` | "14:03:22.118" |
+| `LogTimestamp.text(date)`, `LogTimestamp.time(date)` | "14:03:22.118", "14:03" |
 
-No `DateFormatter`, `ByteCountFormatter` or hand-made pluralisation in a view or a mapper outside these files.
+No `DateFormatter`, `ByteCountFormatter` or hand-made plural in a view or a mapper outside these files. A new
+formatter is one `static let`.
 
 ## Tint
 
-`Tint` (`SlateUI/Tint.swift`) is the semantic colour enum used by models: `green`, `orange`, `red`, `blue`, `purple`,
-`indigo`, `teal`, `pink`, `gray`, `secondary`. `tint.color` (`Tint+Color.swift`) is the only mapping to `Color`.
-
-| Meaning | Tint |
-|---|---|
-| clean, success, booted | `.green` |
-| uncommitted changes, booting, fast build | `.orange` |
-| missing, failure, destructive | `.red` |
-| current, target, branch | `.blue` |
-| merged, scripts | `.purple` |
-| project | `.indigo` |
-| Claude agent worktree | `.teal` |
-| neutral tag | `.secondary` |
-
-Surfaces and chrome use `Theme` tokens, all mapped to system colours: `Theme.base` (header, toolbars, footer,
-sidebar), `Theme.surface` (list, editor, fields), `Theme.border`, `Theme.text`, `Theme.secondaryText`,
-`Theme.selection`, `Theme.codeBackground`, `Theme.hover`, `Theme.shadow`. Note status tints follow `docs/UX.md`
-section 3: green done, blue in progress, orange in review, gray to do, red dropped (`NoteStatusText.tint`). Selection
-is `Color.accentColor` (filled pill, white text) and `Color.accentColor.opacity(0.08)` for a highlighted row. No hex
-colours outside `Theme`.
+`Tint` (`SlateUI/Tint.swift`) is the colour enum of row models: `green`, `orange`, `yellow`, `red`, `blue`,
+`purple`, `indigo`, `teal`, `pink`, `gray`, `secondary`. `tint.color` (`Tint+Color.swift`) is the only mapping to
+`Color`. Note status tints follow `docs/UX.md`: green done, blue in progress, orange in review, gray to do, secondary
+dropped. Folder colours are the eight system colours (`ColorDot.image(_:side:)` draws a dot for a menu).
 
 ## Hints and truncation
 
-Every icon without visible text explains itself on hover. `IconButton(help:)`, `OverflowMenu` and `ModelTag` do it;
-anything else gets `.hint("…")`. Never `.help`: the system tooltip is slow and unreliable in the panel. A hint says
-what happens, plus the git or simctl command when there is one.
+Every icon without visible text explains itself on hover: `BlockIconButton`, `BlockIconMenu` and `ModelTag` do it;
+anything else gets `.hint("…")`. Never `.help`: the system tooltip is slow. `.hint` reads the frame of its view only
+while the pointer is over it. A hint says what happens and names the shortcut ("Find in Note (⌥⌘F)").
 
-Nothing a user acts on may be cut: labelled buttons get `.fixedSize()`, long button rows go into `ActionBar`, tag
-rows into `FlowLayout`. Text may truncate (`lineLimit(1)`, `.truncationMode(.middle)` for names and paths) and then
-shows the full text on hover with `.hintWhenTruncated(text)`. In a row the info column takes
-`.frame(maxWidth: .infinity, alignment: .leading)` and the action buttons keep their size.
+Nothing a user acts on may be cut: buttons keep their size (`.fixedSize()` is built into `BlockButton`,
+`BlockChip`, `BlockKeyHint`). Text may truncate (`lineLimit(1)`, `.truncationMode(.middle)` for names and paths) and
+then shows the full text on hover with `.hintWhenTruncated(text)`.
 
 ## Copy and toast
 
-Static text a user may paste (path, branch, hash, device ID, user ID, command) gets `.copyOnClick(value, label:)`:
-pointer cursor, underline on hover, click copies and shows the toast. `CopyOnClick` lives in SlateUI and knows no
-`Toaster`: it calls the environment value `\.copyToPasteboard`, which `inject(_:)` sets to `toaster.copy(_:label:)`.
-Copy buttons and menu items call `toaster.copy(value, label:)`. `Toaster` writes through `PasteboardWriter`
-(SlatePresentation), the only file with `NSPasteboard`. No `copyOnClick` on text inside a row whose own
-tap selects the row.
-
-## Row pattern
-
-```swift
-struct WorktreeRow: View {
-    @Environment(AppActions.self) private var actions
-    @Environment(Toaster.self) private var toaster
-
-    let model: WorktreeRowModel
-    let isConfirmingDelete: Bool
-    let onRequestDelete: () -> Void
-    let onCancelDelete: () -> Void
-    let onConfirmDelete: (_ deleteDerivedData: Bool, _ deleteBranch: Bool) -> Void
-
-    @State private var deleteDerivedData = true
-    @State private var deleteBranch = false
-
-    var body: some View {
-        RowContainer(isHighlighted: model.isBuildSource) { isHovered in
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 10) {
-                    IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 32)
-                        .hint(model.iconHint)
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text(model.title).font(.callout.weight(.semibold)).lineLimit(1)
-                            ForEach(model.titleTags, id: \.self) { ModelTag(model: $0) }
-                        }
-                        Text(model.displayPath).font(.caption.monospaced()).foregroundStyle(.secondary)
-                            .lineLimit(1).truncationMode(.middle).copyOnClick(model.path, label: model.displayPath)
-                        HStack(spacing: 6) { ForEach(model.statusTags, id: \.self) { ModelTag(model: $0) } }
-                    }
-                    Spacer(minLength: 4)
-                    HoverActions(isVisible: isHovered && isConfirmingDelete == false, count: 2, spacing: 2) {
-                        IconButton(systemImage: "play.fill", help: "Build & Run this worktree", tint: .green) {
-                            actions.buildAndRun(worktreeID: model.id)
-                        }
-                        .disabled(model.canRun == false)
-                        IconButton(systemImage: "trash", help: "Delete worktree", tint: .red) { onRequestDelete() }
-                            .disabled(model.canDelete == false)
-                    }
-                }
-                if isConfirmingDelete {
-                    InlineConfirmation("Delete worktree \(model.title)?", confirmTitle: "Delete", confirmRole: .destructive, layout: .stacked, onCancel: onCancelDelete, onConfirm: { onConfirmDelete(deleteDerivedData, deleteBranch) }) {
-                        ForEach(model.deleteWarnings, id: \.self) { Text("• \($0)").font(.caption).foregroundStyle(.red) }
-                    } extra: {
-                        Toggle(model.derivedDataLabel, isOn: $deleteDerivedData).disabled(model.hasDerivedData == false)
-                    }
-                }
-            }
-        }
-        .contextMenu { … the same actions as the buttons … }
-    }
-}
-```
-
-- A row of `IconButton`s goes into `HoverActions(isVisible:count:spacing:)`: the buttons are built only while the row is hovered, and an empty frame of the same size keeps the layout still. `count` must match the number of buttons. Anything else toggles `opacity`. Never change the layout on hover.
-- Never put many buttons under `ViewThatFits`: it builds and measures every variant. `ActionBar` uses `ActionBarLayout`, which builds two buttons per action.
-- A selected or current row keeps its actions visible and gets `isHighlighted: true`.
-- Right-click shows the same actions through `.contextMenu`. Enable rules come from the model, once.
-- Dividers between rows: `Divider().padding(.leading, 56)`.
-- The parent owns `@State private var confirmingDeleteID: Item.ID?` and animates with
-  `.animation(.snappy(duration: 0.18), value: confirmingDeleteID)`. Destructive actions confirm inline; no `.alert`,
-  no `.confirmationDialog`.
-
-## Screen skeleton
-
-```
-VStack(spacing: 0) {
-    ToolbarBar { … }
-    Divider()
-    ListState(failure:isLoading:loadingTitle:empty:noResultsFor:) {
-        ScrollView { LazyVStack(spacing: 0) { rows } .padding(.vertical, 4) }
-    }
-}
-.background(Theme.surface)
-```
-
-Card screens (Home) use `ScrollView { VStack(alignment: .leading, spacing: 18) { PanelCard { … } } .padding(14) }`
-on `Theme.base`.
-
-## Spacing and type
-
-| Token | Value |
-|---|---|
-| Panel | 720 × 820 default, resizable, minimum 640 × 560 (`WindowLayout`) |
-| Screen horizontal padding | 14 |
-| Row vertical padding | 7 (dense) or 8 |
-| Divider inset | 56 |
-| Card padding | 12 (inside `PanelCard`) |
-| Grid gap | 8, four columns |
-| Corner radius | 10 cards and tiles, 8 inline bars, 7 tab buttons, 6 icon button hover |
-| Row title | `.callout.weight(.semibold)` |
-| Secondary line | `.caption` `.secondary`; paths, file names, hashes and commands `.monospaced()` |
-| Detail line | `.caption2` `.secondary` |
-| Section title | `.caption.weight(.semibold)` |
-
-Slate follows the system appearance: every view has a light and a dark `#Preview` with `.preferredColorScheme`.
-Never set `NSApp.appearance`. Layouts stretch: no fixed widths for rows or screens.
+Static text a user may paste (a path, a ticket, a branch) gets `.copyOnClick(value, label:)`: pointer cursor,
+underline on hover, a click copies and shows the toast. `CopyOnClick` calls the environment value
+`\.copyToPasteboard`, which `inject(_:)` sets to `toaster.copy(_:label:)`. No `copyOnClick` on text inside a row whose
+own click selects the row.
 
 ## Previews
 
 ```swift
-#Preview {
-    WorktreesView()
+#Preview("Light") {
+    NoteRow(model: .preview)
         .previewEnvironment()
+        .preferredColorScheme(.light)
 }
 
-#Preview {
-    WorktreeRow(model: .preview, isConfirmingDelete: false, onRequestDelete: {}, onCancelDelete: {}, onConfirmDelete: { _, _ in })
+#Preview("Dark") {
+    NoteRow(model: .preview)
         .previewEnvironment()
-        .frame(width: 720)
+        .preferredColorScheme(.dark)
 }
 ```
+
+Slate follows the system appearance; never set `NSApp.appearance`. Layouts stretch: no fixed widths for rows or
+screens.

@@ -1,4 +1,6 @@
-# UX rule book (revision 2, 2026-10-16)
+# UX rule book (revision 3 in progress)
+
+> Revision 3 is in progress (ADR 0031, `docs/ui-redesign-plan.md`). The sections change phase by phase, as each phase of the plan reaches `main`. A section that no phase has changed yet still describes revision 2 (2026-10-16), and so does the screen. Section 3 already has the tokens of revision 3.
 
 The owner's requirement: **a high-quality interface that is simple to understand, friendly and soft, not strict.** The first build looked austere: thin dividers, dense rows, chips everywhere, Markdown marks in the text. This revision turns the requirement into rules an agent can check. Every screen, row, banner and setting is compared with it before a milestone is called done.
 
@@ -8,7 +10,7 @@ Reference points: Apple Notes (list and editor, calm), Bear (warm, rounded, one 
 
 ## 1. Principles
 
-1. **Native, but soft.** Standard AppKit and SwiftUI controls, the system font, SF Symbols, system colours, light and dark. On top of that: rounded corners everywhere (section 3), cards instead of dividers, generous spacing, one warm accent colour, tinted folder icons. No custom fonts, no gradients, no custom window chrome.
+1. **Native, but soft.** Standard AppKit and SwiftUI controls, the system font, SF Symbols, system colours, light and dark. On top of that: rounded corners everywhere (section 3), cards instead of dividers, generous spacing, the system accent colour (the one the user picks in System Settings), tinted folder icons. No custom fonts, no gradients, no custom window chrome.
 2. **Two visible concepts.** Folders and Notes. Plus search, pin and Trash. Nothing else appears in the app in v1 (ADR 0007).
 3. **One obvious action per place.** The sidebar has "New folder", the list has "New note", the editor has the text and the format bar, the quick note field has Enter. Secondary actions appear on hover or in a right-click menu.
 4. **Formatting by buttons and shortcuts, never by syntax.** The text on screen is formatted text (ADR 0008). A user who never learns a shortcut can do everything with the format bar.
@@ -47,27 +49,101 @@ Slate is one normal window with three columns (ADR 0016). It has a Dock icon and
 - **Settings**: one window, two pages in a sidebar, General (notes folder with Choose…, Open at login, Appearance, Text size, Back up to: a git address and "Back up now", Trash days, AI access: one switch per folder that agents may change, "Allow agents to create notes", "Allow agents to move notes to the Trash", and the line `claude mcp add -s user slate -- slate mcp` with a Copy button) and Shortcuts (three recorders: Open Slate, Quick note, New note). A "Check-up" box at the bottom of General with three one-line checks (notes folder, versions, search) and "Rebuild search".
 - **First launch**: one small rounded window, "Where should Slate keep your notes?", the default path, Choose…, a big accent "Start" button. After Start the window opens on the welcome note.
 
-## 3. Spacing, type, colour, shape
+## 3. Tokens: spacing, type, colour, shape, motion
 
-| Token | Value |
-|---|---|
-| Spacing scale | 4, 8, 12, 16, 24, 32 |
-| Card padding | 12; card gap 6; column padding 12 |
-| Corner radius | 6 buttons and fields inside bars, 8 selection pills and toolbar groups, 10 note cards and the format bar, 12 panels and the editor surface, 14 the quick note field, 999 round buttons |
-| Sidebar row | 30 pt high, 8 pt radius selection pill in the accent at 14 % (light) / 22 % (dark), icon 16 pt in the folder colour |
-| List card title | `.body` semibold, one line |
-| List card preview | `.subheadline` secondary, two lines |
-| List card date | `.caption` secondary, relative ("2 min", "Yesterday", "Oct 3") |
-| Editor title | 24 pt bold |
-| Editor styles | Title 24 bold, Heading 18 semibold, Subheading 15 semibold, Body 15 regular, Code block 13 SF Mono; body line height 1.25 and paragraph spacing 5 (lists 1.2 and 2, headings 12 before and 4 after) |
-| Format bar | 36 pt high, 10 pt radius, surface colour, buttons 28 × 28 with 6 pt radius, active state in the accent at 14 % |
-| Accent | the system accent colour; selection, links, the Start button, the "+" buttons |
-| Folder colours | eight: red, orange, yellow, green, teal, blue, purple, pink, as system colours; default blue |
-| Surfaces | `Theme.base` (window background) for the sidebar and the list column, `Theme.surface` (control background) for cards, the editor and the format bar; no 1 pt dividers between columns, the surface change marks the edge |
-| Shadows | only the system window shadow and a soft `shadow(radius: 12, y: 4)` on the quick note field and toasts |
-| Motion | 150 ms ease for selection, hover and toasts; 200 ms for the sidebar collapse; no bounce |
+Every size, radius, font, colour, fill, shadow and motion has a name in `SlateUI/Tokens/` (`TokenSpacing`, `TokenLayout`, `TokenRadius`, `TokenFont`, `TokenColor`, `TokenShadow`, `TokenMotion`). A view uses the names, never a typed number. The shared blocks that use them are in the `ui-components` skill.
 
-No hex values outside `Theme`. Both appearances checked in every preview.
+### Spacing and layout
+
+| Token | Value | Use |
+|---|---|---|
+| `TokenSpacing.xxs` | 2 | between a title and its second line |
+| `TokenSpacing.xs` | 4 | between an icon and its text; between buttons of one group |
+| `TokenSpacing.s` | 6 | between cards |
+| `TokenSpacing.m` | 8 | inner padding of rows and bars; side inset of the sidebar |
+| `TokenSpacing.l` | 12 | card padding; side inset of the list and of a toolbar; between button groups |
+| `TokenSpacing.xl` | 16 | padding of popovers and banners; between list groups |
+| `TokenSpacing.xxl` | 24 | side inset of the page |
+| `TokenSpacing.xxxl` | 32 | empty states |
+| `TokenLayout.toolbarHeight` | 44 | the one line of controls |
+| `TokenLayout.windowControls` | 144: the window buttons (`windowButtons`, 80), two 24 pt column buttons, 4 between them and 12 after | the start of the toolbar of the first visible column |
+| `TokenLayout.rowHeight` / `compactRowHeight` | 30 / 36 | sidebar rows / sub-folder and file rows in the list |
+| `TokenLayout.controlSmall` / `controlRegular` | 24 / 28 | icon buttons in a toolbar / in the format bar |
+| `TokenLayout.fieldHeight` | 30 | search field, name fields |
+| `TokenLayout.barHeight` | 36 | format bar |
+| `TokenLayout.iconColumn` | 18 | the icon slot of every row |
+| `TokenLayout.textWidth` | 720 | the text column of a note |
+| `TokenLayout.narrowWindow` | 900 | under this width the sidebar hides by itself |
+| `TokenLayout.popoverNarrow` / `popoverRegular` / `popoverWide` | 320 / 400 / 640 | the three popover widths |
+
+### Radii
+
+| Token | Value | Use |
+|---|---|---|
+| `TokenRadius.control` | 6 | icon buttons, text buttons, fields in bars, thumbnails |
+| `TokenRadius.row` | 8 | selection pills, rows, hints, callouts, menus the app draws |
+| `TokenRadius.card` | 10 | note cards, banners, the file card, images, tables |
+| `TokenRadius.panel` | 12 | popovers, the Ask Claude card |
+| `TokenRadius.float` | 14 | the quick note field, toasts |
+| capsule | | status tags and chips only |
+
+An inner radius is the outer radius minus the padding, but not under 4 (`TokenRadius.inner(outer:padding:)`). The values 5 and 7 and every typed radius go away.
+
+### Type
+
+| Token | Size and weight | Use |
+|---|---|---|
+| `TokenFont.pageTitle` | 28 bold | the title of a note or a file |
+| `TokenFont.columnTitle` | 17 semibold | the title in the list toolbar; popover titles |
+| `TokenFont.body` | 13 regular | sidebar rows, menus, buttons |
+| `TokenFont.rowTitle` | 13 semibold | the title of a card or a row; primary buttons |
+| `TokenFont.secondary` | 12 regular | previews, the meta line, paths, captions |
+| `TokenFont.meta` | 11 regular | dates, counts, key hints |
+| `TokenFont.sectionHeader` | 11 semibold | group headers, third text colour, sentence case |
+| `TokenFont.tag` | 10 semibold | status tags only |
+| `TokenFont.mono` | 12 monospaced | paths, commands, diffs |
+| `TokenFont.iconSmall` / `iconRegular` / `iconColumn` | 12 medium / 13 medium / 14 regular | icons in a 24 pt button / in a 28 pt button / in the icon column |
+
+Nothing is under 11 pt but a tag. The text of a note keeps its styles: Title 24 bold, Heading 18 semibold, Subheading 15 semibold, Body 15 regular, Code block 13 SF Mono; body line height 1.25 and paragraph spacing 5 (lists 1.2 and 2, headings 12 before and 4 after).
+
+### Colours, fills, shadow
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `TokenColor.planeSidebar` | white 0.935 | white 0.115 | sidebar |
+| `TokenColor.planeList` | white 0.955 | white 0.135 | list column |
+| `TokenColor.page` | white 1.0 | white 0.19 | the page, popovers, floating things, fields |
+| `TokenColor.cardFill` | black 4 % | white 6 % | cards and compact rows on a plane; plain buttons |
+| `TokenColor.hoverFill` | black 6 % | white 8 % | hover of rows and buttons |
+| `TokenColor.pressedFill` | black 10 % | white 12 % | press |
+| `TokenColor.selectionFill` | accent 16 % | accent 26 % | the selected row in the active column; an active icon button |
+| `TokenColor.selectionFillQuiet` | black 8 % | white 10 % | the selected row in the other column |
+| `TokenColor.dropFill` and `dropStroke` | accent 20 % and accent, 1.5 pt | the same | a drop target |
+| `TokenColor.matchFill` | yellow 35 % | yellow 30 % | matched words in search results |
+| `TokenColor.textPrimary`, `textSecondary`, `textTertiary` | the system label colours | | text |
+| `TokenColor.separator` | the system separator | | only under the toolbar when the page is scrolled, in menus, and the outline of a floating thing |
+| `TokenColor.success`, `warning`, `danger`, `info`, `agent` | green, orange, red, blue, purple | | banners, tags, toasts; a banner or chip fill is the colour at 12 % (`tintFillOpacity`) |
+| `TokenColor.accent` | the system accent | | selection, links, primary buttons, the focus ring (2 pt) |
+| folder colours | eight system colours: red, orange, yellow, green, teal, blue, purple, pink; default blue | | folder icons |
+
+A disabled control is drawn at 40 % (`TokenColor.disabledOpacity`). `TokenShadow.floating`: black 16 %, radius 16, y 6, with a 0.5 pt separator outline (`.floatingShadow(cornerRadius:)`). Only popovers, toasts, the quick note field and the editor's floating cards use it; nothing else inside the window has a shadow. All fills are plain colours: no blur, no material, no gradient. No hex values outside `TokenColor`.
+
+### Motion
+
+| Token | Value | Use |
+|---|---|---|
+| press | none | press, selection, toggles: they show in the same frame |
+| `TokenMotion.hover(isHovered:)` | in: none; out: ease out, 120 ms | hover fills, hover buttons |
+| `TokenMotion.reveal(reduceMotion:)` | 180 ms, no bounce | a row comes or goes, a banner, a toast, a confirmation, list order |
+| `TokenMotion.layout(reduceMotion:)` | 260 ms | a column shows or hides, Full Width |
+
+With Reduce Motion on, reveal and layout are a 120 ms fade (`TokenMotion.spec(_:reduceMotion:)`, `revealTransition(edge:reduceMotion:)`). Animate opacity and offset, not sizes, wherever the text of a note is inside.
+
+### Screens that no phase has moved yet
+
+They keep the revision 2 look through the old `Theme` names, which point to the tokens with the same values (`Theme.base` is `planeList`, `Theme.surface` is `page`, `Theme.cardRadius` is `TokenRadius.card`, and so on). Until their phase: the sidebar and the list share `planeList`; the selection pill is the accent at 14 % (light) / 22 % (dark) and shows at once, with no fade; list cards use `.body` semibold titles, `.subheadline` previews and `.caption` relative dates; the editor title is 24 pt bold; the format bar is 36 pt high with a 10 pt radius; toasts and the quick note field have `shadow(radius: 12, y: 4)`; other changes still use the old 150 ms ease (`Theme.hoverAnimation`) and 200 ms for the sidebar collapse.
+
+Both appearances are checked in every preview.
 
 ## 4. Components
 
@@ -174,5 +250,5 @@ All of them appear in the main menu of the window.
 5. Empty, loading, error and conflict states exist and use the words of section 7.
 6. No modal dialog, no alert, no sheet.
 7. Keyboard: reachable with Tab, shortcuts from section 8, Esc goes back.
-8. Colours only through `Theme`, the accent and the folder colours.
+8. Sizes, radii, fonts, colours, fills, shadows and motion only through the tokens of section 3 (`Token*`), the accent and the folder colours; repeated pieces only through the shared blocks (`Block*`). `Theme` is the old name; no new code uses it, and the last phase of ADR 0031 removes it.
 9. Nothing on screen names a kind, a ticket, a tag, a status, the index, the vault or a snapshot. Exception (ADR 0014): inside a project, task folders and task notes show their status, ticket and branch.

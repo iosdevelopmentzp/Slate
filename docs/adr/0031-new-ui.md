@@ -227,3 +227,6 @@ The plan has 16 phases in 8 waves. Each phase is one feature for `main`: one bra
 
 The orchestrator adds one line per squashed phase: the date, the phase, the commit, one sentence.
 
+
+- 2026-12-06, P0 tools, `2032034`: the Debug build is "Slate Debug" (`local.slate.app.debug`) and cannot touch the installed Slate; scripts write a sample notes folder and take pictures of an isolated copy.
+- 2026-12-06, P1 foundation, this commit: the tokens and the shared blocks are in `SlateUI`, 14 unused blocks are gone, and a selection shows at once; the screens look the same.

@@ -25,6 +25,7 @@ package struct IconButton: View {
                 .frame(width: Self.side, height: Self.side)
                 .background(Color.primary.opacity(isHovered ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .contentShape(Rectangle())
+                .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }

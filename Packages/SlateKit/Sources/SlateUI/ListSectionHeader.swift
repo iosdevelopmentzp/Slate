@@ -80,7 +80,7 @@ package extension ListSectionHeader where Trailing == EmptyView {
         ListSectionHeader("Favorites", systemImage: "star.fill", iconTint: .yellow, detail: "3 notes", bottomPadding: 4)
         ListSectionHeader("Today 2") {
             Button("Clear") {}
-                .buttonStyle(LinkButtonStyle(.accent))
+                .buttonStyle(.plain)
         }
     }
     .frame(width: 480)

@@ -29,7 +29,7 @@ package struct RoundButton: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .animation(Theme.hoverAnimation, value: isHovered)
+        .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
         .hint(help)
         .accessibilityLabel(help)
     }

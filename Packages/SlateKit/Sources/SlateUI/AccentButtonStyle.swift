@@ -13,7 +13,6 @@ package struct AccentButtonStyle: ButtonStyle {
             .padding(.vertical, 8)
             .background(Theme.selection.opacity(fillOpacity(isPressed: configuration.isPressed)), in: Capsule())
             .contentShape(Capsule())
-            .animation(Theme.hoverAnimation, value: configuration.isPressed)
     }
 
     private func fillOpacity(isPressed: Bool) -> Double {

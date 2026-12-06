@@ -7,6 +7,7 @@ package struct HintModifier: ViewModifier {
 
     @State private var id = UUID()
     @State private var target = HintTarget()
+    @State private var isHovering = false
     @State private var pending: Task<Void, Never>?
 
     package init(text: String?) {
@@ -15,7 +16,12 @@ package struct HintModifier: ViewModifier {
 
     package func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { target.frame = $0 }
+            .background {
+                if isHovering {
+                    Color.clear
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { target.frame = $0 }
+                }
+            }
             .onChange(of: text, initial: true) { _, newText in
                 target.text = newText
             }
@@ -23,18 +29,22 @@ package struct HintModifier: ViewModifier {
                 pending?.cancel()
                 guard let center else { return }
                 guard hovering else {
+                    isHovering = false
                     center.hide(id: id)
                     return
                 }
+                isHovering = true
                 let delay = center.delay
                 pending = Task {
                     try? await Task.sleep(for: delay)
                     guard Task.isCancelled == false, let text = target.text, text.isEmpty == false else { return }
+                    guard target.frame.isEmpty == false else { return }
                     center.show(Hint(id: id, text: text, frame: target.frame))
                 }
             }
             .onDisappear {
                 pending?.cancel()
+                isHovering = false
                 center?.hide(id: id)
             }
     }

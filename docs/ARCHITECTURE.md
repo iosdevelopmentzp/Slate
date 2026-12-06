@@ -130,7 +130,11 @@ Packages/SlateKit/
       Export/                    SlackFormatExporter, HTMLExporter (swift-markdown allowed)
       Assembly/                  Ports+Live.swift
     SlateMocks/                  Mock<Port> one per file, MockVault (sample notes), InMemoryKeyValueStore, Ports+Mock.swift
-    SlateUI/                     Theme, Tint, Tint+Color, SoftPill, RoundButton, ColorDot, AccentButtonStyle, EmptyStateView, ToastView, SearchField, IconButton, RowContainer, ListState, InlineConfirmation, OverflowMenu, Tag, Formatters/, Hint/, CopyOnClick
+    SlateUI/
+      Tokens/                    TokenSpacing, TokenLayout, TokenRadius, TokenFont, TokenColor, TokenShadow (+ View+FloatingShadow), TokenMotion, MotionKind, MotionSpec (ADR 0031)
+      Blocks/                    the shared blocks: BlockIconButton, BlockIconMenu, BlockButton, BlockRow, BlockSectionHeader, BlockToolbar, BlockBanner, BlockConfirm (+ BlockConfirmTimeout), BlockChip, BlockChipButton, BlockEmpty, BlockPopover, BlockKeyHint, BlockField, with their styles and small enums
+      Formatters/, Hint/         date, size, count and time texts; the hint centre, bubble and modifiers
+      (top level)                Theme (old names that point to the tokens), Tint, Tint+Color, ColorDot, CopyOnClick, FolderPicker, HostWindowReader, and the old blocks that screens still use until their phase: SoftPill, IconButton, RoundButton, OverflowMenu, AccentButtonStyle, Tag, ModelTag, TagModel, EmptyStateView, InlineConfirmation, ListSectionHeader, SearchField, ToastView
     SlateEditor/
       RichTextEditorView.swift   NSViewRepresentable, the entry point for the host
       EditorConfiguration.swift  text size, colours, image height limit as plain values
@@ -437,9 +441,11 @@ As DevHub: `<Row>Model` is a plain struct with display strings, `Tint`, icon nam
 
 `AppWindows` owns: the status item, the panel (`NSPanel` per `PLAYBOOK.md` section 1), the main windows (`NSWindow`, autosave frame name per window index), the capture panel (non-activating `NSPanel`, `PLAYBOOK.md` section 2), floating note windows (P1). All host `RootView().inject(assembly)` with an environment `Surface` value (`.panel`, `.window`, `.capture`, `.floating(NoteID)`).
 
-### 7.5 Theme
+### 7.5 Tokens and Theme
 
-`Theme` tokens map to system colours: `base` (`windowBackgroundColor`), `surface` (`controlBackgroundColor`), `border` (`separatorColor`), `text` (`labelColor`), `secondaryText`, `selection` (accent), `codeBackground` (`quaternaryLabelColor` at low alpha), `chip` tints. No hex values outside `Theme`. Both appearances are checked in previews with `.preferredColorScheme`.
+The tokens in `SlateUI/Tokens/` name every size, radius, font, colour, fill, shadow and motion (ADR 0031 point 7; the tables are in `UX.md` section 3). The three planes are fixed greys, not system colours: `TokenColor.planeSidebar` (white 0.935 light, 0.115 dark), `planeList` (0.955, 0.135) and `page` (1.0, 0.19), made with `TokenColor.dynamic(light:dark:)`, an `NSColor` that picks its value from the appearance. Fills are black or white at a small alpha; the selection and drop fills are the system accent (`NSColor.controlAccentColor`) at an alpha per appearance. Text, separator and accent are system colours. `TokenMotion` gives the animations as values (`MotionSpec`) through pure functions, so Reduce Motion is a parameter and has a test.
+
+`Theme` keeps its old names until the last phase of the plan, and they point to the tokens with the values the screens had before (`Theme.base` is `planeList`, `Theme.surface` is `page`, the radii and paddings are `TokenRadius` and `TokenSpacing` values). The few old names without a token (`hover`, `pressedHover`, `shadow`, `softShadow`, `scrim`, `codeBackground`, the selection alphas 0.14 and 0.22, `hoverAnimation`, `sidebarAnimation`) keep their typed values. New code uses tokens and blocks only. No hex values outside `TokenColor` and `Theme`. Both appearances are checked in previews with `.preferredColorScheme`.
 
 ---
 
