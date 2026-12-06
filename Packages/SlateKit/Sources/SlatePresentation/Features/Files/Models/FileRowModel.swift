@@ -10,7 +10,7 @@ struct FileRowModel: Identifiable, Hashable {
     static let preview = FileRowModel(
         id: VaultPath(rawValue: "MyApp/ABC-123 Fix login/crash.log"),
         name: "crash.log",
-        detail: "12 KB · 5 min. ago",
+        detail: "12 KB · 09:41",
         isImage: false
     )
 }

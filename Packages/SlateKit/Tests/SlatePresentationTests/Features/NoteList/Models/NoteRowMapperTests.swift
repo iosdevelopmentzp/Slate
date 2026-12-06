@@ -1,5 +1,6 @@
 import Foundation
 import SlateDomain
+import SlateUI
 import Testing
 @testable import SlatePresentation
 
@@ -17,6 +18,34 @@ import Testing
         #expect(model.preview == "p")
         #expect(model.date.isEmpty == false)
         #expect(model.isPinned == false)
+    }
+
+    @Test func theDateFollowsTheListDateForm() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let summary = summary()
+
+        let model = NoteRowMapper.model(for: summary, now: now, calendar: calendar)
+
+        #expect(model.date == ListDate.text(summary.updated, now: now, calendar: calendar))
+        #expect(model.path == summary.path)
+    }
+
+    @Test func theCreatedSortShowsTheDateOfCreation() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let created = now.addingTimeInterval(-90 * 86_400)
+        let summary = NoteSummary(id: NoteID(rawValue: "a"), path: VaultPath(rawValue: "Notes/A.md"), title: "A", created: created, updated: now, preview: "")
+
+        let model = NoteRowMapper.model(for: summary, sort: .created, now: now, calendar: calendar)
+
+        #expect(model.date == ListDate.text(created, now: now, calendar: calendar))
+    }
+
+    @Test func aPreviewOfOnlySpaceIsEmpty() {
+        let summary = NoteSummary(id: NoteID(rawValue: "a"), path: VaultPath(rawValue: "Notes/A.md"), title: "A", updated: now, preview: "  \n ")
+
+        #expect(NoteRowMapper.model(for: summary, now: now).preview.isEmpty)
     }
 
     @Test func emptyTitleReadsUntitledAndPinIsCarried() {

@@ -4,43 +4,73 @@ import SlateUI
 
 struct FileRow: View {
     let model: FileRowModel
-    let url: URL
-    let isSelected: Bool
-    let actions: FileRowActions
 
+    @Environment(FolderFilesStore.self) private var files
+    @Environment(FileViewerStore.self) private var viewer
+    @Environment(Navigator.self) private var navigator
     @State private var isHovered = false
+    @State private var showsVersions = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            FileThumbnail(url: url, isImage: model.isImage)
-            VStack(alignment: .leading, spacing: 1) {
+        if files.renaming == model.id {
+            nameField
+        } else {
+            row
+        }
+    }
+
+    private var nameField: some View {
+        @Bindable var files = files
+        return FileNameField(
+            name: $files.draftName,
+            onCommit: {
+                Task {
+                    await viewer.flush()
+                    await files.commitRename()
+                }
+            },
+            onCancel: { files.cancelRename() }
+        )
+    }
+
+    private var row: some View {
+        let path = model.id
+        return BlockRow(isSelected: navigator.selectedFile == path, height: TokenLayout.compactRowHeight) {
+            HStack(spacing: TokenSpacing.m) {
+                FileThumbnail(url: files.url(for: path), isImage: model.isImage, side: TokenLayout.controlSmall)
                 Text(model.name)
-                    .font(.body.weight(.medium))
+                    .font(TokenFont.body)
+                    .foregroundStyle(TokenColor.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .layoutPriority(1)
+                Spacer(minLength: TokenSpacing.xs)
                 Text(model.detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(TokenFont.meta)
+                    .foregroundStyle(TokenColor.textSecondary)
                     .lineLimit(1)
+                    .opacity(isHovered ? 0 : 1)
+                    .overlay(alignment: .trailing) {
+                        BlockIconMenu(systemImage: "ellipsis", hint: "More for \(model.name)") {
+                            FileRowMenu(path: path) { showsVersions = true }
+                        }
+                        .opacity(isHovered ? 1 : 0)
+                        .allowsHitTesting(isHovered)
+                    }
+                    .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
             }
-            Spacer(minLength: 4)
-            OverflowMenu {
-                FileRowMenu(actions: actions)
-            }
-            .opacity(isHovered ? 1 : 0)
-            .accessibilityLabel("More for \(model.name)")
         }
-        .padding(.horizontal, Theme.cardPadding)
-        .padding(.vertical, 6)
-        .softPill(isSelected: isSelected, isHovered: isHovered, radius: Theme.cardRadius, base: Theme.surface)
-        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .background(TokenColor.cardFill, in: RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous))
         .onHover { isHovered = $0 }
-        .onTapGesture(count: 2, perform: actions.quickLook)
-        .simultaneousGesture(TapGesture().onEnded(actions.select))
+        .onTapGesture(count: 2) { Task { await files.quickLook(path) } }
+        .simultaneousGesture(TapGesture().onEnded { files.select(path) })
         .contextMenu {
-            FileRowMenu(actions: actions)
+            FileRowMenu(path: path) { showsVersions = true }
         }
-        .onDrag(actions.drag)
+        .onDrag { files.dragProvider(for: path) }
+        .popover(isPresented: $showsVersions, arrowEdge: .trailing) {
+            FileVersionsView(path: path)
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(model.name)
         .accessibilityHint("Click to read the file, double click to look at it")
@@ -48,15 +78,19 @@ struct FileRow: View {
 }
 
 #Preview("Light") {
-    FileRow(model: .preview, url: URL(fileURLWithPath: "/tmp/crash.log"), isSelected: false, actions: .preview)
-        .padding()
+    FileRow(model: .preview)
+        .padding(TokenSpacing.l)
         .frame(width: 320)
+        .background(TokenColor.planeList)
+        .previewEnvironment()
         .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    FileRow(model: .preview, url: URL(fileURLWithPath: "/tmp/crash.log"), isSelected: false, actions: .preview)
-        .padding()
+    FileRow(model: .preview)
+        .padding(TokenSpacing.l)
         .frame(width: 320)
+        .background(TokenColor.planeList)
+        .previewEnvironment()
         .preferredColorScheme(.dark)
 }

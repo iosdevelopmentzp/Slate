@@ -1,5 +1,6 @@
 import Foundation
 import SlateDomain
+import SlateUI
 import Testing
 @testable import SlatePresentation
 
@@ -13,5 +14,6 @@ import Testing
         #expect(model.title == "Old")
         #expect(model.detail.hasPrefix("From Tasks · "))
         #expect(model.id == item.path)
+        #expect(model.detail == "From Tasks · \(ListDate.text(item.trashedAt, now: now, calendar: .current))")
     }
 }

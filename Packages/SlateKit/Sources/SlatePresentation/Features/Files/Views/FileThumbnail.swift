@@ -8,7 +8,9 @@ struct FileThumbnail: View {
 
     let url: URL
     let isImage: Bool
+    var side: CGFloat = FileThumbnail.side
 
+    @Environment(\.displayScale) private var displayScale
     @State private var image: NSImage?
 
     var body: some View {
@@ -18,19 +20,15 @@ struct FileThumbnail: View {
                     .resizable()
                     .aspectRatio(contentMode: isImage ? .fill : .fit)
             } else {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
+                RoundedRectangle(cornerRadius: TokenRadius.control, style: .continuous)
+                    .fill(TokenColor.cardFill)
             }
         }
-        .frame(width: Self.side, height: Self.side)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .frame(width: side, height: side)
+        .clipShape(RoundedRectangle(cornerRadius: TokenRadius.control, style: .continuous))
         .accessibilityHidden(true)
         .task(id: url) {
-            guard isImage else { return }
-            let scale = NSScreen.main?.backingScaleFactor ?? 2
-            let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: Self.side, height: Self.side), scale: scale, representationTypes: .thumbnail)
-            image = try? await QLThumbnailGenerator().generateBestRepresentation(for: request).nsImage
+            image = await FileThumbnailLoader.image(for: url, isImage: isImage, side: side, scale: displayScale)
         }
     }
 }
@@ -42,7 +40,7 @@ struct FileThumbnail: View {
 }
 
 #Preview("Dark") {
-    FileThumbnail(url: URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"), isImage: false)
+    FileThumbnail(url: URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"), isImage: false, side: TokenLayout.controlSmall)
         .padding()
         .preferredColorScheme(.dark)
 }

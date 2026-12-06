@@ -5,40 +5,41 @@ import SlateUI
 struct TrashListView: View {
     @Environment(NoteListStore.self) private var store
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let items = store.visibleTrash
         VStack(spacing: 0) {
             if items.isEmpty, store.filterText.isEmpty {
-                EmptyStateView(systemImage: "trash", title: "The Trash is empty.")
+                BlockEmpty(systemImage: "trash", title: "The Trash is empty.")
             } else if items.isEmpty {
-                VStack(spacing: 8) {
-                    Text("No notes match.")
-                        .foregroundStyle(.secondary)
-                    Button("Clear search") { store.filterText = "" }
-                        .buttonStyle(.link)
+                BlockEmpty(systemImage: "magnifyingglass", title: "No notes match.", actionTitle: "Clear Search", size: .compact) {
+                    store.filterText = ""
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Spacer(minLength: 0)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: Theme.cardGap) {
-                        ForEach(items) { item in
-                            TrashRow(
-                                model: TrashRowMapper.model(for: item, now: .now),
-                                onRestore: { Task { await store.restoreItem(item) } },
-                                onDelete: { Task { await store.deleteNow(item) } }
-                            )
-                        }
-                    }
-                    .padding(.horizontal, Theme.columnPadding)
-                    .padding(.bottom, Theme.columnPadding)
-                }
+                list(items)
             }
             Text("Notes are removed from the Trash after \(settings.trashRetentionDays) days.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(TokenFont.meta)
+                .foregroundStyle(TokenColor.textSecondary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                .padding(.vertical, TokenSpacing.m)
+        }
+    }
+
+    private func list(_ items: [TrashItem]) -> some View {
+        let now = store.now()
+        let calendar = store.calendar
+        return ScrollView {
+            LazyVStack(spacing: TokenSpacing.s) {
+                ForEach(items, id: \.path) { item in
+                    TrashRow(model: TrashRowMapper.model(for: item, now: now, calendar: calendar))
+                }
+            }
+            .padding(.horizontal, TokenSpacing.l)
+            .padding(.bottom, TokenSpacing.l)
+            .animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: items.map(\.path))
         }
     }
 }
@@ -47,7 +48,7 @@ struct TrashListView: View {
     TrashListView()
         .previewEnvironment()
         .frame(width: 320, height: 400)
-        .background(Theme.base)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.light)
 }
 
@@ -55,6 +56,6 @@ struct TrashListView: View {
     TrashListView()
         .previewEnvironment()
         .frame(width: 320, height: 400)
-        .background(Theme.base)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.dark)
 }

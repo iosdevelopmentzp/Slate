@@ -193,11 +193,12 @@ SlatePresentation/Features/<Name>/Views/<Row>.swift          struct <Row>: View 
 
 | Helper | Gives |
 |---|---|
-| `date.relativeDescription`, `date.relativeDescription(to: now)` | "2 hr. ago", "yesterday"; mappers pass `now` (it makes a formatter per call; `P6` replaces it in the list) |
+| `date.relativeDescription`, `date.relativeDescription(to: now)` | "2 hr. ago", "yesterday"; mappers pass `now` (it makes a formatter per call; the list, the Trash and file rows use `ListDate` since `P6`) |
 | `ByteFormat.text(bytes)` | "1.2 GB" |
 | `CountText.count(n, "note", "notes")`, `CountText.invariant(n, "notes")` | "1 note", "3 notes" |
 | `DurationFormat.text(seconds)` | "320 ms", "4.1 s", "2 m 05 s" |
 | `LogTimestamp.text(date)`, `LogTimestamp.time(date)` | "14:03:22.118", "14:03" |
+| `ListDate.text(date, now:, calendar:)`, `ListDateForm.form(for:now:calendar:)` | the date of a list row: "14:24" today, "Friday" in the six days before, "29 Nov" before that, with the year in another year; changes only with the day |
 
 No `DateFormatter`, `ByteCountFormatter` or hand-made plural in a view or a mapper outside these files. A new
 formatter is one `static let`.

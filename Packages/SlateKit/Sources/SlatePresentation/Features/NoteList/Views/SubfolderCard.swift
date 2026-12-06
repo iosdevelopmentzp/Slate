@@ -4,38 +4,54 @@ import SlateUI
 
 struct SubfolderCard: View {
     let model: FolderRowModel
-    let isDropTarget: Bool
 
-    @State private var isHovered = false
+    @Environment(NoteListStore.self) private var store
+    @Environment(FolderFilesStore.self) private var files
+    @State private var isDropTarget = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: model.status == nil ? "folder.fill" : "checkmark.circle.fill")
-                .font(.system(size: 15))
-                .foregroundStyle(model.status.map { $0.tint.color } ?? model.tint.color)
-                .accessibilityHidden(true)
-            Text(model.title)
-                .font(.body.weight(.medium))
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: 4)
-            if let status = model.status {
-                ModelTag(model: status)
+        BlockRow(isDropTarget: isDropTarget, height: TokenLayout.compactRowHeight) {
+            HStack(spacing: TokenSpacing.m) {
+                Image(systemName: model.status == nil ? "folder.fill" : "checkmark.circle.fill")
+                    .font(TokenFont.iconColumn)
+                    .foregroundStyle(model.status.map { $0.tint.color } ?? model.tint.color)
+                    .frame(width: TokenLayout.iconColumn)
+                    .accessibilityHidden(true)
+                Text(model.title)
+                    .font(TokenFont.body)
+                    .foregroundStyle(TokenColor.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(1)
+                Spacer(minLength: TokenSpacing.xs)
+                if let status = model.status {
+                    BlockChip(status.text, tint: status.tint.color)
+                } else {
+                    Text(model.count, format: .number)
+                        .font(TokenFont.meta)
+                        .foregroundStyle(TokenColor.textTertiary)
+                        .monospacedDigit()
+                }
             }
-            Text("\(model.count)")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
         }
-        .padding(.horizontal, Theme.cardPadding)
-        .frame(height: 40)
-        .softPill(isSelected: isDropTarget, isHovered: isHovered, radius: Theme.cardRadius, base: Theme.surface)
-        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .onHover { isHovered = $0 }
+        .background(TokenColor.cardFill, in: RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous))
+        .onTapGesture { store.show(.folder(model.id)) }
+        .contextMenu {
+            Button("Show in Finder", systemImage: "arrow.up.forward.square") { Task { await files.reveal(folder: model.id) } }
+            Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(folder: model.id) }
+            Button("Copy Link", systemImage: "link") { store.copyLink(folder: model.id) }
+        }
+        .dropDestination(for: String.self) { items, _ in
+            let ids = items.compactMap(NoteDragPayload.noteID(from:))
+            guard ids.isEmpty == false else { return false }
+            let folder = model.id
+            Task {
+                for id in ids {
+                    await store.moveNote(id: id, toFolder: folder)
+                }
+            }
+            return true
+        } isTargeted: { isDropTarget = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Opens the folder")
@@ -43,21 +59,24 @@ struct SubfolderCard: View {
 }
 
 #Preview("Light") {
-    SubfolderCard(model: .preview, isDropTarget: false)
-        .padding()
-        .frame(width: 320)
+    SubfolderCardPreview()
         .preferredColorScheme(.light)
 }
 
-#Preview("Task") {
-    SubfolderCard(model: .taskPreview, isDropTarget: false)
-        .padding()
-        .frame(width: 320)
+#Preview("Dark") {
+    SubfolderCardPreview()
+        .preferredColorScheme(.dark)
 }
 
-#Preview("Dark") {
-    SubfolderCard(model: .preview, isDropTarget: true)
-        .padding()
+private struct SubfolderCardPreview: View {
+    var body: some View {
+        VStack(spacing: TokenSpacing.s) {
+            SubfolderCard(model: .preview)
+            SubfolderCard(model: .taskPreview)
+        }
         .frame(width: 320)
-        .preferredColorScheme(.dark)
+        .padding(TokenSpacing.l)
+        .background(TokenColor.planeList)
+        .previewEnvironment()
+    }
 }

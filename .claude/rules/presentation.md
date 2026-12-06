@@ -111,16 +111,19 @@ enum WorktreeRowMapper {
 ## View
 
 - One view per file in `Views/`. A row takes a model and ids; its `@State` is confirmation or editing input only
-  (hover comes from `BlockRow`). Constant styling (a fixed tint on a button, a warning icon) may stay in the view;
+  (hover comes from `BlockRow`), or a hover flag when the row swaps two things in one place (the date and the "…"
+  button of a note card). Constant styling (a fixed tint on a button, a warning icon) may stay in the view;
   a choice made from domain state may not.
-- A screen reads its store, `ProjectSession`, `AppActions` and the lookups it needs to build its models (`SimulatorsView` reads five). A row reads `Toaster` and `AppActions` at most; everything else arrives as a model or a closure.
+- A screen reads its store, `ProjectSession`, `AppActions` and the lookups it needs to build its models (`SimulatorsView` reads five). A row reads `Toaster` and `AppActions`, or the store of its screen and `Navigator` to call them with its id and to read its own selection (`NoteCard`, `FileRow`); everything else arrives as a model.
 - Responsiveness first (`CLAUDE.md`, ADR 0031 point 12). `body` reads ready models; it does not map, sort, filter or
   parse large data. A store rebuilds a model only when its inputs change, and file reads, Markdown, search and
   processes run off the main thread. Observe the narrowest state a view needs, so one change does not redraw the
   whole window.
 - A list that a view shows is a stored property of the store (`private(set) var rows: [RowModel]`), set when its
   inputs change. Never a computed property that filters or sorts: `@Observable` runs it again for every `body` that
-  reads it.
+  reads it. When an input lives in another object (the list source in `Navigator`), keep the built list with the key
+  it was built from and build it again only when the key changes (`NoteListStore.currentListing()`), and test that a
+  selection does not build it again (`listBuildCount`).
 - A row takes an `Equatable` model and ids, never a closure that captures a value built in the parent `body`. The row
   calls the store or `AppActions` with its id, so selecting one row redraws two rows, not the list.
 - Formatters are shared (`SlateUI/Formatters/`, or one `static let` in a mapper); never a `DateFormatter`,
@@ -128,8 +131,8 @@ enum WorktreeRowMapper {
 - A list with more than about 50 rows is lazy (`LazyVStack`, `List`) or AppKit (`NSTableView`).
 - Cross-feature actions go through `AppActions` (`appActions.buildAndRun(worktreeID:)`). Never `navigator.show` plus a
   store call in one closure.
-- Formatting through `SlateUI/Formatters/` (`Date+RelativeDescription`, `ByteFormat`, `CountText`,
-  `DurationFormat`, `LogTimestamp`). No `DateFormatter` in a view or a mapper.
+- Formatting through `SlateUI/Formatters/` (`ListDate` for dates in a list, `Date+RelativeDescription`, `ByteFormat`,
+  `CountText`, `DurationFormat`, `LogTimestamp`). No `DateFormatter` in a view or a mapper.
 - Sizes, radii, fonts, colours, fills, shadows and motion through the tokens (`TokenSpacing`, `TokenLayout`,
   `TokenRadius`, `TokenFont`, `TokenColor`, `TokenShadow`, `TokenMotion`) and `Tint`; never a typed number. Repeated
   pieces through the shared blocks of `SlateUI/Blocks/`: `BlockIconButton`, `BlockIconMenu`, `BlockButton`, `BlockRow`,

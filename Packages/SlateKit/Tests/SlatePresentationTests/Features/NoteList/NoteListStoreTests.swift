@@ -269,7 +269,7 @@ import Testing
 
         store.show(.folder(FolderPath(rawValue: "Notes/Swift")))
         #expect(store.visibleNotes.map(\.id.rawValue) == ["b"])
-        #expect(store.count(in: FolderPath(rawValue: "Notes/Swift")) == 2)
+        #expect(store.count(in: FolderPath(rawValue: "Notes/Swift")) == 1)
 
         store.show(.all)
         #expect(store.visibleNotes.count == 3)

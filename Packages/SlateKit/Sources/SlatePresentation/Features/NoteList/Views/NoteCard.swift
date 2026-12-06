@@ -4,111 +4,101 @@ import SlateUI
 
 struct NoteCard: View {
     let model: NoteRowModel
-    let isSelected: Bool
-    let isConfirmingTrash: Bool
-    let actions: NoteRowActions
-    let onCancelTrash: () -> Void
-    let onConfirmTrash: () -> Void
 
+    @Environment(NoteListStore.self) private var store
+    @Environment(Navigator.self) private var navigator
     @State private var isHovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(model.title)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 4)
-                if model.changedByAgent {
-                    Circle()
-                        .fill(Tint.purple.color)
-                        .frame(width: 7, height: 7)
-                        .hint("Changed by an agent since you read it")
-                        .accessibilityLabel("Changed by an agent")
+        BlockRow(isSelected: navigator.selectedNote == model.id, height: nil, style: .card) {
+            VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
+                titleLine
+                if model.preview.isEmpty == false {
+                    Text(model.preview)
+                        .font(TokenFont.secondary)
+                        .foregroundStyle(TokenColor.textSecondary)
+                        .lineLimit(2)
                 }
-                if model.isPinned {
-                    Image(systemName: "pin.fill")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.selection)
-                        .accessibilityLabel("Pinned")
-                }
-                Text(model.date)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Text(model.preview.isEmpty ? " " : model.preview)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(2, reservesSpace: true)
-                .padding(.trailing, 28)
-            if isConfirmingTrash {
-                confirmation
             }
         }
-        .padding(Theme.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .softPill(isSelected: isSelected, isHovered: isHovered, radius: Theme.cardRadius, base: Theme.surface)
-        .overlay(alignment: .bottomTrailing) {
-            if isConfirmingTrash == false {
-                OverflowMenu {
-                    NoteRowMenu(isPinned: model.isPinned, actions: actions)
-                }
-                .background(Theme.base.opacity(0.9), in: Circle())
-                .padding(8)
-                .opacity(isHovered ? 1 : 0)
-                .accessibilityLabel("More for \(model.title)")
-            }
-        }
-        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .onHover { isHovered = $0 }
+        .onTapGesture { store.select(model.id) }
         .contextMenu {
-            NoteRowMenu(isPinned: model.isPinned, actions: actions)
+            NoteRowMenu(model: model)
         }
-        .onDrag(actions.drag)
+        .onDrag { store.dragProvider(id: model.id, path: model.path) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.title)
     }
 
-    private var confirmation: some View {
-        HStack(spacing: 4) {
-            Text("Move to the Trash?")
-                .foregroundStyle(.secondary)
-            Button("Yes", action: onConfirmTrash)
-                .buttonStyle(.plain)
-                .fontWeight(.semibold)
-                .foregroundStyle(Tint.red.color)
-            Text("·")
-                .foregroundStyle(.secondary)
-            Button("No", action: onCancelTrash)
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+    private var titleLine: some View {
+        HStack(spacing: TokenSpacing.xs) {
+            Text(model.title)
+                .font(TokenFont.rowTitle)
+                .foregroundStyle(TokenColor.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: TokenSpacing.xs)
+            if model.changedByAgent {
+                Image(systemName: "wand.and.stars")
+                    .font(TokenFont.meta)
+                    .foregroundStyle(TokenColor.agent)
+                    .hint("Changed by an agent since you read it")
+                    .accessibilityLabel("Changed by an agent")
+            }
+            trailing
         }
-        .font(.callout)
-        .padding(.top, 4)
-        .onExitCommand(perform: onCancelTrash)
+        .frame(minHeight: TokenLayout.controlSmall)
+    }
+
+    @ViewBuilder
+    private var trailing: some View {
+        if store.confirmingTrash == model.id {
+            BlockConfirm(
+                question: "Move to the Trash?",
+                confirmTitle: "Move",
+                onConfirm: { Task { await store.confirmTrash(id: model.id) } },
+                onCancel: { store.cancelTrash() }
+            )
+            .transition(.opacity)
+        } else {
+            Text(model.date)
+                .font(TokenFont.meta)
+                .foregroundStyle(TokenColor.textSecondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .opacity(isHovered ? 0 : 1)
+                .overlay(alignment: .trailing) {
+                    BlockIconMenu(systemImage: "ellipsis", hint: "More for \(model.title)") {
+                        NoteRowMenu(model: model)
+                    }
+                    .opacity(isHovered ? 1 : 0)
+                    .allowsHitTesting(isHovered)
+                }
+                .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
+        }
     }
 }
 
 #Preview("Light") {
-    VStack(spacing: Theme.cardGap) {
-        NoteCard(model: .preview, isSelected: false, isConfirmingTrash: false, actions: .preview, onCancelTrash: {}, onConfirmTrash: {})
-        NoteCard(model: .preview, isSelected: true, isConfirmingTrash: true, actions: .preview, onCancelTrash: {}, onConfirmTrash: {})
-    }
-    .frame(width: 320)
-    .padding(12)
-    .background(Theme.base)
-    .preferredColorScheme(.light)
+    NoteCardPreview()
+        .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    VStack(spacing: Theme.cardGap) {
-        NoteCard(model: .preview, isSelected: false, isConfirmingTrash: false, actions: .preview, onCancelTrash: {}, onConfirmTrash: {})
-        NoteCard(model: .preview, isSelected: true, isConfirmingTrash: false, actions: .preview, onCancelTrash: {}, onConfirmTrash: {})
+    NoteCardPreview()
+        .preferredColorScheme(.dark)
+}
+
+private struct NoteCardPreview: View {
+    var body: some View {
+        VStack(spacing: TokenSpacing.s) {
+            NoteCard(model: .preview)
+            NoteCard(model: NoteRowModel(id: NoteID(rawValue: "empty"), path: VaultPath(rawValue: "Notes/Empty.md"), title: "A note with no text", preview: "", date: "Monday", isPinned: false))
+        }
+        .frame(width: 320)
+        .padding(TokenSpacing.l)
+        .background(TokenColor.planeList)
+        .previewEnvironment()
     }
-    .frame(width: 320)
-    .padding(12)
-    .background(Theme.base)
-    .preferredColorScheme(.dark)
 }

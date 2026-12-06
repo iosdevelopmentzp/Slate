@@ -9,11 +9,9 @@ struct NoteListView: View {
     @Environment(AgentMarks.self) private var agentMarks
     @Environment(SearchStore.self) private var search
     @Environment(FolderFilesStore.self) private var files
-    @Environment(FileViewerStore.self) private var fileViewer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var dropTarget: FolderPath?
     @State private var isFileDropTarget = false
-    @State private var versionsOf: VaultPath?
     @State private var scrollTarget: NavigationPlace?
 
     var body: some View {
@@ -39,9 +37,10 @@ struct NoteListView: View {
                 } isTargeted: { isFileDropTarget = $0 }
                 .overlay {
                     if isFileDropTarget {
-                        RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                            .strokeBorder(Theme.selection, lineWidth: 2)
-                            .padding(4)
+                        RoundedRectangle(cornerRadius: TokenRadius.card, style: .continuous)
+                            .fill(TokenColor.dropFill)
+                            .strokeBorder(TokenColor.dropStroke, lineWidth: TokenColor.dropStrokeWidth)
+                            .padding(TokenSpacing.xs)
                             .allowsHitTesting(false)
                     }
                 }
@@ -53,51 +52,69 @@ struct NoteListView: View {
 
     @ViewBuilder
     private var notes: some View {
-        let notes = store.visibleNotes
+        let sections = store.sections
         let folders = subfolders
-        let now = Date.now
-        if let failure = store.failure, notes.isEmpty {
-            EmptyStateView(systemImage: "exclamationmark.triangle", title: "Slate cannot read the notes. \(failure)", actionTitle: "Try again") {
+        if let failure = store.failure, sections.isEmpty {
+            BlockEmpty(systemImage: "exclamationmark.triangle", title: "Slate cannot read the notes. \(failure)", actionTitle: "Try Again") {
                 Task { await store.refresh() }
             }
-        } else if notes.isEmpty, folders.isEmpty, files.files.isEmpty, store.isLoading == false {
-            EmptyStateView(systemImage: "square.and.pencil", title: "Nothing here yet.", actionTitle: "New note", shortcut: "⌘N") {
-                Task { await store.createNote() }
+        } else if sections.isEmpty, folders.isEmpty, files.files.isEmpty, store.isLoading == false {
+            VStack(spacing: 0) {
+                BlockEmpty(systemImage: "square.and.pencil", title: "Nothing here yet.", size: .compact)
+                Spacer(minLength: 0)
             }
         } else {
             ScrollViewReader { proxy in
-                list(notes: notes, folders: folders, now: now)
+                list(sections: sections, folders: folders)
                     .task(id: scrollTarget) { await scroll(proxy) }
                     .onChange(of: files.files) { Task { await scroll(proxy) } }
             }
         }
     }
 
-    private func list(notes: [NoteSummary], folders: [FolderRowModel], now: Date) -> some View {
-        ScrollView {
-            LazyVStack(spacing: Theme.cardGap) {
-                ForEach(folders) { model in
-                    subfolder(model)
+    private func list(sections: [NoteListSection], folders: [FolderRowModel]) -> some View {
+        let showsHeaders = NoteListGroupMapper.showsHeaders(sections, hasFolders: folders.isEmpty == false, hasFiles: files.files.isEmpty == false)
+        let now = store.now()
+        let calendar = store.calendar
+        let sort = store.sort
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: TokenSpacing.s) {
+                if folders.isEmpty == false {
+                    header("Folders", count: folders.count, isFirst: true)
+                    ForEach(folders) { model in
+                        SubfolderCard(model: model)
+                    }
                 }
-                ForEach(notes) { summary in
-                    card(summary, now: now)
+                ForEach(sections) { section in
+                    if showsHeaders {
+                        header(section.title, isFirst: folders.isEmpty && section.id == sections.first?.id)
+                    }
+                    ForEach(section.notes) { summary in
+                        NoteCard(model: NoteRowMapper.model(for: summary, sort: sort, now: now, calendar: calendar, changedByAgent: agentMarks.since(summary.path) != nil))
+                    }
                 }
                 if files.files.isEmpty == false {
-                    ListSectionHeader("Files", detail: "\(files.files.count)")
+                    header("Files", count: files.files.count, isFirst: folders.isEmpty && sections.isEmpty)
                     ForEach(files.files, id: \.path) { meta in
-                        file(meta, now: now)
+                        FileRow(model: FileRowMapper.model(for: meta, now: now, calendar: calendar))
                     }
                 }
             }
-            .padding(.horizontal, Theme.columnPadding)
-            .padding(.bottom, Theme.columnPadding)
+            .padding(.horizontal, TokenSpacing.l)
+            .padding(.bottom, TokenSpacing.l)
+            .animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: store.orderVersion)
         }
+    }
+
+    private func header(_ title: String, count: Int? = nil, isFirst: Bool) -> some View {
+        BlockSectionHeader(title, count: count)
+            .padding(.top, isFirst ? 0 : TokenSpacing.xl - TokenSpacing.s)
     }
 
     private func scroll(_ proxy: ScrollViewProxy) async {
         guard let target = scrollTarget, isListed(target) else { return }
         await Task.yield()
-        withAnimation(Theme.hoverAnimation) {
+        withAnimation(TokenMotion.reveal(reduceMotion: reduceMotion)) {
             if let file = target.file {
                 proxy.scrollTo(file, anchor: .center)
             } else if let note = target.note {
@@ -112,61 +129,7 @@ struct NoteListView: View {
             return files.files.contains { $0.path == file }
         }
         guard let note = place.note else { return false }
-        return store.visibleNotes.contains { $0.id == note }
-    }
-
-    private func card(_ summary: NoteSummary, now: Date) -> some View {
-        NoteCard(
-            model: NoteRowMapper.model(for: summary, now: now, changedByAgent: agentMarks.since(summary.path) != nil),
-            isSelected: summary.id == navigator.selectedNote,
-            isConfirmingTrash: store.confirmingTrash == summary.id,
-            actions: actions(for: summary),
-            onCancelTrash: { store.cancelTrash() },
-            onConfirmTrash: { Task { await store.confirmTrash(summary) } }
-        )
-        .onTapGesture { store.select(summary.id) }
-    }
-
-    @ViewBuilder
-    private func file(_ meta: FileMeta, now: Date) -> some View {
-        if files.renaming == meta.path {
-            @Bindable var files = files
-            FileNameField(
-                name: $files.draftName,
-                onCommit: {
-                    Task {
-                        await fileViewer.flush()
-                        await files.commitRename()
-                    }
-                },
-                onCancel: { files.cancelRename() }
-            )
-        } else {
-            FileRow(model: FileRowMapper.model(for: meta, now: now), url: files.url(for: meta.path), isSelected: navigator.selectedFile == meta.path, actions: fileActions(for: meta.path))
-                .popover(isPresented: Binding(get: { versionsOf == meta.path }, set: { if $0 == false { versionsOf = nil } }), arrowEdge: .trailing) {
-                    FileVersionsView(path: meta.path)
-                }
-        }
-    }
-
-    private func fileActions(for path: VaultPath) -> FileRowActions {
-        FileRowActions(
-            select: { files.select(path) },
-            quickLook: { Task { await files.quickLook(path) } },
-            open: { Task { await files.open(path) } },
-            reveal: { Task { await files.reveal(path) } },
-            saveToDownloads: { Task { await files.saveToDownloads(path) } },
-            copyPath: { files.copyPath(path) },
-            rename: { files.startRename(path) },
-            trash: {
-                Task {
-                    await fileViewer.flush()
-                    await files.trash(path)
-                }
-            },
-            versions: { versionsOf = path },
-            drag: { files.dragProvider(for: path) }
-        )
+        return store.isListed(note)
     }
 
     private var subfolders: [FolderRowModel] {
@@ -180,45 +143,9 @@ struct NoteListView: View {
         }
         return children
             .map { child in
-                FolderRowMapper.model(forTask: child, space: space, count: store.count(in: child), note: TaskStatusMapper.taskNote(in: child, among: store.summaries))
+                FolderRowMapper.model(forTask: child, space: space, count: store.count(in: child), note: store.taskNote(in: child))
             }
             .sorted { $0.statusRank < $1.statusRank }
-    }
-
-    private func subfolder(_ model: FolderRowModel) -> some View {
-        SubfolderCard(model: model, isDropTarget: dropTarget == model.id)
-            .onTapGesture { store.show(.folder(model.id)) }
-            .contextMenu {
-                Button("Show in Finder", systemImage: "folder") { Task { await files.reveal(folder: model.id) } }
-                Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(folder: model.id) }
-                Button("Copy Link", systemImage: "link") { store.copyLink(folder: model.id) }
-            }
-            .dropDestination(for: String.self) { items, _ in
-                let ids = items.compactMap(NoteDragPayload.noteID(from:))
-                guard ids.isEmpty == false else { return false }
-                Task {
-                    for id in ids {
-                        await store.moveNote(id: id, toFolder: model.id)
-                    }
-                }
-                return true
-            } isTargeted: { isTargeted in
-                dropTarget = isTargeted ? model.id : (dropTarget == model.id ? nil : dropTarget)
-            }
-    }
-
-    private func actions(for summary: NoteSummary) -> NoteRowActions {
-        NoteRowActions(
-            moveTargets: NoteRowMapper.moveTargets(for: summary, among: vault.moveTargets),
-            pin: { Task { await store.togglePin(summary) } },
-            move: { folder in Task { await store.moveNote(summary, toFolder: folder) } },
-            duplicate: { Task { await store.duplicateNote(summary) } },
-            requestTrash: { store.requestTrash(summary.id) },
-            reveal: { Task { await files.reveal(summary.path) } },
-            copyPath: { store.copyPath(summary) },
-            copyLink: { store.copyLink(summary) },
-            drag: { store.dragProvider(for: summary) }
-        )
     }
 }
 
@@ -226,7 +153,7 @@ struct NoteListView: View {
     NoteListView()
         .previewEnvironment()
         .frame(width: 320, height: 500)
-        .background(Theme.base)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.light)
 }
 
@@ -234,6 +161,6 @@ struct NoteListView: View {
     NoteListView()
         .previewEnvironment()
         .frame(width: 320, height: 500)
-        .background(Theme.base)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.dark)
 }

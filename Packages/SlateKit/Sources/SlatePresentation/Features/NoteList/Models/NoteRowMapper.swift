@@ -4,12 +4,13 @@ import SlateUI
 
 enum NoteRowMapper {
 
-    static func model(for summary: NoteSummary, now: Date, changedByAgent: Bool = false) -> NoteRowModel {
+    static func model(for summary: NoteSummary, sort: NoteSort = .updated, now: Date, calendar: Calendar = .current, changedByAgent: Bool = false) -> NoteRowModel {
         NoteRowModel(
             id: summary.id,
+            path: summary.path,
             title: summary.title.isEmpty ? StemPolicy.untitled : summary.title,
-            preview: summary.preview,
-            date: summary.updated.relativeDescription(to: now),
+            preview: summary.preview.trimmingCharacters(in: .whitespacesAndNewlines),
+            date: ListDate.text(NoteListGroupMapper.date(of: summary, sort: sort), now: now, calendar: calendar),
             isPinned: summary.pinned,
             changedByAgent: changedByAgent
         )
@@ -27,7 +28,11 @@ enum NoteRowMapper {
     }
 
     static func moveTargets(for summary: NoteSummary, among targets: [MoveTargetModel]) -> [MoveTargetModel] {
-        let folder = summary.path.folder
+        moveTargets(in: summary.path, among: targets)
+    }
+
+    static func moveTargets(in path: VaultPath, among targets: [MoveTargetModel]) -> [MoveTargetModel] {
+        let folder = path.folder
         return targets.filter { $0.id.rawValue != folder }
     }
 

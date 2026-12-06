@@ -1,5 +1,6 @@
 import Foundation
 import SlateDomain
+import SlateUI
 import Testing
 @testable import SlatePresentation
 
@@ -13,7 +14,7 @@ import Testing
 
         #expect(model.id == meta.path)
         #expect(model.name == "Screen.PNG")
-        #expect(model.detail.isEmpty == false)
+        #expect(model.detail == "\(ByteFormat.text(2048)) · \(ListDate.text(now, now: now, calendar: .current))")
         #expect(model.isImage)
         #expect(FileRowMapper.model(for: FileMeta(path: VaultPath(rawValue: "MyApp/a.log"), created: now, modified: now, size: 1), now: now).isImage == false)
     }

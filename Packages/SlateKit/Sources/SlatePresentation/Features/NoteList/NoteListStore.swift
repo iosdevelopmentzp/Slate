@@ -5,15 +5,26 @@ import SlateDomain
 @MainActor
 @Observable
 final class NoteListStore: NoteLookup {
-    var summaries: [NoteSummary] = []
-    var trashItems: [TrashItem] = []
-    var filterText = ""
+    var summaries: [NoteSummary] = [] {
+        didSet {
+            summariesVersion += 1
+            folderTable = NoteListFolderTable(summaries)
+        }
+    }
+    var trashItems: [TrashItem] = [] {
+        didSet { filterTrash() }
+    }
+    var filterText = "" {
+        didSet { filterTrash() }
+    }
     var sort: NoteSort {
         didSet {
             guard sort != oldValue else { return }
             store.set(sort.rawValue, forKey: Keys.sort)
         }
     }
+    private(set) var visibleTrash: [TrashItem] = []
+    private(set) var summariesVersion = 0
     private(set) var isLoading = true
     private(set) var indexing: IndexProgress?
     private(set) var failure: String?
@@ -38,6 +49,11 @@ final class NoteListStore: NoteLookup {
     @ObservationIgnored private let refreshTask = RefreshTask()
     @ObservationIgnored private var subscription: SubscriptionToken?
     @ObservationIgnored private var confirmationTask: Task<Void, Never>?
+    @ObservationIgnored private var folderTable = NoteListFolderTable([])
+    @ObservationIgnored private var listing = NoteListing()
+    @ObservationIgnored private(set) var listBuildCount = 0
+    @ObservationIgnored var now: () -> Date = { .now }
+    @ObservationIgnored var calendar = Calendar.current
 
     init(
         index: any SearchIndex,
@@ -81,7 +97,7 @@ final class NoteListStore: NoteLookup {
     }
 
     func fileURL(for summary: NoteSummary) -> URL {
-        vaultRoot.appendingPathComponent(summary.path.rawValue, isDirectory: false)
+        fileURL(for: summary.path)
     }
 
     func open(_ path: VaultPath) {
@@ -107,12 +123,28 @@ final class NoteListStore: NoteLookup {
     }
 
     func copyLink(_ summary: NoteSummary) {
-        guard let link = NoteLinkPolicy.openLink(for: summary.id) else { return }
+        copyLink(note: summary.id)
+    }
+
+    func copyLink(note id: NoteID) {
+        guard let link = NoteLinkPolicy.openLink(for: id) else { return }
         toaster.copy(link.absoluteString, label: "Link")
     }
 
+    func copyPath(note path: VaultPath) {
+        toaster.copy(fileURL(for: path).path, label: "Path")
+    }
+
     func dragProvider(for summary: NoteSummary) -> NSItemProvider {
-        NoteDrag.provider(id: summary.id, fileURL: fileURL(for: summary))
+        dragProvider(id: summary.id, path: summary.path)
+    }
+
+    func dragProvider(id: NoteID, path: VaultPath) -> NSItemProvider {
+        NoteDrag.provider(id: id, fileURL: fileURL(for: path))
+    }
+
+    private func fileURL(for path: VaultPath) -> URL {
+        vaultRoot.appendingPathComponent(path.rawValue, isDirectory: false)
     }
 
     var source: ListSource {
@@ -120,17 +152,52 @@ final class NoteListStore: NoteLookup {
     }
 
     var visibleNotes: [NoteSummary] {
-        let source = source
-        let inSource = summaries.filter { source.shows($0.path) }
-        let query = filterText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matching = query.isEmpty ? inSource : inSource.filter { $0.title.localizedCaseInsensitiveContains(query) }
-        return matching.sorted(by: order)
+        currentListing().notes
     }
 
-    var visibleTrash: [TrashItem] {
+    var sections: [NoteListSection] {
+        currentListing().sections
+    }
+
+    var orderVersion: Int {
+        currentListing().orderVersion
+    }
+
+    func isListed(_ id: NoteID) -> Bool {
+        visibleNotes.contains { $0.id == id }
+    }
+
+    func summary(_ id: NoteID) -> NoteSummary? {
+        summaries.first { $0.id == id }
+    }
+
+    private func currentListing() -> NoteListing {
+        let key = NoteListKey(
+            summariesVersion: summariesVersion,
+            source: source,
+            sort: sort,
+            filter: filterText.trimmingCharacters(in: .whitespacesAndNewlines),
+            day: calendar.startOfDay(for: now())
+        )
+        guard listing.key != key else { return listing }
+        listing = rebuiltListing(for: key)
+        return listing
+    }
+
+    private func rebuiltListing(for key: NoteListKey) -> NoteListing {
+        listBuildCount += 1
+        let inSource = summaries.filter { key.source.shows($0.path) }
+        let matching = key.filter.isEmpty ? inSource : inSource.filter { $0.title.localizedCaseInsensitiveContains(key.filter) }
+        let notes = matching.sorted(by: order)
+        let sections = NoteListGroupMapper.sections(for: notes, sort: key.sort, now: now(), calendar: calendar)
+        let reordered = listing.key?.keepsPlace(of: key) == true && listing.notes.map(\.id) != notes.map(\.id)
+        return NoteListing(key: key, notes: notes, sections: sections, orderVersion: listing.orderVersion + (reordered ? 1 : 0))
+    }
+
+    private func filterTrash() {
         let query = filterText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard query.isEmpty == false else { return trashItems }
-        return trashItems.filter { $0.originalPath.stem.localizedCaseInsensitiveContains(query) }
+        let items = query.isEmpty ? trashItems : trashItems.filter { $0.originalPath.stem.localizedCaseInsensitiveContains(query) }
+        if items != visibleTrash { visibleTrash = items }
     }
 
     var selected: NoteSummary? {
@@ -140,11 +207,15 @@ final class NoteListStore: NoteLookup {
 
     func count(in space: SpaceName?) -> Int {
         guard let space else { return summaries.count }
-        return summaries.filter { $0.space == space }.count
+        return folderTable.count(inSpace: space)
     }
 
     func count(in folder: FolderPath) -> Int {
-        summaries.filter { folder.contains($0.path) }.count
+        folderTable.count(in: folder)
+    }
+
+    func taskNote(in folder: FolderPath) -> NoteSummary? {
+        folderTable.taskNote(in: folder)
     }
 
     func refresh() async {
@@ -285,6 +356,11 @@ final class NoteListStore: NoteLookup {
         }
     }
 
+    func togglePin(id: NoteID) async {
+        guard let summary = summary(id) else { return }
+        await togglePin(summary)
+    }
+
     func moveNote(_ summary: NoteSummary, to space: SpaceName) async {
         await moveNote(summary, toFolder: FolderPath(space: space))
     }
@@ -337,6 +413,11 @@ final class NoteListStore: NoteLookup {
         }
     }
 
+    func duplicateNote(id: NoteID) async {
+        guard let summary = summary(id) else { return }
+        await duplicateNote(summary)
+    }
+
     func selectNeighbour(_ offset: Int, in notes: [NoteSummary]? = nil) {
         let list = notes ?? visibleNotes
         guard list.isEmpty == false else { return }
@@ -380,6 +461,24 @@ final class NoteListStore: NoteLookup {
         } catch {
             activity.log("Cannot move the note to the Trash", detail: error.localizedDescription, outcome: .failure)
         }
+    }
+
+    func confirmTrash(id: NoteID) async {
+        guard let summary = summary(id) else {
+            cancelTrash()
+            return
+        }
+        await confirmTrash(summary)
+    }
+
+    func restoreItem(at path: VaultPath) async {
+        guard let item = trashItems.first(where: { $0.path == path }) else { return }
+        await restoreItem(item)
+    }
+
+    func deleteNow(at path: VaultPath) async {
+        guard let item = trashItems.first(where: { $0.path == path }) else { return }
+        await deleteNow(item)
     }
 
     func restoreItem(_ item: TrashItem) async {
