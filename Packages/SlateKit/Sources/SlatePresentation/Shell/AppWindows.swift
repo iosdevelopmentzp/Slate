@@ -18,6 +18,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     package var onChangeVault: (URL) -> Void = { _ in }
     private let menuTarget = MenuTarget()
+    private var menuFolders: [SpaceName] = []
     private lazy var menuKeeper = MainMenuKeeper { [weak self] in
         guard let self else { return NSMenu() }
         return mainMenu()
@@ -68,6 +69,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
             guard let self else { return }
             closeCapture()
         }
+        observeMenuFolders()
         activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -126,86 +128,55 @@ package final class AppWindows: NSObject, NSWindowDelegate {
     }
 
     private func mainMenu() -> NSMenu {
-        let noteList = assembly.noteList
-        let search = assembly.search
-        let layout = layout
-        let spaces = assembly.vault.spaces
-        let vault = assembly.vault
-        let settings = assembly.settings
-        let editor = assembly.editor
-        let navigator = assembly.navigator
-        let selectNeighbour: (Int) -> Void = { offset in
-            noteList.selectNeighbour(offset, in: search.isActive ? search.results.map(\.summary) : nil)
-        }
+        let commands = menuCommands
         typealias Command = MainMenuBuilder.Command
-        var go: [Command] = [
-            Command(title: "Back", key: String(UnicodeScalar(NSLeftArrowFunctionKey)!), modifiers: [.command, .control]) { noteList.goBack() },
-            Command(title: "Forward", key: String(UnicodeScalar(NSRightArrowFunctionKey)!), modifiers: [.command, .control]) { noteList.goForward() },
-            Command(title: "Show in Folder", key: "r", modifiers: [.command, .option]) {
-                guard let path = navigator.selectedFile ?? editor.document?.path else { return }
-                vault.reveal(path.folderPath)
-            },
-            Command(title: "Previous Note", key: String(UnicodeScalar(NSUpArrowFunctionKey)!), modifiers: [.command]) {
-                if TextFocus.isEditingText { TextFocus.send(#selector(NSResponder.moveToBeginningOfDocument(_:))) } else { selectNeighbour(-1) }
-            },
-            Command(title: "Next Note", key: String(UnicodeScalar(NSDownArrowFunctionKey)!), modifiers: [.command]) {
-                if TextFocus.isEditingText { TextFocus.send(#selector(NSResponder.moveToEndOfDocument(_:))) } else { selectNeighbour(1) }
-            },
-            Command(title: "Previous Folder", key: "[", modifiers: [.command, .shift]) { noteList.show(ListSource.cycle(from: noteList.source, spaces: spaces.map(\.folder), by: -1)) },
-            Command(title: "Next Folder", key: "]", modifiers: [.command, .shift]) { noteList.show(ListSource.cycle(from: noteList.source, spaces: spaces.map(\.folder), by: 1)) },
-            Command(title: "All Notes", key: "", modifiers: []) { noteList.show(.all) },
-        ]
-        for (position, space) in spaces.prefix(9).enumerated() {
-            go.append(Command(title: space.folder.rawValue, key: "\(position + 1)", modifiers: [.command]) { noteList.show(.space(space.folder)) })
-        }
         let builder = MainMenuBuilder(
             app: [
                 Command(title: "Settings…", key: ",", modifiers: [.command]) { [weak self] in self?.openSettings() },
-                Command(title: "Check for Updates", key: "", modifiers: []) { [weak self] in self?.assembly.checkForUpdates() },
+                Command(title: "Check for Updates") { [weak self] in self?.assembly.checkForUpdates() },
             ],
-            file: [
-                Command(title: "New Note", key: "n", modifiers: [.command]) { Task { await noteList.createNote() } },
-                Command(title: "New Folder", key: "n", modifiers: [.command, .shift]) {
-                    layout.showsSidebar = true
-                    vault.startNewFolder()
-                },
-                Command(title: "Quick Note", key: "", modifiers: []) { [weak self] in self?.showCapture() },
-            ],
-            note: [
-                Command(title: "Pin or Unpin", key: "p", modifiers: [.command, .shift]) {
-                    guard let selected = noteList.selected else { return }
-                    Task { await noteList.togglePin(selected) }
-                },
-                Command(title: "Copy Path", key: "", modifiers: []) {
-                    guard let selected = noteList.selected else { return }
-                    noteList.copyPath(selected)
-                },
-                Command(title: "Copy Link", key: "", modifiers: []) {
-                    guard let selected = noteList.selected else { return }
-                    noteList.copyLink(selected)
-                },
-                Command(title: "Export as PDF", key: "", modifiers: []) { Task { await editor.exportPDF() } },
-                Command(title: "Export as HTML", key: "", modifiers: []) { Task { await editor.exportHTML() } },
-                Command(title: "Move to Trash", key: String(UnicodeScalar(NSBackspaceCharacter)!), modifiers: [.command]) {
-                    if TextFocus.isEditingText {
-                        TextFocus.send(#selector(NSResponder.deleteToBeginningOfLine(_:)))
-                    } else if let selected = noteList.selected {
-                        noteList.requestTrash(selected.id)
-                    }
-                },
-            ],
-            go: go,
-            view: [
-                Command(title: "Show or Hide the Folders", key: "0", modifiers: [.command]) { layout.showsSidebar.toggle() },
-                Command(title: "Show or Hide the Notes List", key: "0", modifiers: [.command, .option]) { layout.showsList.toggle() },
-                Command(title: "Full Width", key: "0", modifiers: [.command, .shift], isOn: { editor.isWide }) { editor.toggleWide() },
-            ],
-            appearance: AppAppearance.allCases.map { choice in
-                Command(title: choice.title, key: "", modifiers: [], isOn: { settings.appearance == choice }) { settings.appearance = choice }
-            },
+            file: commands.file { [weak self] in self?.showCapture() },
+            note: commands.note(),
+            go: commands.go(),
+            view: commands.view(),
+            appearance: commands.appearance(),
             target: menuTarget
         )
+        menuFolders = MainMenuCommands.goFolders(assembly.vault.spaces)
         return builder.build()
+    }
+
+    private var menuCommands: MainMenuCommands {
+        MainMenuCommands(
+            noteList: assembly.noteList,
+            search: assembly.search,
+            layout: layout,
+            vault: assembly.vault,
+            files: assembly.files,
+            editor: assembly.editor,
+            navigator: assembly.navigator,
+            settings: assembly.settings
+        )
+    }
+
+    private func observeMenuFolders() {
+        withObservationTracking {
+            _ = assembly.vault.spaces
+        } onChange: {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if MainMenuCommands.goFolders(assembly.vault.spaces) != menuFolders {
+                    menuKeeper.rebuild()
+                }
+                observeMenuFolders()
+        activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                menuKeeper.install()
+            }
+        }
+            }
+        }
     }
 
     package func windowDidResignKey(_ notification: Notification) {
@@ -228,12 +199,12 @@ package final class AppWindows: NSObject, NSWindowDelegate {
     package func stop() {
         KeyboardShortcuts.removeAllHandlers()
         menuKeeper.stop()
-        closeCapture()
-        window?.close()
-        settingsWindow?.close()
         if let activeObserver {
             NotificationCenter.default.removeObserver(activeObserver)
         }
+        closeCapture()
+        window?.close()
+        settingsWindow?.close()
         NSStatusBar.system.removeStatusItem(statusItem)
     }
 
@@ -471,9 +442,9 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         menu.addItem(item("Quick Note", action: #selector(menuCapture)))
         menu.addItem(.separator())
         menu.addItem(item("Show Slate", action: #selector(menuShowWindow)))
-        menu.addItem(item("Settings…", key: ",", action: #selector(menuSettings)))
         menu.addItem(appearanceMenuItem())
         menu.addItem(.separator())
+        menu.addItem(item("Settings…", key: ",", action: #selector(menuSettings)))
         menu.addItem(item("Quit Slate", key: "q", action: #selector(menuQuit)))
         return menu
     }

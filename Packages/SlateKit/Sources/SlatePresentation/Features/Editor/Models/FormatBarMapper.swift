@@ -9,10 +9,10 @@ enum FormatBarMapper {
         case .title: "Title"
         case .heading: "Heading"
         case .subheading: "Subheading"
-        case .monospaced, .raw: "Code block"
+        case .monospaced, .raw: "Code Block"
         case .checklist: "Checklist"
-        case .bullet: "Bulleted list"
-        case .numbered: "Numbered list"
+        case .bullet: "Bulleted List"
+        case .numbered: "Numbered List"
         case .quote: "Quote"
         case .image: "Image"
         case .file: "File"
@@ -59,10 +59,10 @@ enum FormatBarMapper {
     static func listButtons(for state: EditorStyleState) -> [FormatButtonModel] {
         [
             block(.checklist, id: "checklist", image: "checklist", title: "Checklist", shortcut: "⇧⌘L", state: state),
-            block(.bullet, id: "bulleted", image: "list.bullet", title: "Bulleted list", shortcut: "⇧⌘7", state: state),
-            block(.numbered, id: "numbered", image: "list.number", title: "Numbered list", shortcut: "⇧⌘9", state: state),
+            block(.bullet, id: "bulleted", image: "list.bullet", title: "Bulleted List", shortcut: "⇧⌘7", state: state),
+            block(.numbered, id: "numbered", image: "list.number", title: "Numbered List", shortcut: "⇧⌘9", state: state),
             FormatButtonModel(id: "quote", systemImage: "text.quote", title: "Quote", shortcut: "⌘'", command: .quote, isActive: state.kind == .quote, isEnabled: state.canFormatText),
-            FormatButtonModel(id: "code", systemImage: "chevron.left.forwardslash.chevron.right", title: "Code block", shortcut: "⇧⌘M", command: .list(.monospaced), isActive: state.kind == .monospaced, isEnabled: state.canFormatText || state.kind == .monospaced),
+            FormatButtonModel(id: "code", systemImage: "chevron.left.forwardslash.chevron.right", title: "Code Block", shortcut: "⇧⌘M", command: .list(.monospaced), isActive: state.kind == .monospaced, isEnabled: state.canFormatText || state.kind == .monospaced),
         ]
     }
 
@@ -70,7 +70,7 @@ enum FormatBarMapper {
         [
             FormatButtonModel(id: "link", systemImage: "link", title: "Link", shortcut: "⌘K", command: .link, isActive: state.isLink, isEnabled: state.canFormatInline),
             FormatButtonModel(id: "image", systemImage: "photo", title: "Image", shortcut: "⇧⌘I", command: .image, isActive: false, isEnabled: true),
-            FormatButtonModel(id: "file", systemImage: "paperclip", title: "Attach file", shortcut: "⇧⌘A", command: .file, isActive: false, isEnabled: true),
+            FormatButtonModel(id: "file", systemImage: "paperclip", title: "Attach File", shortcut: "⇧⌘A", command: .file, isActive: false, isEnabled: true),
             FormatButtonModel(id: "table", systemImage: "tablecells", title: "Table", shortcut: "⌥⌘T", command: .table, isActive: state.kind == .table, isEnabled: true),
         ]
     }

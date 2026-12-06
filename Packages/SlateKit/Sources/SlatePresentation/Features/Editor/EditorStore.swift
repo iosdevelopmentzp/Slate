@@ -67,6 +67,7 @@ final class EditorStore {
     @ObservationIgnored var flushBody: () -> Void = {}
     @ObservationIgnored var findInBody: () -> Bool = { false }
     @ObservationIgnored var findInNote: () -> Bool = { false }
+    @ObservationIgnored var showVersions: () -> Void = {}
     @ObservationIgnored private var focusCounter = 0
 
     init(

@@ -1,9 +1,10 @@
 scene_popovers() {
     start || return
-    click_on "Shopping" "" hover
+    open_note "space:Notes" "Notes/Wide table of devices.md" || return
+    click_on "Wide table of devices" "" hover
     sleep 0.6
     snap 80-hover-note-card
-    click_on "Shopping" right
+    click_on "Wide table of devices" right
     sleep 0.8
     snap_screen 81-note-context-menu
     escape

@@ -13,7 +13,7 @@ struct FormatColorItems: View {
                 item(choice)
             }
         }
-        Section("Text Colour") {
+        Section("Text colour") {
             ForEach(textColors) { choice in
                 item(choice)
             }

@@ -578,10 +578,10 @@ final class TableBlockView: NSView, NSTextViewDelegate {
         confirmation?.removeFromSuperview()
         let label = NSTextField(labelWithString: "Delete this table?")
         label.textColor = .secondaryLabelColor
-        let yes = NSButton(title: "Yes", target: self, action: #selector(confirmDelete))
+        let yes = NSButton(title: "Delete", target: self, action: #selector(confirmDelete))
         yes.bezelStyle = .inline
         yes.contentTintColor = .systemRed
-        let no = NSButton(title: "No", target: self, action: #selector(cancelDelete))
+        let no = NSButton(title: "Cancel", target: self, action: #selector(cancelDelete))
         no.bezelStyle = .inline
         let stack = NSStackView(views: [label, yes, no])
         stack.spacing = 6

@@ -9,29 +9,45 @@ struct NoteRowMenu: View {
     @Environment(FolderFilesStore.self) private var files
 
     var body: some View {
-        let id = model.id
-        Button(model.isPinned ? "Unpin" : "Pin", systemImage: model.isPinned ? "pin.slash" : "pin") {
-            Task { await store.togglePin(id: id) }
+        ForEach(MenuNoteCommand.cardMenu) { command in
+            if command.startsGroup {
+                Divider()
+            }
+            item(command)
         }
-        let targets = NoteRowMapper.moveTargets(in: model.path, among: vault.moveTargets)
-        if targets.isEmpty == false {
-            Menu("Move to", systemImage: "folder") {
-                ForEach(targets) { target in
-                    Button(target.title, systemImage: target.icon) {
-                        Task { await store.moveNote(id: id, toFolder: target.id) }
+    }
+
+    @ViewBuilder
+    private func item(_ command: MenuNoteCommand) -> some View {
+        let id = model.id
+        let title = command.title(isPinned: model.isPinned)
+        let image = command.systemImage(isPinned: model.isPinned)
+        switch command {
+        case .pin:
+            Button(title, systemImage: image) { Task { await store.togglePin(id: id) } }
+        case .moveTo:
+            let targets = NoteRowMapper.moveTargets(in: model.path, among: vault.moveTargets)
+            if targets.isEmpty == false {
+                Menu(title, systemImage: image) {
+                    ForEach(targets) { target in
+                        Button(target.title, systemImage: target.icon) {
+                            Task { await store.moveNote(id: id, toFolder: target.id) }
+                        }
                     }
                 }
             }
+        case .duplicate:
+            Button(title, systemImage: image) { Task { await store.duplicateNote(id: id) } }
+        case .showInFinder:
+            Button(title, systemImage: image) { Task { await files.reveal(model.path) } }
+        case .copyPath:
+            Button(title, systemImage: image) { store.copyPath(note: model.path) }
+        case .copyLink:
+            Button(title, systemImage: image) { store.copyLink(note: id) }
+        case .moveToTrash:
+            Button(title, systemImage: image, role: .destructive) { store.requestTrash(id) }
+        case .versions, .findInNote, .exportPDF, .exportHTML:
+            EmptyView()
         }
-        Button("Duplicate", systemImage: "plus.square.on.square") {
-            Task { await store.duplicateNote(id: id) }
-        }
-        Button("Show in Finder", systemImage: "arrow.up.forward.square") {
-            Task { await files.reveal(model.path) }
-        }
-        Button("Copy Path", systemImage: "doc.on.doc") { store.copyPath(note: model.path) }
-        Button("Copy Link", systemImage: "link") { store.copyLink(note: id) }
-        Divider()
-        Button("Move to Trash", systemImage: "trash", role: .destructive) { store.requestTrash(id) }
     }
 }

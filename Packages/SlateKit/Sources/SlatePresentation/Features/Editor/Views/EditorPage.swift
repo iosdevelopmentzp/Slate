@@ -35,6 +35,7 @@ struct EditorPage: View {
             editor.flushBody = { [commands] in commands.flush() }
             editor.findInBody = { [commands] in commands.findIfFocused() }
             editor.findInNote = { [commands] in commands.find() }
+            editor.showVersions = { [page] in page.showHistory() }
         }
         .onChange(of: key) { old, new in
             moveWidth(from: old, to: new)

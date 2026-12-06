@@ -242,3 +242,4 @@ The orchestrator adds one line per squashed phase: the date, the phase, the comm
 - 2026-12-06, P11 calm (trial), this commit: the header lies over the text, folds on scroll and leaves a small title in the toolbar; the toolbar and the format bar fade while you type; a heading jump and a restored place land under the header.
 - 2026-12-06, P12 windows, this commit: the quick note shows where it saved and keeps its draft after a failed save, Settings has the tabs General and Shortcuts, and the first launch window uses the new blocks.
 - 2026-12-06, P13 previews, this commit: card previews and search excerpts are plain text without Markdown marks (ADR 0032); the index is rebuilt once.
+- 2026-12-06, P14 menus, this commit: one list of note commands for the Note menu and the card menu, live titles, grey commands with no note, Format sub-menus, the same words everywhere, and the main menu is built again only when it was lost.

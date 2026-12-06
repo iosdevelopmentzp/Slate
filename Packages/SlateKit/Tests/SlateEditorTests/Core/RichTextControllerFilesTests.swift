@@ -16,7 +16,7 @@ import Testing
             harness.textView.slateImageAction(try #require(menu.items.first { $0.title == title }))
         }
 
-        #expect(menu.items.map(\.title) == ["Open", "Quick Look", "Show in Finder", "Save to Downloads", "", "Remove"])
+        #expect(menu.items.map(\.title) == ["Quick Look", "Open", "Show in Finder", "Save to Downloads", "", "Remove"])
         #expect(actions == [.open, .reveal])
     }
 

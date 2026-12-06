@@ -138,6 +138,11 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - The width of the list is draggable (260 to 420 points, double-click for the default) and remembered, and so is the sidebar (`⌘0` in the panel too).
 
 ### Changed
+- The menus say what they will do (ADR 0031, phase `P14`). View says "Hide Folders" or "Show Folders" and "Hide Notes List" or "Show Notes List"; Full Width has a tick; Note says "Pin" or "Unpin" for the selected note. Commands that need a note are grey when no note is selected.
+- The Note menu has every command of the note card, in the same order: Pin, Move to (the folders show when you open it), Duplicate, Show in Finder, Copy Path, Copy Link, and then Versions, Find in Note (`⌥⌘F`, moved here from Edit), Export as PDF, Export as HTML and Move to Trash. The card menu has the same words and order.
+- The Format menu is shorter: Style, List and Insert are sub-menus; Quote, Callout, Bold, Italic, Strikethrough, Highlight, Text Colour and Format JSON stay at the top. The keys are the same.
+- One rule for words: commands in Title Case ("Code Block", "Attach File", "Bulleted List"), sentences and headers in sentence case ("Text colour"), British spelling ("Minimise", "Align Centre"). The table delete question says Delete and Cancel instead of Yes and No. The file menu in the text starts with Quick Look, like the other file menus. The file row menu says "Versions".
+- The menu of the menu bar icon follows the order of the main menu: New Note, Quick Note; Show Slate, Appearance; Settings…, Quit Slate.
 - The quick note field says what happened (ADR 0031, phase `P12`). Save is a real blue button, and a quiet line next to it shows the keys: "⏎ Save · ⌘⏎ Save and open · Esc Close". After Enter the field shows a green check and "Saved to Drafts" (or the folder you chose) for a moment, then fades. If a save fails, the field stays open with your text and says so. When you open the field again with a kept draft, it says "Draft kept". The field rises in softly and fades out.
 - Settings has two tabs at the top of its window, General and Shortcuts, instead of a sidebar. Every group in General has a title: Notes folder, Start, Look, Links, Backup and versions, Trash, AI access and Check-up. Trash days have their own group. Each explanation sits right under its setting, and Rebuild search says what it does. Clear History… asks in a red banner with Cancel and Clear History.
 - The first launch window uses the same blue Start button as the rest of Slate; a folder Slate cannot use shows an orange banner.
@@ -252,6 +257,8 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Quick Look shows the image again when you open it from the panel. The preview opened under the panel, so it looked empty; now it opens above every Slate window.
 
 ### Infrastructure
+- The main menu is built once and built again only when the first nine folders change or when SwiftUI has changed it, no longer each time Slate becomes active.
+- The picture scenes `actions` and `popovers` work again: the words of the new UI (New Folder, Move, Delete Folder…, Cancel, Find in Note), a card that is on screen, and a first launch before the note opens.
 - The picture scene `search_p7` shows the list toolbar of a sub-folder, the walk through the results with ↓, both Esc steps and a dark search of all notes.
 - The picture scene `editor_p8` (`Scripts/ui-scenes/editor_p8.sh`) shows the meta line of a task note, the open header lines, the page at the smallest window with the "…" menus of the format bar and the toolbar, the Ask Claude, style, colour and Export menus, Versions and Find in Note from the toolbar, and dark task and file pages.
 - A new picture scene, `list_actions`, shows the hover of a note card, its menu, the trash question, the toast, Copy Path, the hover of a file row and of a Trash card on a card that is on screen in the grouped list (the `actions` and `popovers` scenes click "Shopping", which the groups now push below the visible part of the list).

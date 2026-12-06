@@ -53,7 +53,7 @@ enum TableMenu {
             ("Move Column Right", .moveColumnRight, model.canMoveColumns(columns, to: columns.upperBound + 2), false),
             ("-", .deleteTable, true, false),
             ("Align Left", .align(.left), true, alignment == .left || alignment == .none),
-            ("Align Center", .align(.center), true, alignment == .center),
+            ("Align Centre", .align(.center), true, alignment == .center),
             ("Align Right", .align(.right), true, alignment == .right),
             ("-", .deleteTable, true, false),
             ("Copy Table as Markdown", .copyMarkdown, true, false),

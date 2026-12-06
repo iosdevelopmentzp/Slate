@@ -2,8 +2,8 @@ import AppKit
 
 enum FileMenu {
     static let entries: [(String, AttachmentAction)] = [
-        ("Open", .open),
         ("Quick Look", .quickLook),
+        ("Open", .open),
         ("Show in Finder", .reveal),
         ("Save to Downloads", .saveToDownloads),
     ]
