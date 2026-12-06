@@ -66,6 +66,7 @@ struct GeneralSettingsView: View {
                 }
             }
             AgentAccessSection()
+            SettingsUpdatesSection()
             SettingsCheckUpSection()
         }
         .formStyle(.grouped)

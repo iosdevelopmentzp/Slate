@@ -17,15 +17,16 @@ final class UpdateStore {
 
     private(set) var state: State = .idle
     private(set) var log = ""
+    private(set) var build: InstalledBuild?
+    private(set) var isChecking = false
+    private(set) var lastError: String?
 
     @ObservationIgnored private let updater: any AppUpdating
     @ObservationIgnored private let clock: any Clock
     @ObservationIgnored private let toaster: Toaster
     @ObservationIgnored private let activity: ActivityLog
     @ObservationIgnored private let pollInterval: Duration
-    @ObservationIgnored private var build: InstalledBuild?
     @ObservationIgnored private var loop: Task<Void, Never>?
-    @ObservationIgnored private var lastError: String?
 
     init(updater: any AppUpdating, clock: any Clock, toaster: Toaster, activity: ActivityLog, pollInterval: Duration = .seconds(1)) {
         self.updater = updater
@@ -95,10 +96,15 @@ final class UpdateStore {
     }
 
     func checkNow() async {
+        guard isChecking == false else { return }
+        isChecking = true
         await check()
+        isChecking = false
         guard isRunning == false else { return }
         if build == nil {
             toaster.show("Updates work in a copy installed with Scripts/install.sh.")
+        } else if lastError != nil {
+            toaster.show("Slate could not check for updates.")
         } else if state == .idle {
             toaster.show("Slate is up to date.")
         }

@@ -69,4 +69,25 @@ import Testing
 
         #expect(harness.toaster.text == "Slate is up to date.")
     }
+
+    @Test func checkNowFindsAnUpdateAndEndsTheCheck() async {
+        updater.build = build
+        updater.commits = commits
+
+        await store.checkNow()
+
+        #expect(store.state == .available(commits))
+        #expect(store.isChecking == false)
+        #expect(store.build == build)
+    }
+
+    @Test func checkNowSaysWhenTheCheckFailed() async {
+        updater.build = build
+        updater.failure = UpdateError.fetchFailed("no network")
+
+        await store.checkNow()
+
+        #expect(store.lastError != nil)
+        #expect(harness.toaster.text == "Slate could not check for updates.")
+    }
 }
