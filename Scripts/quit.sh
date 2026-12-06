@@ -4,9 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="${1:-${SLATE_DERIVED_DATA:-$ROOT/DerivedData}/Build/Products/Debug/Slate.app}"
 BINARY="$APP/Contents/MacOS/Slate"
-DEBUG_ID="local.slate.app.debug"
+BUNDLE_ID="${2:-local.slate.app.debug}"
 
-debug_pids() {
+app_pids() {
     ps -axo pid=,comm= | awk -v binary="$BINARY" '{ pid = $1; line = $0; sub(/^ *[0-9]+ +/, "", line); if (line == binary) print pid }'
 }
 
@@ -18,10 +18,10 @@ terminate() {
     osascript -l JavaScript -e "ObjC.import('AppKit'); \$.NSRunningApplication.runningApplicationWithProcessIdentifier($1).terminate" > /dev/null 2>&1 || true
 }
 
-for pid in $(debug_pids); do
+for pid in $(app_pids); do
     id="$(bundle_id "$pid")"
-    if [ "$id" != "$DEBUG_ID" ]; then
-        echo "skip pid $pid: its bundle id is '$id', not $DEBUG_ID"
+    if [ "$id" != "$BUNDLE_ID" ]; then
+        echo "skip pid $pid: its bundle id is '$id', not $BUNDLE_ID"
         continue
     fi
     terminate "$pid"

@@ -409,6 +409,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 246. The list toolbar no longer shows the path of the parent folders above the title (the owner's word on 2026-12-06; this changes a part of decision 238 and ADR 0031 point 3). In a list of a normal width each part was cut to a few letters ("ios…live › Fe…res › TO…king"), so it took a line and said nothing. `ListToolbarPathPart` and `ListToolbarMapper.path(for:)` are gone; the toolbar has the title and the count on one line. The parents stay reachable by the folder tree, Back and the path in the page toolbar.
 
+247. Update Now did not restart Slate since phase `P0` (decision 230). `P0` made `Scripts/quit.sh` act only on the Debug build, and `install.sh` still called it to quit the installed Slate, so the old process kept running over the new files; `open` brought it to the front, and its badge stayed at "Installing" with the time since the start. `quit.sh` now takes the app and the bundle id (the Debug build by default), and `install.sh` passes `/Applications/Slate.app` and `local.slate.app`. An installed Slate that is stuck: quit it and open it again; it then runs the build on disk.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.

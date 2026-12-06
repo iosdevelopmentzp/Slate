@@ -30,7 +30,7 @@ sign "$BIN/slate.new"
 mv -f "$BIN/slate.new" "$BIN/slate"
 
 update_status installing
-"$ROOT/Scripts/quit.sh"
+"$ROOT/Scripts/quit.sh" "$TARGET" local.slate.app
 rm -rf "$TARGET"
 cp -R "$APP" "$TARGET"
 sign "$TARGET"

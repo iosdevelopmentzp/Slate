@@ -18,7 +18,7 @@ description: "Build, test, smoke-run and install Slate from the command line: Sc
 | `Scripts/check-layers.sh` | The lint only. Prints `layers: ok` or every violation |
 | `Scripts/build.sh Release` | Same as `build.sh` with the Release configuration |
 | `Scripts/run.sh` | Debug build ("Slate Debug", `local.slate.app.debug`), quits the running Debug build with `Scripts/quit.sh`, starts the binary directly, not with `open` (a copy with a new bundle id started with `open` cannot read `~/Documents`). The installed Slate keeps running |
-| `Scripts/quit.sh` | Quits only the Debug build: found by the path of its binary, checked by its bundle id |
+| `Scripts/quit.sh [app] [bundle id]` | Quits only the Debug build by default: found by the path of its binary, checked by its bundle id. `install.sh` passes `/Applications/Slate.app local.slate.app` to quit the installed Slate before it replaces it |
 | `Scripts/install.sh` | Release build copied to `/Applications/Slate.app` and opened. Use for daily use and for every manual check |
 | `Scripts/ui-vault.sh <folder>` | Writes the sample notes folder of the UI pictures |
 | `Scripts/ui-shots.sh <out> [scene…]` | Builds the picture copy (`local.slate.app.shots`) and takes the pictures of `docs/ui-redesign-plan.md` appendix D. Takes the screen for about 10 minutes; ask the owner first. `docs/PLAYBOOK.md` section 15 |
