@@ -42,12 +42,11 @@ extension RichTextController {
         let paragraph = contentRange(of: paragraphRange(at: location))
         textView.window?.makeFirstResponder(textView)
         textView.setSelectedRange(NSRange(location: paragraph.location, length: 0))
-        if let layout = textView.textLayoutManager, let start = layout.location(layout.documentRange.location, offsetBy: paragraph.location) {
+        scroll { [self] in
+            guard let layout = textView.textLayoutManager, let start = layout.location(layout.documentRange.location, offsetBy: paragraph.location) else { return nil }
             layout.ensureLayout(for: NSTextRange(location: start))
-            if let fragment = layout.textLayoutFragment(for: start) {
-                let top = fragment.layoutFragmentFrame.minY + textView.textContainerOrigin.y - 16
-                textView.scroll(CGPoint(x: 0, y: max(top, 0)))
-            }
+            guard let fragment = layout.textLayoutFragment(for: start) else { return nil }
+            return fragment.layoutFragmentFrame.minY + textView.textContainerOrigin.y - 16
         }
         textView.showFindIndicator(for: paragraph)
     }

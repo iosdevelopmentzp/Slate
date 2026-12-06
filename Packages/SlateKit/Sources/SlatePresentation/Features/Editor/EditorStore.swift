@@ -49,6 +49,7 @@ final class EditorStore {
     @ObservationIgnored let sectionFolds: SectionFolds
     @ObservationIgnored let wideNotes: WideNotes
     @ObservationIgnored let notePlaces: NotePlaces
+    @ObservationIgnored let calm: EditorCalm
     @ObservationIgnored let placeLink = EditorPlaceLink()
     @ObservationIgnored var readPlace: () -> EditorPlace? = { nil }
     @ObservationIgnored var startsAtTop: NoteID?
@@ -89,6 +90,7 @@ final class EditorStore {
         journal: any JournalStore,
         sectionFolds: SectionFolds,
         wideNotes: WideNotes,
+        calm: EditorCalm,
         notePlaces: NotePlaces
     ) {
         self.files = files
@@ -112,6 +114,7 @@ final class EditorStore {
         self.sectionFolds = sectionFolds
         self.wideNotes = wideNotes
         self.notePlaces = notePlaces
+        self.calm = calm
         readPlace = { [placeLink] in placeLink.place }
         subscription = events.subscribe { [weak self] event in
             guard let self else { return }

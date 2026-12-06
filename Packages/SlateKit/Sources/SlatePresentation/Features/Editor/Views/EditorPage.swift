@@ -18,6 +18,8 @@ struct EditorPage: View {
     @State private var frozenWidth: CGFloat?
     @State private var lastPageWidth = EditorWidthBox()
     @State private var wideMove = 0
+    @State private var headerHeight: CGFloat = 0
+    @State private var overlayHeight: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -42,6 +44,7 @@ struct EditorPage: View {
         }
         .onChange(of: model.id) { _, id in
             page.noteChanged()
+            editor.calmWake()
             assistant.noteChanged(to: id)
         }
         .task(id: model.path) {
@@ -62,13 +65,30 @@ struct EditorPage: View {
         let contentWidth = max(0, width - EditorColumnGeometry.sidePadding * 2)
         return VStack(alignment: .leading, spacing: 0) {
             EditorBannerSlot(path: model.path, page: page)
-            EditorHeader(model: model, page: page)
-            AssistantCardSlot()
-            FormatBar(commands: commands, fold: FormatBarFold.fold(width: contentWidth))
-                .padding(.horizontal, EditorColumnGeometry.sidePadding)
-                .padding(.bottom, TokenSpacing.m)
-            EditorBody(commands: commands, path: model.path, collapsedSections: model.collapsedSections)
-                .padding(.horizontal, EditorColumnGeometry.sidePadding - TokenSpacing.xs - RichTextEditorView.sideMargin)
+            ZStack(alignment: .top) {
+                EditorBody(commands: commands, path: model.path, collapsedSections: model.collapsedSections, topInset: overlayHeight, foldHeight: headerHeight)
+                    .padding(.horizontal, EditorColumnGeometry.sidePadding - TokenSpacing.xs - RichTextEditorView.sideMargin)
+                EditorHeaderOverlay(headerHeight: headerHeight) {
+                    EditorHeader(model: model, page: page)
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { height in
+                            headerHeight = height
+                        }
+                } bars: {
+                    AssistantCardSlot()
+                    FormatBar(commands: commands, fold: FormatBarFold.fold(width: contentWidth))
+                        .modifier(EditorQuietFade())
+                        .padding(.horizontal, EditorColumnGeometry.sidePadding)
+                        .padding(.bottom, TokenSpacing.m)
+                }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    overlayHeight = height
+                }
+            }
+            .clipped()
         }
         .frame(width: width, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .top)

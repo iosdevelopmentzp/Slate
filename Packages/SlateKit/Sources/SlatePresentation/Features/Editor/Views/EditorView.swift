@@ -16,12 +16,15 @@ struct EditorView: View {
         let document = editor.document
         VStack(spacing: 0) {
             ShellPageToolbar {
+                EditorFoldedTitle()
+            } trailing: {
                 HStack(spacing: TokenSpacing.l) {
                     if let document {
                         EditorToolbarButtons(form: toolbarForm, path: document.path, isWide: editor.isWide, commands: commands, page: page)
                     }
                     EditorSaveStatus()
                 }
+                .modifier(EditorQuietFade())
             }
             if let document {
                 EditorPage(model: model(for: document), isWide: editor.isWide, commands: commands, page: page)
@@ -30,6 +33,7 @@ struct EditorView: View {
             }
         }
         .background(TokenColor.page)
+        .modifier(EditorCalmWake())
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in

@@ -1,12 +1,14 @@
 import SwiftUI
 import SlateUI
 
-struct ShellPageToolbar<Trailing: View>: View {
+struct ShellPageToolbar<Center: View, Trailing: View>: View {
+    private let center: Center
     private let trailing: Trailing
 
     @Environment(\.shellToolbarInset) private var inset
 
-    init(@ViewBuilder trailing: () -> Trailing) {
+    init(@ViewBuilder center: () -> Center, @ViewBuilder trailing: () -> Trailing) {
+        self.center = center()
         self.trailing = trailing()
     }
 
@@ -18,8 +20,9 @@ struct ShellPageToolbar<Trailing: View>: View {
                 ShellHistoryButtons()
             }
         } center: {
-            HStack(spacing: 0) {
+            HStack(spacing: TokenSpacing.l) {
                 NoteLocationBar()
+                center
                 Spacer(minLength: 0)
             }
         } trailing: {
@@ -29,7 +32,13 @@ struct ShellPageToolbar<Trailing: View>: View {
     }
 }
 
-extension ShellPageToolbar where Trailing == EmptyView {
+extension ShellPageToolbar where Center == EmptyView {
+    init(@ViewBuilder trailing: () -> Trailing) {
+        self.init(center: { EmptyView() }, trailing: trailing)
+    }
+}
+
+extension ShellPageToolbar where Center == EmptyView, Trailing == EmptyView {
     init() {
         self.init { EmptyView() }
     }
@@ -44,7 +53,7 @@ extension ShellPageToolbar where Trailing == EmptyView {
 }
 
 #Preview("Dark") {
-    ShellPageToolbar()
+    ShellPageToolbar(center: { Text("A long note") }, trailing: { EmptyView() })
         .previewEnvironment()
         .frame(width: 560)
         .background(TokenColor.page)

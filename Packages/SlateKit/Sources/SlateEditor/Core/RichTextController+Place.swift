@@ -36,20 +36,24 @@ extension RichTextController {
     }
 
     func scroll(toLine location: Int) {
-        guard location > 0, location <= storage.length, let layout = textView.textLayoutManager,
+        guard location > 0, location <= storage.length else { return }
+        scroll { [self] in lineTop(at: location) }
+    }
+
+    private func lineTop(at location: Int) -> CGFloat? {
+        guard let layout = textView.textLayoutManager,
               let start = layout.location(layout.documentRange.location, offsetBy: location)
-        else { return }
+        else { return nil }
         layout.ensureLayout(for: NSTextRange(location: start))
-        guard let fragment = layout.textLayoutFragment(for: start) else { return }
+        guard let fragment = layout.textLayoutFragment(for: start) else { return nil }
         let offset = location - layout.offset(from: layout.documentRange.location, to: fragment.rangeInElement.location)
         let line = fragment.textLineFragments.last { $0.characterRange.location <= offset }
-        let y = fragment.layoutFragmentFrame.minY + (line?.typographicBounds.minY ?? 0) + textView.textContainerOrigin.y
-        textView.scroll(CGPoint(x: 0, y: max(y, 0)))
+        return fragment.layoutFragmentFrame.minY + (line?.typographicBounds.minY ?? 0) + textView.textContainerOrigin.y
     }
 
     private func topLine() -> Int {
         guard let layout = textView.textLayoutManager else { return 0 }
-        let y = textView.visibleRect.minY - textView.textContainerOrigin.y
+        let y = visibleTop - textView.textContainerOrigin.y
         guard y > 0, let fragment = layout.textLayoutFragment(for: CGPoint(x: 0, y: y)) else { return 0 }
         let start = layout.offset(from: layout.documentRange.location, to: fragment.rangeInElement.location)
         let inside = y - fragment.layoutFragmentFrame.minY

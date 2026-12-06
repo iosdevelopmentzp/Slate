@@ -94,6 +94,7 @@ final class StoreHarness {
         journal: ports.journal,
         sectionFolds: SectionFolds(store: keyValues),
         wideNotes: WideNotes(store: keyValues),
+        calm: EditorCalm(store: keyValues),
         notePlaces: NotePlaces(store: keyValues)
     )
     lazy var settings = SettingsStore(

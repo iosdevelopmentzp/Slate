@@ -14,6 +14,10 @@ package struct RichTextEditorView: NSViewRepresentable {
     private let handlers: EditorHandlers
     private let collapsedSections: [String]
     private let imageRevision: Int
+    private let topInset: CGFloat
+    private let scrollEdge: ScrollEdge
+    private let onScrollEdge: ((Bool) -> Void)?
+    private let onTyping: (() -> Void)?
 
     package init(
         markdown: Binding<String>,
@@ -23,7 +27,11 @@ package struct RichTextEditorView: NSViewRepresentable {
         insertion: EditorInsertion? = nil,
         handlers: EditorHandlers = EditorHandlers(),
         collapsedSections: [String] = [],
-        imageRevision: Int = 0
+        imageRevision: Int = 0,
+        topInset: CGFloat = 0,
+        scrollEdge: ScrollEdge = ScrollEdge(threshold: 0),
+        onScrollEdge: ((Bool) -> Void)? = nil,
+        onTyping: (() -> Void)? = nil
     ) {
         _markdown = markdown
         self.configuration = configuration
@@ -33,6 +41,10 @@ package struct RichTextEditorView: NSViewRepresentable {
         self.handlers = handlers
         self.collapsedSections = collapsedSections
         self.imageRevision = imageRevision
+        self.topInset = topInset
+        self.scrollEdge = scrollEdge
+        self.onScrollEdge = onScrollEdge
+        self.onTyping = onTyping
     }
 
     package func makeCoordinator() -> Coordinator {
@@ -52,6 +64,8 @@ package struct RichTextEditorView: NSViewRepresentable {
         if let insertion { controller.handleInsertion(token: insertion.token) }
         controller.apply(collapsedSections: collapsedSections)
         link(controller, context: context)
+        context.coordinator.watch.attach(to: controller)
+        watch(controller, context: context)
         return controller.scrollView
     }
 
@@ -66,6 +80,7 @@ package struct RichTextEditorView: NSViewRepresentable {
         controller.apply(insertion: insertion)
         controller.apply(focus: focus)
         link(controller, context: context)
+        watch(controller, context: context)
         if context.coordinator.imageRevision != imageRevision {
             context.coordinator.imageRevision = imageRevision
             controller.reloadImages()
@@ -79,8 +94,18 @@ package struct RichTextEditorView: NSViewRepresentable {
         controller.takePlace(from: link)
     }
 
+    private func watch(_ controller: RichTextController, context: Context) {
+        let watch = context.coordinator.watch
+        watch.onEdge = onScrollEdge
+        watch.onTyping = onTyping
+        controller.apply(topInset: topInset)
+        watch.update(edge: scrollEdge)
+        watch.check()
+    }
+
     package final class Coordinator {
         let controller: RichTextController
+        let watch = EditorActivityWatch()
         var markdown: Binding<String>?
         var imageRevision = 0
 

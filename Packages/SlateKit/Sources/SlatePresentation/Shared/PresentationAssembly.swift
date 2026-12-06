@@ -108,6 +108,7 @@ package final class PresentationAssembly {
             journal: ports.journal,
             sectionFolds: SectionFolds(store: ports.keyValues),
             wideNotes: WideNotes(store: ports.keyValues),
+            calm: EditorCalm(store: ports.keyValues),
             notePlaces: NotePlaces(store: ports.keyValues)
         )
         settings = SettingsStore(

@@ -7,6 +7,8 @@ struct EditorBody: View {
     let commands: EditorCommands
     let path: VaultPath
     let collapsedSections: [String]
+    var topInset: CGFloat = 0
+    var foldHeight: CGFloat = 0
 
     @Environment(EditorStore.self) private var editor
     @Environment(SettingsStore.self) private var settings
@@ -24,7 +26,11 @@ struct EditorBody: View {
             insertion: editor.insertion.map { EditorInsertion(token: $0.token, markdown: $0.markdown) },
             handlers: handlers,
             collapsedSections: collapsedSections,
-            imageRevision: editor.imageRevision
+            imageRevision: editor.imageRevision,
+            topInset: topInset,
+            scrollEdge: ScrollEdge(threshold: foldHeight),
+            onScrollEdge: { [editor] isPast in editor.scrollEdgeChanged(isPast) },
+            onTyping: { [editor] in editor.calmTyped() }
         )
     }
 
