@@ -44,7 +44,8 @@ Matches the code of phase 2 (S2 to S4), with the frame of the window from phase 
 - `NSApp.activate()` before `makeKeyAndOrderFront`, `statusItem.button?.highlight(true)` while open.
 - Close on a global mouse-down monitor (`NSEvent.addGlobalMonitorForEvents`) and `NSApplication.didResignActiveNotification`. Remove the monitor on close. Opening the window closes the panel.
 - Save before a surface goes away: `closePanel()`, `windowWillClose` and `windowDidResignKey` (AppWindows is the window delegate) call `assembly.flush()`. Quit is handled in `AppContainer` (`willTerminate` runs `pendingSave()` and waits up to 3 s).
-- First launch: `AppContainer` shows `FirstLaunchWindow` (a normal titled window with `FirstLaunchView`) before any `AppWindows` exists, because the ports need the vault folder.
+- First launch: `AppContainer` shows `FirstLaunchWindow` (a normal titled window with `FirstLaunchView`) before any `AppWindows` exists, because the ports need the vault folder. Start is the shared accent `BlockButton` with `.keyboardShortcut(.defaultAction)`.
+- Settings (`openSettings`, `makeSettingsWindow`): an `NSWindow` whose content is an `NSTabViewController` with `tabStyle = .toolbar` and `toolbarStyle = .preference`, one tab per `SettingsPage` (General, Shortcuts), each an `NSHostingController` with `sizingOptions = []`, so a tab switch never resizes the window. `canPropagateSelectedChildViewControllerTitle = false` keeps the title "Slate Settings" (the picture scenes find the window by it). Frame name `SlateSettingsTabs`.
 - A synthetic click from `osascript` opens the panel but does not make Slate the active app, so scripted keystrokes go to the frontmost app. UI checks with the keyboard need a person.
 - Callbacks from AppKit hop to the main actor with `Task { @MainActor [weak self] in guard let self else { return } … }`. Never `MainActor.assumeIsolated`, never `DispatchQueue.main` (`docs/ARCHITECTURE.md` sections 3 and 11).
 
@@ -70,6 +71,7 @@ Slate follows the system appearance. Do nothing: no `WindowAppearance`, no `.col
 
 - Hot keys: `KeyboardShortcuts` names in `SlateComposition/Hotkeys.swift` (`PLAYBOOK.md` section 3). The handler calls `AppWindows.showWindowOrPanel()`.
 - Capture panel: a non-activating `NSPanel` copied from Verba's `FloatingPanel` (`PLAYBOOK.md` section 2). Never `NSApp.activate` for it.
+- Capture motion (ADR 0031, `P12`): `showCapture` puts the panel 4 pt (`TokenSpacing.xs`) under its place at alpha 0 and animates the origin and the alpha in `TokenMotion.reveal` (with Reduce Motion: a fade only, 120 ms). `closeCapture` fades in `TokenMotion.reducedFade` (120 ms) and calls `orderOut` in the completion only when `captureGeneration` did not change, so a quick reopen is not hidden by an old fade. `isCaptureShown`, not `isVisible`, says whether the panel is open, because a fading panel is still visible. After a plain save the panel stays for `CaptureStore.savedSignDuration` (400 ms) with "Saved to <folder>", then fades; ⌘Enter closes at once and opens the note; a failed save keeps the panel open. No timer runs while the panel is closed.
 - Login item: `SMAppService.mainApp.register()`; `requiresApproval` means System Settings → Login Items.
 
 ## Traps

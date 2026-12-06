@@ -10,6 +10,9 @@ final class CaptureStore {
     private(set) var attachments: [CaptureAttachment] = []
     private(set) var isSaving = false
     private(set) var focusToken = 0
+    private(set) var notice: CaptureNotice?
+
+    static let savedSignDuration: Duration = .milliseconds(400)
 
     @ObservationIgnored private let capture: QuickCaptureUseCase
     @ObservationIgnored private let navigator: Navigator
@@ -26,7 +29,7 @@ final class CaptureStore {
     }
 
     var canSave: Bool {
-        (text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false || attachments.isEmpty == false) && isSaving == false
+        hasDraft && isSaving == false
     }
 
     func attach(_ added: [CaptureAttachment]) {
@@ -52,6 +55,11 @@ final class CaptureStore {
 
     func prepare() {
         focusToken += 1
+        notice = hasDraft ? .draftKept : nil
+    }
+
+    private var hasDraft: Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false || attachments.isEmpty == false
     }
 
     @discardableResult
@@ -67,17 +75,23 @@ final class CaptureStore {
             events.post(.vaultChanged([document.path]))
             if select {
                 navigator.select(document.id)
+                notice = nil
+            } else {
+                notice = .saved(folder: folderName(of: document))
             }
-            toaster.show(savedMessage(for: document))
             return document
         } catch {
             activity.log("Cannot save the quick note", detail: error.localizedDescription, outcome: .failure)
-            toaster.show("The quick note was not saved. See Activity in Settings.")
+            notice = .failed
             return nil
         }
     }
 
     private func savedMessage(for document: NoteDocument) -> String {
-        document.path.space.map { "Saved to \($0.rawValue)" } ?? "Saved"
+        "Saved to \(folderName(of: document))"
+    }
+
+    private func folderName(of document: NoteDocument) -> String {
+        document.path.space?.rawValue ?? "Notes folder"
     }
 }

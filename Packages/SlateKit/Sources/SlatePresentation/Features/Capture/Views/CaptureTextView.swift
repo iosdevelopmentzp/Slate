@@ -10,6 +10,8 @@ struct CaptureTextView: NSViewRepresentable {
     let onCancel: () -> Void
     let onAttach: ([CaptureAttachment]) -> Void
 
+    static let textSize: CGFloat = 15
+
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
     }
@@ -20,7 +22,7 @@ struct CaptureTextView: NSViewRepresentable {
         textView.registerForDraggedTypes(PasteboardReader.dragTypes)
         textView.isRichText = false
         textView.allowsUndo = true
-        textView.font = .systemFont(ofSize: 15)
+        textView.font = .systemFont(ofSize: Self.textSize)
         textView.drawsBackground = false
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false

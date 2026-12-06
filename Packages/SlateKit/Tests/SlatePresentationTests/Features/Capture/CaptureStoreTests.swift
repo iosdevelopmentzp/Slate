@@ -19,7 +19,8 @@ import Testing
 
         #expect(document.path == VaultPath(rawValue: "Inbox/Engine delegate must be weak.md"))
         #expect(capture.text.isEmpty)
-        #expect(harness.toaster.text == "Saved to Inbox")
+        #expect(capture.notice == .saved(folder: "Inbox"))
+        #expect(capture.notice?.text == "Saved to Inbox")
         #expect(harness.posted.contains(.indexUpdated))
         #expect(harness.navigator.selectedNote == nil)
     }
@@ -39,6 +40,63 @@ import Testing
         let document = try #require(await capture.save(select: true))
 
         #expect(harness.navigator.selectedNote == document.id)
+        #expect(capture.notice == nil)
+    }
+
+    @Test func aFailedSaveKeepsTheTextAndSaysSo() async {
+        harness.spies.files.writeError = .scripted("disk full")
+        capture.text = "Call the bank"
+
+        #expect(await capture.save() == nil)
+
+        #expect(capture.text == "Call the bank")
+        #expect(capture.notice == .failed)
+        #expect(capture.canSave)
+        #expect(harness.activity.events.first?.outcome == .failure)
+    }
+
+    @Test func aSaveAfterAFailureShowsTheSavedSign() async throws {
+        harness.spies.files.writeError = .scripted("disk full")
+        capture.text = "Call the bank"
+        await capture.save()
+        harness.spies.files.writeError = nil
+
+        try #require(await capture.save())
+
+        #expect(capture.notice == .saved(folder: "Inbox"))
+    }
+
+    @Test func openingAgainWithKeptTextSaysDraftKept() {
+        capture.text = "Half a thought"
+
+        capture.prepare()
+
+        #expect(capture.notice == .draftKept)
+    }
+
+    @Test func openingAgainWithAKeptAttachmentSaysDraftKept() {
+        capture.attach([.file(URL(fileURLWithPath: "/tmp/a.pdf"))])
+
+        capture.prepare()
+
+        #expect(capture.notice == .draftKept)
+    }
+
+    @Test func openingEmptyAfterASaveShowsNoNotice() async throws {
+        capture.text = "Done"
+        try #require(await capture.save())
+
+        capture.prepare()
+
+        #expect(capture.notice == nil)
+    }
+
+    @Test func openingEmptyHasNoNotice() {
+        capture.text = "  "
+
+        capture.prepare()
+
+        #expect(capture.notice == nil)
     }
 
     @Test func theChosenFolderIsUsed() async throws {

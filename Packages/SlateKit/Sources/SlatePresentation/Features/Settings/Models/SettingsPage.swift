@@ -1,8 +1,11 @@
-import Foundation
+import CoreGraphics
 
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general
     case shortcuts
+
+    static let windowSize = CGSize(width: 600, height: 640)
+    static let minimumSize = CGSize(width: 520, height: 360)
 
     var id: String {
         rawValue

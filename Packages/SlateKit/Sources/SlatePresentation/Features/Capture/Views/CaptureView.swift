@@ -4,7 +4,7 @@ import SlateUI
 
 struct CaptureView: View {
     @Environment(CaptureStore.self) private var capture
-    @Environment(VaultStore.self) private var vault
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let onSave: () -> Void
     let onOpen: () -> Void
@@ -16,111 +16,50 @@ struct CaptureView: View {
             ZStack(alignment: .topLeading) {
                 if capture.text.isEmpty {
                     Text("Type a note…")
-                        .font(.system(size: 15))
-                        .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
+                        .font(.system(size: CaptureTextView.textSize))
+                        .foregroundStyle(TokenColor.textTertiary)
+                        .padding(.horizontal, TokenSpacing.m)
+                        .padding(.vertical, TokenSpacing.s)
                         .allowsHitTesting(false)
                 }
                 CaptureTextView(text: $capture.text, focusToken: capture.focusToken, onSave: onSave, onOpen: onOpen, onCancel: onCancel, onAttach: { capture.attach($0) })
             }
-            .frame(minHeight: 64, maxHeight: 140)
-            .padding(.horizontal, 12)
-            .padding(.top, 12)
+            .frame(minHeight: CapturePanelMetrics.textMinHeight, maxHeight: CapturePanelMetrics.textMaxHeight)
+            .padding(.horizontal, TokenSpacing.l)
+            .padding(.top, TokenSpacing.l)
             if capture.attachments.isEmpty == false {
-                attachmentChips
+                CaptureAttachmentStrip()
             }
-            HStack(spacing: 8) {
-                folderMenu
-                Spacer()
-                Button(action: onSave) {
-                    HStack(spacing: 4) {
-                        Text("⏎").foregroundStyle(.secondary)
-                        Text("Save")
-                    }
-                    .font(.system(size: 12, weight: .medium))
-                    .padding(.horizontal, 10)
-                    .frame(height: 24)
-                    .background(Theme.hover, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(capture.canSave == false)
-                .hint("Enter saves. ⌘Enter saves and opens the note.")
+            if capture.notice == .failed {
+                BlockBanner(role: .warning, icon: CaptureNotice.failed.icon, text: CaptureNotice.failed.text)
+                    .padding(.horizontal, TokenSpacing.l)
+                    .padding(.top, TokenSpacing.m)
+                    .transition(.opacity)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            HStack(spacing: TokenSpacing.m) {
+                CaptureFolderMenu()
+                Spacer(minLength: TokenSpacing.m)
+                CaptureStatusLine(notice: capture.notice)
+                BlockButton("Save", role: .primary, size: .small, action: onSave)
+                    .disabled(capture.canSave == false)
+                    .accessibilityHint("Enter saves. Command Enter saves and opens the note.")
+            }
+            .padding(.horizontal, TokenSpacing.l)
+            .padding(.vertical, TokenSpacing.m)
         }
-        .frame(width: 520)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.quickNoteRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.quickNoteRadius, style: .continuous).strokeBorder(Theme.border.opacity(0.5)))
-    }
-
-    private var attachmentChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Array(capture.attachments.enumerated()), id: \.offset) { index, attachment in
-                    HStack(spacing: 4) {
-                        Image(systemName: attachment.isImage ? "photo" : "doc")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        Text(attachment.name)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .frame(maxWidth: 160, alignment: .leading)
-                        Button {
-                            capture.removeAttachment(at: index)
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 14, height: 14)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .hint("Remove \(attachment.name)")
-                        .accessibilityLabel("Remove \(attachment.name)")
-                    }
-                    .font(.system(size: 12, weight: .medium))
-                    .padding(.leading, 8)
-                    .padding(.trailing, 6)
-                    .frame(height: 24)
-                    .background(Theme.hover, in: Capsule())
-                }
+        .overlay {
+            if case .saved = capture.notice {
+                CaptureSavedSign(text: capture.notice?.text ?? "")
+                    .transition(.opacity)
             }
-            .padding(.horizontal, 12)
         }
-        .padding(.top, 8)
-    }
-
-    private var folder: Space? {
-        vault.config.space(capture.space ?? vault.config.captureSpace)
-    }
-
-    private var folderMenu: some View {
-        Menu {
-            ForEach(vault.spaces) { space in
-                Button(space.folder.rawValue, systemImage: FolderRowMapper.icon(for: space)) {
-                    capture.space = space.folder
-                }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: folder.map(FolderRowMapper.icon(for:)) ?? "folder.fill")
-                    .foregroundStyle(FolderTint.tint(folder?.color ?? .blue).color)
-                Text((capture.space ?? vault.config.captureSpace).rawValue)
-                    .foregroundStyle(.primary)
-            }
-            .font(.system(size: 12, weight: .medium))
-            .padding(.horizontal, 10)
-            .frame(height: 24)
-            .background(Theme.hover, in: Capsule())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .hint("Folder for the note")
-        .accessibilityLabel("Folder for the note")
+        .animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: capture.notice)
+        .frame(width: CapturePanelMetrics.width)
+        .background(TokenColor.page, in: RoundedRectangle(cornerRadius: TokenRadius.float, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: TokenRadius.float, style: .continuous)
+                .strokeBorder(TokenColor.separator, lineWidth: TokenShadow.floating.outlineWidth)
+        )
     }
 }
 

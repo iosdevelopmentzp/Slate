@@ -2,33 +2,27 @@ import SwiftUI
 import SlateUI
 
 struct SettingsView: View {
-    @State private var page: SettingsPage = .general
+    let page: SettingsPage
 
     var body: some View {
-        NavigationSplitView {
-            List(SettingsPage.allCases, selection: $page) { page in
-                Label(page.title, systemImage: page.icon)
-                    .tag(page)
-            }
-            .navigationSplitViewColumnWidth(170)
-        } detail: {
+        Group {
             switch page {
             case .general: GeneralSettingsView()
             case .shortcuts: ShortcutSettingsView()
             }
         }
-        .frame(minWidth: 640, minHeight: 440)
+        .frame(minWidth: SettingsPage.minimumSize.width, minHeight: SettingsPage.minimumSize.height)
     }
 }
 
 #Preview("Light") {
-    SettingsView()
+    SettingsView(page: .general)
         .previewEnvironment()
         .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    SettingsView()
+    SettingsView(page: .shortcuts)
         .previewEnvironment()
         .preferredColorScheme(.dark)
 }

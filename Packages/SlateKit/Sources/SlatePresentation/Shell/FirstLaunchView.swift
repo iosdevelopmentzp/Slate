@@ -10,46 +10,50 @@ struct FirstLaunchView: View {
 
     var body: some View {
         let chosen = folder ?? defaultFolder
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: TokenSpacing.xl) {
             Text("Where should Slate keep your notes?")
-                .font(.title3.weight(.semibold))
+                .font(TokenFont.columnTitle)
+                .foregroundStyle(TokenColor.textPrimary)
             Text("Each note is a Markdown file in this folder. You can open the files in any editor.")
-                .foregroundStyle(.secondary)
+                .font(TokenFont.body)
+                .foregroundStyle(TokenColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
+            HStack(spacing: TokenSpacing.m) {
                 Image(systemName: "folder")
-                    .foregroundStyle(.secondary)
+                    .font(TokenFont.iconColumn)
+                    .foregroundStyle(TokenColor.textSecondary)
+                    .frame(width: TokenLayout.iconColumn)
+                    .accessibilityHidden(true)
                 Text(chosen.path(percentEncoded: false))
+                    .font(TokenFont.body)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .hintWhenTruncated(chosen.path(percentEncoded: false))
-                Spacer(minLength: 8)
-                Button("Choose…") {
+                Spacer(minLength: TokenSpacing.m)
+                BlockButton("Choose…", size: .small) {
                     let start = chosen.deletingLastPathComponent()
-                    if let picked = FolderPicker.chooseFolder(directory: start, prompt: "Use this folder", message: "Choose the folder for your notes.") {
+                    if let picked = FolderPicker.chooseFolder(directory: start, prompt: "Use This Folder", message: "Choose the folder for your notes.") {
                         folder = picked
                     }
                 }
             }
-            .padding(10)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(TokenSpacing.m)
+            .background(TokenColor.cardFill, in: RoundedRectangle(cornerRadius: TokenRadius.card, style: .continuous))
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout)
-                    .foregroundStyle(Tint.orange.color)
-                    .fixedSize(horizontal: false, vertical: true)
+                BlockBanner(role: .warning, icon: "exclamationmark.triangle", text: problem)
             }
             HStack {
                 Spacer()
-                Button("Start") { onStart(chosen) }
+                BlockButton("Start", role: .primary) { onStart(chosen) }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
             }
         }
-        .padding(24)
-        .frame(width: 480)
-        .background(Theme.base)
+        .padding(TokenSpacing.xxl)
+        .frame(width: FirstLaunchView.width)
+        .background(TokenColor.page)
     }
+
+    private static let width: CGFloat = 480
 }
 
 #Preview("Light") {

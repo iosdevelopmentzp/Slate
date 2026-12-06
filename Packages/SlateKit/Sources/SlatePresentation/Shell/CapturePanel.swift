@@ -8,7 +8,7 @@ final class CapturePanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 520, height: 150),
+            contentRect: NSRect(x: 0, y: 0, width: CapturePanelMetrics.width, height: CapturePanelMetrics.height),
             styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
             backing: .buffered,
             defer: false

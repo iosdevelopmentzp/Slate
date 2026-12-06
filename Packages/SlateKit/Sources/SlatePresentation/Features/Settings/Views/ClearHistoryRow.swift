@@ -6,26 +6,31 @@ struct ClearHistoryRow: View {
 
     var body: some View {
         if versions.confirmingClear == .everything {
-            InlineConfirmation(
-                "Remove every older version of every note and file? Only the notes as they are now stay. A backup remote gets the short history at the next backup.",
-                confirmTitle: "Clear History",
-                confirmRole: .destructive,
-                onCancel: { versions.cancelClear() },
-                onConfirm: { Task { await versions.confirmClear() } }
-            )
+            BlockBanner(
+                role: .danger,
+                icon: "exclamationmark.triangle",
+                text: "Remove every older version of every note and file? Only the notes as they are now stay. A backup remote gets the short history at the next backup."
+            ) {
+                BlockButton("Cancel", size: .small) { versions.cancelClear() }
+                BlockButton("Clear History", role: .destructive, size: .small) {
+                    Task { await versions.confirmClear() }
+                }
+            }
+            .onDisappear { versions.cancelClear() }
         } else {
-            HStack {
-                Text("Older versions take space in the history.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if versions.isClearing {
-                    ProgressView().controlSize(.small)
+            LabeledContent {
+                HStack(spacing: TokenSpacing.m) {
+                    if versions.isClearing {
+                        ProgressView().controlSize(.small)
+                    }
+                    BlockButton("Clear History…", size: .small) {
+                        versions.requestClear(.everything)
+                    }
+                    .disabled(versions.isClearing)
                 }
-                Button("Clear History…", role: .destructive) {
-                    versions.requestClear(.everything)
-                }
-                .disabled(versions.isClearing)
+            } label: {
+                Text("Older versions")
+                SettingsCaption("They take space in the history.")
             }
         }
     }

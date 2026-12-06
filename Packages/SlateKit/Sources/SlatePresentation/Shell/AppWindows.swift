@@ -13,6 +13,8 @@ package final class AppWindows: NSObject, NSWindowDelegate {
     private var isCapturing = false
     private let capturePanel = CapturePanel()
     private var captureMonitor: Any?
+    private var isCaptureShown = false
+    private var captureGeneration = 0
     private var settingsWindow: NSWindow?
     package var onChangeVault: (URL) -> Void = { _ in }
     private let menuTarget = MenuTarget()
@@ -278,7 +280,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
     }
 
     func toggleCapture() {
-        if capturePanel.isVisible {
+        if isCaptureShown {
             closeCapture()
         } else {
             showCapture()
@@ -333,35 +335,59 @@ package final class AppWindows: NSObject, NSWindowDelegate {
             capturePanel.contentViewController = controller
         }
         applyAppearance()
-        capturePanel.setFrameOrigin(captureOrigin())
+        captureGeneration += 1
+        isCaptureShown = true
+        let origin = captureOrigin()
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let rise = reduceMotion ? 0 : TokenSpacing.xs
+        capturePanel.setFrameOrigin(CGPoint(x: origin.x, y: origin.y - rise))
         capturePanel.alphaValue = 0
         capturePanel.orderFrontRegardless()
         capturePanel.makeKey()
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
-            capturePanel.animator().alphaValue = 1
-        }
         assembly.capture.prepare()
         installCaptureMonitor()
+        let motion = TokenMotion.spec(.reveal, reduceMotion: reduceMotion) ?? TokenMotion.reveal
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Double(motion.milliseconds) / 1000
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            capturePanel.animator().alphaValue = 1
+            capturePanel.animator().setFrameOrigin(origin)
+        }
     }
 
     private func saveCapture(open: Bool) {
         Task {
             guard await assembly.capture.save(select: open) != nil else { return }
-            closeCapture()
             if open {
+                closeCapture()
                 showWindow()
+                return
             }
+            let generation = captureGeneration
+            try? await Task.sleep(for: CaptureStore.savedSignDuration)
+            guard generation == captureGeneration else { return }
+            closeCapture()
         }
     }
 
     private func closeCapture() {
-        guard capturePanel.isVisible else { return }
-        capturePanel.orderOut(nil)
+        guard isCaptureShown else { return }
+        isCaptureShown = false
+        captureGeneration += 1
+        let generation = captureGeneration
         if let captureMonitor {
             NSEvent.removeMonitor(captureMonitor)
             self.captureMonitor = nil
         }
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = Double(TokenMotion.reducedFade.milliseconds) / 1000
+            capturePanel.animator().alphaValue = 0
+        }, completionHandler: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, generation == captureGeneration else { return }
+                capturePanel.orderOut(nil)
+            }
+        })
     }
 
     private func installCaptureMonitor() {
@@ -383,17 +409,32 @@ package final class AppWindows: NSObject, NSWindowDelegate {
     }
 
     private func makeSettingsWindow() -> NSWindow {
+        let tabs = NSTabViewController()
+        tabs.tabStyle = .toolbar
+        tabs.canPropagateSelectedChildViewControllerTitle = false
+        for page in SettingsPage.allCases {
+            let controller = NSHostingController(rootView: SettingsView(page: page).inject(assembly))
+            controller.sizingOptions = []
+            let item = NSTabViewItem(viewController: controller)
+            item.identifier = page.rawValue
+            item.label = page.title
+            item.image = NSImage(systemSymbolName: page.icon, accessibilityDescription: page.title)
+            tabs.addTabViewItem(item)
+        }
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 680, height: 480),
+            contentRect: NSRect(origin: .zero, size: SettingsPage.windowSize),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
+        window.contentViewController = tabs
+        window.toolbarStyle = .preference
         window.title = "Slate Settings"
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: SettingsView().inject(assembly))
+        window.contentMinSize = SettingsPage.minimumSize
+        window.setContentSize(SettingsPage.windowSize)
         window.center()
-        window.setFrameAutosaveName("SlateSettings")
+        window.setFrameAutosaveName("SlateSettingsTabs")
         return window
     }
 
