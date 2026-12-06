@@ -14,9 +14,9 @@ import Testing
         keeper.install()
         defer { keeper.stop() }
 
-        NSApp.mainMenu = NSMenu(title: "Other")
+        NSApplication.shared.mainMenu = NSMenu(title: "Other")
 
-        try await waitUntil { NSApp.mainMenu?.title == "Slate 2" }
+        try await waitUntil { NSApplication.shared.mainMenu?.title == "Slate 2" }
         #expect(builds == 2)
     }
 
@@ -29,11 +29,11 @@ import Testing
         keeper.install()
         keeper.stop()
 
-        NSApp.mainMenu = NSMenu(title: "Other")
+        NSApplication.shared.mainMenu = NSMenu(title: "Other")
         await Task.yield()
         await Task.yield()
 
-        #expect(NSApp.mainMenu?.title == "Other")
+        #expect(NSApplication.shared.mainMenu?.title == "Other")
         #expect(builds == 1)
     }
 }

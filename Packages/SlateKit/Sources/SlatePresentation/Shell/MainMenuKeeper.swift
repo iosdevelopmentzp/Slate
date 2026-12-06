@@ -13,9 +13,9 @@ final class MainMenuKeeper {
     func install() {
         let menu = build()
         installed = menu
-        NSApp.mainMenu = menu
+        NSApplication.shared.mainMenu = menu
         guard observation == nil else { return }
-        observation = NSApp.observe(\.mainMenu) { [weak self] _, _ in
+        observation = NSApplication.shared.observe(\.mainMenu) { [weak self] _, _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 restoreIfReplaced()
@@ -29,7 +29,7 @@ final class MainMenuKeeper {
     }
 
     private func restoreIfReplaced() {
-        guard observation != nil, NSApp.mainMenu !== installed else { return }
+        guard observation != nil, NSApplication.shared.mainMenu !== installed else { return }
         install()
     }
 }
