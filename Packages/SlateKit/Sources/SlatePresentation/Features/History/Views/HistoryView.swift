@@ -3,21 +3,19 @@ import SlateDomain
 import SlateUI
 
 struct HistoryView: View {
+    static let listWidth: CGFloat = 220
+
     @Environment(HistoryStore.self) private var history
     @Environment(VersionsStore.self) private var versions
     let path: VaultPath
     var since: Date?
 
+    @State private var rows: [VersionRowModel] = []
     @State private var selected: String?
     @State private var showsChanges = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Versions")
-                    .font(.headline)
-                Spacer()
-            }
+        BlockPopover(title: "Versions", width: rows.isEmpty ? .narrow : .wide) {
             if history.isAvailable {
                 SaveVersionField { name in
                     let saved = await versions.saveVersion(name)
@@ -27,8 +25,9 @@ struct HistoryView: View {
             }
             content
         }
-        .padding(12)
-        .frame(width: history.snapshots.isEmpty ? 320 : 640)
+        .onChange(of: history.snapshots, initial: true) { _, snapshots in
+            rows = VersionRowMapper.models(for: snapshots, now: .now)
+        }
         .task(id: path) {
             versions.clearPreview()
             selected = nil
@@ -43,36 +42,36 @@ struct HistoryView: View {
     @ViewBuilder
     private var content: some View {
         if history.isAvailable == false {
-            Text("Git is not installed, so Slate keeps no versions. Run xcode-select --install in Terminal.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        } else if history.isLoading, history.snapshots.isEmpty {
+            BlockEmpty(
+                systemImage: "exclamationmark.triangle",
+                title: "Git is not installed, so Slate keeps no versions. Run xcode-select --install in Terminal.",
+                size: .compact
+            )
+        } else if history.isLoading, rows.isEmpty {
             ProgressView().controlSize(.small)
-        } else if history.snapshots.isEmpty {
-            Text("No versions yet. Slate saves one every \(history.settings.intervalMinutes) minutes when something changed.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+        } else if rows.isEmpty {
+            BlockEmpty(
+                systemImage: "clock.arrow.circlepath",
+                title: "No versions yet. Slate saves one every \(history.settings.intervalMinutes) minutes when something changed.",
+                size: .compact
+            )
         } else {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: TokenSpacing.l) {
                 list
-                    .frame(width: 220)
+                    .frame(width: Self.listWidth)
                 detail
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(height: 340)
+            .frame(height: TokenLayout.popoverNarrow)
         }
     }
 
     private var list: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 2) {
-                let now = Date.now
-                ForEach(history.snapshots) { snapshot in
-                    VersionRow(model: VersionRowMapper.model(for: snapshot, now: now), isSelected: selected == snapshot.hash)
-                        .onTapGesture {
-                            selected = snapshot.hash
-                            Task { await versions.select(snapshot, of: path) }
-                        }
+            LazyVStack(alignment: .leading, spacing: TokenSpacing.xxs) {
+                ForEach(rows) { row in
+                    VersionRow(model: row, isSelected: selected == row.id)
+                        .onTapGesture { select(row.id) }
                 }
             }
         }
@@ -81,8 +80,8 @@ struct HistoryView: View {
     @ViewBuilder
     private var detail: some View {
         if let preview = versions.preview, preview.snapshot.hash == selected {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: TokenSpacing.m) {
+                HStack(spacing: TokenSpacing.m) {
                     Picker("Show", selection: $showsChanges) {
                         Text("Changes since").tag(true)
                         Text("Text").tag(false)
@@ -91,35 +90,41 @@ struct HistoryView: View {
                     .labelsHidden()
                     .fixedSize()
                     Text(preview.added == 0 && preview.removed == 0 ? "Same as now" : "+\(preview.added) −\(preview.removed) lines")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Restore") {
+                        .font(TokenFont.meta)
+                        .foregroundStyle(TokenColor.textSecondary)
+                    Spacer(minLength: TokenSpacing.xs)
+                    BlockButton("Restore", role: .primary, size: .small) {
                         Task { await history.restore(preview.snapshot, of: path) }
                     }
-                    .controlSize(.small)
                 }
                 ScrollView {
                     if showsChanges {
                         DiffText(lines: preview.diff)
                     } else {
                         Text(preview.text.isEmpty ? " " : preview.text)
-                            .font(.system(.callout, design: .monospaced))
+                            .font(TokenFont.mono)
+                            .foregroundStyle(TokenColor.textPrimary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, TokenSpacing.s)
                     }
                 }
-                .background(Theme.base, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .padding(.vertical, TokenSpacing.xs)
+                .background(TokenColor.cardFill, in: RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous))
                 Text("Restore keeps the current text as a version too.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(TokenFont.meta)
+                    .foregroundStyle(TokenColor.textSecondary)
             }
         } else {
-            Text("Pick a version to see it and what changed since.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            BlockEmpty(systemImage: "arrow.left", title: "Pick a version to see it and what changed since.", size: .compact)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func select(_ hash: String) {
+        guard let snapshot = history.snapshots.first(where: { $0.hash == hash }) else { return }
+        selected = hash
+        Task { await versions.select(snapshot, of: path) }
     }
 }
 

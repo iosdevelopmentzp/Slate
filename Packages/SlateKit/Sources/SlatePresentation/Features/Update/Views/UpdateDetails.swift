@@ -8,62 +8,53 @@ struct UpdateDetails: View {
     let onUpdate: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        BlockPopover(title: UpdateBadgeMapper.detailsTitle(for: state)) {
             switch state {
             case .available(let commits):
-                Text("New in Slate")
-                    .font(.headline)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: TokenSpacing.xs) {
                     ForEach(UpdateBadgeMapper.lines(of: commits), id: \.self) { line in
-                        Label(line, systemImage: "circle.fill")
-                            .labelStyle(BulletLabelStyle())
-                            .font(.callout)
+                        HStack(alignment: .firstTextBaseline, spacing: TokenSpacing.s) {
+                            Text("•")
+                                .foregroundStyle(TokenColor.textTertiary)
+                                .accessibilityHidden(true)
+                            Text(line)
+                                .foregroundStyle(TokenColor.textPrimary)
+                        }
+                        .font(TokenFont.body)
                     }
                 }
                 Text("Slate builds the new version first and closes only to install it.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Button("Update Now", action: onUpdate)
-                    .buttonStyle(AccentButtonStyle())
+                    .font(TokenFont.secondary)
+                    .foregroundStyle(TokenColor.textSecondary)
+                BlockButton("Update Now", role: .primary, action: onUpdate)
             case .failed(let message):
-                Text("Update failed")
-                    .font(.headline)
                 Text(message)
-                    .font(.callout)
+                    .font(TokenFont.body)
+                    .foregroundStyle(TokenColor.textPrimary)
                 ScrollView {
-                    Text(UpdateBadgeMapper.logTail(log).isEmpty ? "No log." : UpdateBadgeMapper.logTail(log))
-                        .font(.system(.caption, design: .monospaced))
+                    Text(UpdateBadgeMapper.logText(log))
+                        .font(TokenFont.mono)
+                        .foregroundStyle(TokenColor.textSecondary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(TokenSpacing.m)
                 }
-                .frame(height: 180)
-                .background(Theme.base, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Button("Try Again", action: onUpdate)
-                    .buttonStyle(AccentButtonStyle())
+                .frame(height: TokenLayout.popoverNarrow / 2)
+                .background(TokenColor.cardFill, in: RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous))
+                BlockButton("Try Again", role: .primary, action: onUpdate)
             case .idle, .running:
                 EmptyView()
             }
-        }
-        .padding(14)
-        .frame(width: 360, alignment: .leading)
-    }
-}
-
-private struct BulletLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            configuration.icon
-                .font(.system(size: 4))
-                .foregroundStyle(.secondary)
-            configuration.title
         }
     }
 }
 
 #Preview("Available") {
     UpdateDetails(state: .available([UpdateCommit(hash: "a1b2c3d", subject: "feat(editor): callouts"), UpdateCommit(hash: "b2c3d4e", subject: "fix: the list keeps its place")]), log: "", onUpdate: {})
+        .preferredColorScheme(.light)
 }
 
-#Preview("Failed") {
+#Preview("Failed, dark") {
     UpdateDetails(state: .failed("The build failed."), log: "error: something went wrong", onUpdate: {})
+        .preferredColorScheme(.dark)
 }

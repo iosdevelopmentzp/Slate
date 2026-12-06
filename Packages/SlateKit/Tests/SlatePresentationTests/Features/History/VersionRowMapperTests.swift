@@ -1,5 +1,6 @@
 import Foundation
 import SlateDomain
+import SlateUI
 import Testing
 @testable import SlatePresentation
 
@@ -21,6 +22,64 @@ import Testing
         #expect(model.isNamed == false)
         #expect(model.badge == VersionRowMapper.agentBadge)
         #expect(model.title.isEmpty == false)
+    }
+
+    @Test func theAgentBadgeUsesTheAgentIconNotTheAskClaudeIcon() {
+        #expect(VersionRowMapper.agentBadge.systemImage == "wand.and.stars")
+        #expect(VersionRowMapper.agentBadge.tint == .purple)
+    }
+
+    @Test func rowsKeepTheOrderOfTheVersions() {
+        let snapshots = [
+            Snapshot(hash: "b", date: now, message: "version: second"),
+            Snapshot(hash: "a", date: now.addingTimeInterval(-60), message: "auto"),
+        ]
+
+        let models = VersionRowMapper.models(for: snapshots, now: now)
+
+        #expect(models.map(\.id) == ["b", "a"])
+        #expect(models.first?.title == "second")
+    }
+
+    @Test func aChangeListsItsFilesInsideTheFolder() {
+        let folder = FolderPath(rawValue: "Work")
+        let change = SnapshotChange(
+            snapshot: Snapshot(hash: "a", date: now, message: "agent: add_file crash.log"),
+            files: [
+                ChangedFile(path: VaultPath(rawValue: "Work/Meetings/Week 49.md"), kind: .changed),
+                ChangedFile(path: VaultPath(rawValue: "Work/crash.log"), kind: .added),
+                ChangedFile(path: VaultPath(rawValue: "Work/Old.md"), kind: .removed),
+            ]
+        )
+
+        let model = VersionRowMapper.change(change, in: folder, now: now)
+
+        #expect(model.id == "a")
+        #expect(model.summary == "Added crash.log")
+        #expect(model.badge == VersionRowMapper.agentBadge)
+        #expect(model.files.map(\.name) == ["Meetings/Week 49.md", "crash.log", "Old.md"])
+        #expect(model.files.map(\.systemImage) == ["pencil.circle", "plus.circle", "minus.circle"])
+        #expect(model.files.map(\.isRemoved) == [false, false, true])
+        #expect(model.more == nil)
+    }
+
+    @Test func aLongChangeShowsSixFilesAndCountsTheRest() {
+        let folder = FolderPath(rawValue: "Work")
+        let files = (1...9).map { ChangedFile(path: VaultPath(rawValue: "Work/\($0).md"), kind: .changed) }
+        let change = SnapshotChange(snapshot: Snapshot(hash: "a", date: now, message: "auto"), files: files)
+
+        let model = VersionRowMapper.change(change, in: folder, now: now)
+
+        #expect(model.files.count == VersionRowMapper.shownFiles)
+        #expect(model.more == "and 3 more")
+        #expect(model.isNamed == false)
+        #expect(model.badge == nil)
+    }
+
+    @Test func aFileOutsideTheFolderKeepsItsWholePath() {
+        let file = VersionRowMapper.file(ChangedFile(path: VaultPath(rawValue: "Other/A.md"), kind: .added), in: FolderPath(rawValue: "Work"))
+
+        #expect(file.name == "Other/A.md")
     }
 
     @Test func aChangeSaysWhatHappenedInPlainWords() {

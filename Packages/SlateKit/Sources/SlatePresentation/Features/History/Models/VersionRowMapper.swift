@@ -3,7 +3,8 @@ import SlateDomain
 import SlateUI
 
 enum VersionRowMapper {
-    static let agentBadge = TagModel("Agent", tint: .purple, systemImage: "sparkles")
+    static let agentBadge = TagModel("Agent", tint: .purple, systemImage: "wand.and.stars")
+    static let shownFiles = 6
 
     static func model(for snapshot: Snapshot, now: Date) -> VersionRowModel {
         let date = snapshot.date.formatted(date: .abbreviated, time: .shortened)
@@ -17,6 +18,43 @@ enum VersionRowMapper {
             isNamed: false,
             badge: snapshot.isByAgent ? agentBadge : nil
         )
+    }
+
+    static func models(for snapshots: [Snapshot], now: Date) -> [VersionRowModel] {
+        snapshots.map { model(for: $0, now: now) }
+    }
+
+    static func changes(_ changes: [SnapshotChange], in folder: FolderPath, now: Date) -> [VersionChangeModel] {
+        changes.map { change($0, in: folder, now: now) }
+    }
+
+    static func change(_ change: SnapshotChange, in folder: FolderPath, now: Date) -> VersionChangeModel {
+        let row = model(for: change.snapshot, now: now)
+        let hidden = change.files.count - shownFiles
+        return VersionChangeModel(
+            id: change.id,
+            summary: summary(of: change),
+            isNamed: row.isNamed,
+            badge: row.badge,
+            date: change.snapshot.date.relativeDescription(to: now),
+            files: change.files.prefix(shownFiles).map { file($0, in: folder) },
+            more: hidden > 0 ? "and \(hidden) more" : nil
+        )
+    }
+
+    static func file(_ file: ChangedFile, in folder: FolderPath) -> VersionChangeFile {
+        let prefix = folder.rawValue + "/"
+        let raw = file.path.rawValue
+        let name = raw.hasPrefix(prefix) ? String(raw.dropFirst(prefix.count)) : raw
+        return VersionChangeFile(path: file.path, name: name, systemImage: icon(file.kind), isRemoved: file.kind == .removed)
+    }
+
+    static func icon(_ kind: ChangedFile.Kind) -> String {
+        switch kind {
+        case .added: "plus.circle"
+        case .changed: "pencil.circle"
+        case .removed: "minus.circle"
+        }
     }
 
     static func summary(of change: SnapshotChange) -> String {

@@ -3,105 +3,113 @@ import SlateDomain
 import SlateUI
 
 struct ChangesView: View {
-    static let shownFiles = 6
-
     @Environment(VersionsStore.self) private var versions
     let folder: FolderPath
     let onOpen: (VaultPath) -> Void
 
+    @State private var rows: [VersionChangeModel] = []
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Changes in \(folder.name)")
-                .font(.headline)
+        BlockPopover(title: "Changes in \(folder.name)") {
             SaveVersionField { await versions.saveVersion($0) }
-            if versions.isLoading, versions.changes.isEmpty {
+            if versions.isLoading, rows.isEmpty {
                 ProgressView().controlSize(.small)
-            } else if versions.changes.isEmpty {
-                Text("No changes yet. Slate saves a version every few minutes when something changed.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+            } else if rows.isEmpty {
+                BlockEmpty(
+                    systemImage: "list.bullet.clipboard",
+                    title: "No changes yet. Slate saves a version every few minutes when something changed.",
+                    size: .compact
+                )
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        let now = Date.now
-                        ForEach(versions.changes) { change in
-                            entry(change, now: now)
-                        }
-                    }
+                PopoverScrollList(rows, spacing: TokenSpacing.m) { row in
+                    entry(row)
                 }
-                .frame(maxHeight: 360)
             }
             clearRow
         }
-        .padding(12)
-        .frame(width: 400)
+        .onChange(of: versions.changes, initial: true) { _, changes in
+            rows = VersionRowMapper.changes(changes, in: folder, now: .now)
+        }
         .task(id: folder) {
             await versions.loadChanges(in: folder)
         }
     }
 
-    private func entry(_ change: SnapshotChange, now: Date) -> some View {
-        let row = VersionRowMapper.model(for: change.snapshot, now: now)
-        return VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                Text(VersionRowMapper.summary(of: change))
-                    .fontWeight(row.isNamed ? .semibold : .regular)
+    private func entry(_ row: VersionChangeModel) -> some View {
+        VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
+            HStack(spacing: TokenSpacing.s) {
+                Text(row.summary)
+                    .font(row.isNamed ? TokenFont.rowTitle : TokenFont.body)
+                    .foregroundStyle(TokenColor.textPrimary)
                     .lineLimit(1)
-                Spacer(minLength: 4)
+                Spacer(minLength: TokenSpacing.xs)
                 if let badge = row.badge {
-                    ModelTag(model: badge)
+                    BlockChip(badge.text, systemImage: badge.systemImage, tint: badge.tint.color)
                 }
-                Text(change.snapshot.date.relativeDescription(to: now))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(row.date)
+                    .font(TokenFont.meta)
+                    .foregroundStyle(TokenColor.textSecondary)
             }
-            ForEach(Array(change.files.prefix(Self.shownFiles).enumerated()), id: \.offset) { _, file in
-                Button {
-                    onOpen(file.path)
-                } label: {
-                    Label(file.path.rawValue.dropFirst(folder.rawValue.count + 1).description, systemImage: icon(file.kind))
-                        .font(.caption)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(file.kind == .removed ? Color.secondary : Color.primary)
-                .disabled(file.kind == .removed)
+            .padding(.horizontal, TokenSpacing.m)
+            ForEach(row.files) { file in
+                fileRow(file)
             }
-            if change.files.count > Self.shownFiles {
-                Text("and \(change.files.count - Self.shownFiles) more")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if let more = row.more {
+                Text(more)
+                    .font(TokenFont.meta)
+                    .foregroundStyle(TokenColor.textSecondary)
+                    .padding(.horizontal, TokenSpacing.m)
             }
         }
+    }
+
+    private func fileRow(_ file: VersionChangeFile) -> some View {
+        BlockRow(height: TokenLayout.controlRegular) {
+            HStack(spacing: TokenSpacing.xs) {
+                Image(systemName: file.systemImage)
+                    .font(TokenFont.secondary)
+                    .foregroundStyle(TokenColor.textSecondary)
+                    .frame(width: TokenLayout.iconColumn)
+                    .accessibilityHidden(true)
+                Text(file.name)
+                    .font(TokenFont.secondary)
+                    .foregroundStyle(TokenColor.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .hintWhenTruncated(file.name)
+            }
+        }
+        .disabled(file.isRemoved)
+        .onTapGesture { open(file) }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { open(file) }
+    }
+
+    private func open(_ file: VersionChangeFile) {
+        guard file.isRemoved == false else { return }
+        onOpen(file.path)
     }
 
     @ViewBuilder
     private var clearRow: some View {
         if versions.confirmingClear == .folder(folder) {
-            InlineConfirmation(
-                "Remove every older version of \(folder.name)? Only the notes and files as they are now stay.",
-                confirmTitle: "Clear History",
-                confirmRole: .destructive,
-                onCancel: { versions.cancelClear() },
-                onConfirm: { Task { await versions.confirmClear() } }
-            )
+            BlockBanner(
+                role: .danger,
+                icon: "exclamationmark.triangle",
+                text: "Remove every older version of \(folder.name)? Only the notes and files as they are now stay."
+            ) {
+                BlockButton("Cancel", size: .small) { versions.cancelClear() }
+                BlockButton("Clear History", role: .destructive, size: .small) {
+                    Task { await versions.confirmClear() }
+                }
+            }
+            .onDisappear { versions.cancelClear() }
         } else {
-            Button("Clear History of \(folder.name)…", role: .destructive) {
+            BlockButton("Clear History of \(folder.name)…", size: .small) {
                 versions.requestClear(.folder(folder))
             }
-            .buttonStyle(.plain)
-            .font(.caption)
-            .foregroundStyle(Tint.red.color)
             .disabled(versions.isClearing)
-        }
-    }
-
-    private func icon(_ kind: ChangedFile.Kind) -> String {
-        switch kind {
-        case .added: "plus.circle"
-        case .changed: "pencil.circle"
-        case .removed: "minus.circle"
         }
     }
 }

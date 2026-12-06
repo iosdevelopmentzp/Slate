@@ -1,55 +1,77 @@
 import SwiftUI
 import SlateUI
 
-struct VersionRow: View {
+struct VersionRow<Trailing: View>: View {
     let model: VersionRowModel
     let isSelected: Bool
+    private let trailing: Trailing
 
-    @State private var isHovered = false
+    init(model: VersionRowModel, isSelected: Bool, @ViewBuilder trailing: () -> Trailing) {
+        self.model = model
+        self.isSelected = isSelected
+        self.trailing = trailing()
+    }
 
     var body: some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    if model.isNamed {
-                        Image(systemName: "bookmark.fill")
-                            .font(.caption2)
-                            .foregroundStyle(Theme.selection)
-                            .accessibilityHidden(true)
+        BlockRow(isSelected: isSelected, height: nil) {
+            HStack(spacing: TokenSpacing.s) {
+                VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
+                    HStack(spacing: TokenSpacing.xs) {
+                        if model.isNamed {
+                            Image(systemName: "bookmark.fill")
+                                .font(TokenFont.meta)
+                                .foregroundStyle(TokenColor.accent)
+                                .accessibilityHidden(true)
+                        }
+                        Text(model.title)
+                            .font(model.isNamed ? TokenFont.rowTitle : TokenFont.body)
+                            .foregroundStyle(TokenColor.textPrimary)
+                            .lineLimit(1)
                     }
-                    Text(model.title)
-                        .fontWeight(model.isNamed ? .semibold : .regular)
+                    Text(model.detail)
+                        .font(TokenFont.meta)
+                        .foregroundStyle(TokenColor.textSecondary)
                         .lineLimit(1)
                 }
-                Text(model.detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Spacer(minLength: TokenSpacing.xs)
+                if let badge = model.badge {
+                    BlockChip(badge.text, systemImage: badge.systemImage, tint: badge.tint.color)
+                }
             }
-            Spacer(minLength: 4)
-            if let badge = model.badge {
-                ModelTag(model: badge)
-            }
+            .padding(.vertical, TokenSpacing.s)
+        } trailing: {
+            trailing
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .softPill(isSelected: isSelected, isHovered: isHovered, radius: 6, base: .clear)
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
+extension VersionRow where Trailing == EmptyView {
+
+    init(model: VersionRowModel, isSelected: Bool) {
+        self.init(model: model, isSelected: isSelected) {
+            EmptyView()
+        }
+    }
+}
+
 #Preview("Light") {
-    VersionRow(model: .preview, isSelected: true)
-        .padding()
-        .frame(width: 240)
-        .preferredColorScheme(.light)
+    VStack(spacing: TokenSpacing.xxs) {
+        VersionRow(model: .preview, isSelected: true)
+        VersionRow(model: VersionRowModel(id: "b", title: "2 hr. ago", detail: "Oct 18, 2026 at 08:02", isNamed: false, badge: VersionRowMapper.agentBadge), isSelected: false)
+    }
+    .padding()
+    .frame(width: 260)
+    .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    VersionRow(model: .preview, isSelected: false)
-        .padding()
-        .frame(width: 240)
-        .preferredColorScheme(.dark)
+    VStack(spacing: TokenSpacing.xxs) {
+        VersionRow(model: .preview, isSelected: true)
+        VersionRow(model: VersionRowModel(id: "b", title: "2 hr. ago", detail: "Oct 18, 2026 at 08:02", isNamed: false, badge: VersionRowMapper.agentBadge), isSelected: false)
+    }
+    .padding()
+    .frame(width: 260)
+    .preferredColorScheme(.dark)
 }

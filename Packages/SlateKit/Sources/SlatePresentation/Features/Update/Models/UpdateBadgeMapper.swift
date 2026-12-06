@@ -17,6 +17,14 @@ enum UpdateBadgeMapper {
         }
     }
 
+    static func detailsTitle(for state: UpdateStore.State) -> String? {
+        switch state {
+        case .available: "New in Slate"
+        case .failed: "Update failed"
+        case .idle, .running: nil
+        }
+    }
+
     static func phaseTitle(_ phase: UpdateStatus.Phase) -> String {
         switch phase {
         case .fetching: "Getting changes"
@@ -35,6 +43,11 @@ enum UpdateBadgeMapper {
         let shown = commits.prefix(shownCommits).map(\.subject)
         let rest = commits.count - shown.count
         return rest > 0 ? shown + ["and \(rest) more"] : shown
+    }
+
+    static func logText(_ log: String) -> String {
+        let tail = logTail(log)
+        return tail.isEmpty ? "No log." : tail
     }
 
     static func logTail(_ log: String, lines count: Int = 40) -> String {

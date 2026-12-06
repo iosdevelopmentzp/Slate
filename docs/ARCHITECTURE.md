@@ -160,9 +160,9 @@ Packages/SlateKit/
       Features/Search/           SearchStore, Models/ (SearchResultRowModel, SearchResultMapper), Views/ (SearchResultsView, SearchResultRow)
       Features/Location/         Models/ (NoteLocationModel, NoteLocationMapper, LocationSegment, LocationItem, LocationActions), Views/ (NoteLocationBar, LocationPath, LocationSegmentButton, LocationMoreMenu): the folders of the open note or file in the top row of the note
       Features/Capture/          CaptureStore, Views/ (CaptureView, CaptureTextView)
-      Features/History/          HistoryStore, Views/
+      Features/History/          HistoryStore, VersionsStore, Models/ (VersionRowModel, VersionRowMapper, VersionChangeModel, VersionChangeFile, VersionPreview, ClearTarget), Views/ (HistoryView, ChangesView, FileVersionsView, VersionRow, DiffText, SaveVersionField, PopoverScrollList: the list of every popover, as tall as its rows up to 320 pt)
       Features/Settings/         SettingsStore, Views/ (SettingsView, GeneralSettingsView with Check-up, ShortcutSettingsView)
-      Features/Activity/         ActivityView
+      Features/Activity/         Models/ (ActivityRowModel, ActivityRowMapper), Views/ (ActivityView, ActivityRow)
       Features/Assistant/        AssistantStore, AssistantState, Views/ (AssistantMenu, AssistantCard) (ADR 0027)
     SlateComposition/            AppContainer, URLCommandParser, URLCommandHandler, ServicesProvider, LoginItem
     SlateTestSupport/            Spy<Port> per port, PortSpies, Ports+Spies, TemporaryDirectory, WaitUntil, TestError, VaultFixture (writes a sample vault into a temporary folder)

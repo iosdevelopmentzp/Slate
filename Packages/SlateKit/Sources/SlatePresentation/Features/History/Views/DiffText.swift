@@ -7,25 +7,28 @@ struct DiffText: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(mark(line.kind))
-                        .foregroundStyle(tint(line.kind))
-                        .frame(width: 10)
-                        .accessibilityHidden(true)
-                    Text(line.text.isEmpty ? " " : line.text)
-                        .foregroundStyle(line.kind == .same ? Color.secondary : Color.primary)
-                        .strikethrough(line.kind == .removed, color: tint(.removed).opacity(0.6))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .font(.system(.callout, design: .monospaced))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(line.kind == .same ? Color.clear : tint(line.kind).opacity(0.12))
-                .accessibilityLabel(label(line))
+            ForEach(lines.indices, id: \.self) { index in
+                row(lines[index])
             }
         }
         .textSelection(.enabled)
+    }
+
+    private func row(_ line: DiffLine) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: TokenSpacing.s) {
+            Text(mark(line.kind))
+                .foregroundStyle(tint(line.kind))
+                .frame(width: TokenSpacing.m)
+                .accessibilityHidden(true)
+            Text(line.text.isEmpty ? " " : line.text)
+                .foregroundStyle(line.kind == .same ? TokenColor.textSecondary : TokenColor.textPrimary)
+                .strikethrough(line.kind == .removed, color: tint(.removed))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(TokenFont.mono)
+        .padding(.horizontal, TokenSpacing.s)
+        .background(line.kind == .same ? Color.clear : tint(line.kind).opacity(TokenColor.tintFillOpacity))
+        .accessibilityLabel(label(line))
     }
 
     private func mark(_ kind: DiffLine.Kind) -> String {
@@ -38,9 +41,9 @@ struct DiffText: View {
 
     private func tint(_ kind: DiffLine.Kind) -> Color {
         switch kind {
-        case .same: .secondary
-        case .added: Tint.green.color
-        case .removed: Tint.red.color
+        case .same: TokenColor.textSecondary
+        case .added: TokenColor.success
+        case .removed: TokenColor.danger
         }
     }
 

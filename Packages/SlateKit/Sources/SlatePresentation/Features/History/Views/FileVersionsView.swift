@@ -6,40 +6,49 @@ struct FileVersionsView: View {
     @Environment(VersionsStore.self) private var versions
     let path: VaultPath
 
+    @State private var rows: [VersionRowModel] = []
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Versions of \(path.fileName)")
-                .font(.headline)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            if versions.isLoading, versions.fileVersions.isEmpty {
+        BlockPopover(title: "Versions of \(path.fileName)") {
+            if versions.isLoading, rows.isEmpty {
                 ProgressView().controlSize(.small)
-            } else if versions.fileVersions.isEmpty {
-                Text("No versions yet. Files larger than 50 MB are not kept.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+            } else if rows.isEmpty {
+                BlockEmpty(
+                    systemImage: "clock.arrow.circlepath",
+                    title: "No versions yet. Files larger than 50 MB are not kept.",
+                    size: .compact
+                )
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
-                        let now = Date.now
-                        ForEach(versions.fileVersions) { snapshot in
-                            HStack {
-                                VersionRow(model: VersionRowMapper.model(for: snapshot, now: now), isSelected: false)
-                                Button("Quick Look") { Task { await versions.quickLook(snapshot, of: path) } }
-                                Button("Restore") { Task { await versions.restoreFile(snapshot, of: path) } }
-                            }
-                            .controlSize(.small)
+                PopoverScrollList(rows, spacing: TokenSpacing.xxs) { row in
+                    VersionRow(model: row, isSelected: false) {
+                        HStack(spacing: TokenSpacing.xs) {
+                            BlockIconButton(systemImage: "eye", hint: "Quick Look") { quickLook(row.id) }
+                            BlockIconButton(systemImage: "arrow.uturn.backward", hint: "Restore this version") { restore(row.id) }
                         }
                     }
                 }
-                .frame(maxHeight: 280)
             }
         }
-        .padding(12)
-        .frame(width: 420)
+        .onChange(of: versions.fileVersions, initial: true) { _, snapshots in
+            rows = VersionRowMapper.models(for: snapshots, now: .now)
+        }
         .task(id: path) {
             await versions.loadFileVersions(path)
         }
+    }
+
+    private func quickLook(_ hash: String) {
+        guard let snapshot = snapshot(hash) else { return }
+        Task { await versions.quickLook(snapshot, of: path) }
+    }
+
+    private func restore(_ hash: String) {
+        guard let snapshot = snapshot(hash) else { return }
+        Task { await versions.restoreFile(snapshot, of: path) }
+    }
+
+    private func snapshot(_ hash: String) -> Snapshot? {
+        versions.fileVersions.first { $0.hash == hash }
     }
 }
 

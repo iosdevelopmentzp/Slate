@@ -4,28 +4,32 @@ import SlateUI
 struct BacklinksView: View {
     @Environment(BacklinksStore.self) private var store
 
+    @State private var rows: [BacklinkRowModel] = []
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(BacklinkRowMapper.hint(count: store.backlinks.count))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.top, 4)
-            ScrollView {
-                VStack(spacing: 2) {
-                    ForEach(store.backlinks.map(BacklinkRowMapper.model)) { model in
-                        BacklinkRow(model: model) { store.open(model.id) }
-                    }
+        BlockPopover(title: BacklinkRowMapper.title) {
+            if rows.isEmpty {
+                BlockEmpty(systemImage: "link", title: BacklinkRowMapper.emptyTitle, size: .compact)
+            } else {
+                PopoverScrollList(rows, spacing: TokenSpacing.xxs) { row in
+                    BacklinkRow(model: row)
                 }
             }
-            .frame(maxHeight: 360)
         }
-        .padding(8)
-        .frame(width: 380)
+        .onChange(of: store.backlinks, initial: true) { _, backlinks in
+            rows = BacklinkRowMapper.models(for: backlinks)
+        }
     }
 }
 
-#Preview {
+#Preview("Light") {
     BacklinksView()
         .previewEnvironment()
+        .preferredColorScheme(.light)
+}
+
+#Preview("Dark") {
+    BacklinksView()
+        .previewEnvironment()
+        .preferredColorScheme(.dark)
 }

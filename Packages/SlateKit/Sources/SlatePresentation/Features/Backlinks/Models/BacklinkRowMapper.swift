@@ -2,6 +2,13 @@ import Foundation
 import SlateDomain
 
 enum BacklinkRowMapper {
+    static let title = "Links here"
+    static let emptyTitle = "No notes link here."
+
+    static func models(for backlinks: [Backlink]) -> [BacklinkRowModel] {
+        backlinks.map(model)
+    }
+
     static func model(for backlink: Backlink) -> BacklinkRowModel {
         let folder = backlink.note.path.folder.replacingOccurrences(of: "/", with: " / ")
         return BacklinkRowModel(id: backlink.id, title: backlink.note.title, folder: folder, context: backlink.context)

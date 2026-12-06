@@ -6,17 +6,23 @@ struct SaveVersionField: View {
 
     @State private var name = ""
     @State private var isSaving = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: TokenSpacing.s) {
             TextField("Name this version", text: $name)
-                .textFieldStyle(.roundedBorder)
+                .focused($isFocused)
+                .blockField(isFocused: isFocused)
+                .overlay {
+                    RoundedRectangle(cornerRadius: TokenRadius.control, style: .continuous)
+                        .fill(TokenColor.cardFill)
+                        .allowsHitTesting(false)
+                }
                 .onSubmit(save)
                 .accessibilityLabel("Version name")
-            Button("Save Version", action: save)
+            BlockButton("Save Version", action: save)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
         }
-        .controlSize(.small)
     }
 
     private func save() {
@@ -33,6 +39,7 @@ struct SaveVersionField: View {
     SaveVersionField { _ in true }
         .padding()
         .frame(width: 320)
+        .background(TokenColor.page)
         .preferredColorScheme(.light)
 }
 
@@ -40,5 +47,6 @@ struct SaveVersionField: View {
     SaveVersionField { _ in true }
         .padding()
         .frame(width: 320)
+        .background(TokenColor.page)
         .preferredColorScheme(.dark)
 }
