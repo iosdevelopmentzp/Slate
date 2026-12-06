@@ -244,3 +244,4 @@ The orchestrator adds one line per squashed phase: the date, the phase, the comm
 - 2026-12-06, P13 previews, this commit: card previews and search excerpts are plain text without Markdown marks (ADR 0032); the index is rebuilt once.
 - 2026-12-06, P14 menus, this commit: one list of note commands for the Note menu and the card menu, live titles, grey commands with no note, Format sub-menus, the same words everywhere, and the main menu is built again only when it was lost.
 - 2026-12-06, P15 cleanup, this commit: the old blocks and Theme names are gone, check-layers.sh keeps the views on tokens and blocks, UX.md is revision 3, and the final pictures match P14. The new UI is built.
+- 2026-12-06, after P15, this commit: the path above the list title is removed by the owner's word, because it was always cut short (STATUS decision 246).

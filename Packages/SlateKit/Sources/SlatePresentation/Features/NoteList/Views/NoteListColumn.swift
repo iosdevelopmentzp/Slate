@@ -50,13 +50,8 @@ struct NoteListColumn: View {
 
     private var folderTitle: some View {
         let model = toolbarModel
-        return VStack(alignment: .leading, spacing: 0) {
-            if model.path.isEmpty == false {
-                path(model.path)
-            }
-            titleLine(model.title, count: model.count)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        return titleLine(model.title, count: model.count)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var resultsTitle: some View {
@@ -78,28 +73,6 @@ struct NoteListColumn: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .fixedSize()
-        }
-    }
-
-    private func path(_ parts: [ListToolbarPathPart]) -> some View {
-        HStack(spacing: TokenSpacing.xs) {
-            ForEach(parts) { part in
-                Button(part.name) {
-                    store.show(.showing(part.id))
-                }
-                .buttonStyle(.plain)
-                .font(TokenFont.secondary)
-                .foregroundStyle(TokenColor.textSecondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .hint("Show \(part.name)")
-                if part.id != parts.last?.id {
-                    Text(SearchResultMapper.pathSeparator.trimmingCharacters(in: .whitespaces))
-                        .font(TokenFont.meta)
-                        .foregroundStyle(TokenColor.textTertiary)
-                        .accessibilityHidden(true)
-                }
-            }
         }
     }
 

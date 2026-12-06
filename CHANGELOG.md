@@ -211,6 +211,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - `slate://open` with a title or an id that matches no note says "Slate found no such note".
 
 ### Removed
+- The path of parent folders above the list title. It was always cut short in a normal list width. The folder tree, Back and the path in the page toolbar still show where you are.
 - The panel under the menu bar icon, the "Open as window" button and `⇧⌘O`. The window replaces them.
 - Editor: the Markdown marks on screen, code colours, `[[` completion, moving and duplicating lines (`⌥↑` `⌥↓` `⌘D`), commenting code (`⌘/`) and Find and Replace in the menu (the find bar still has Replace).
 - Note kinds and the New menu, tasks, ticket and branch chips, status, `⌘⇧D`, Today and daily notes (`⌥⌘T`, `⌘[`, `⌘]`), snippets, meetings, tags and tag chips, Insert Template, saved searches, Open TODOs, the palette (`⌘K`), actions, Copy for Slack, Copy as Markdown, Save as HTML and PDF, Float on Top and note windows, the outline, ticket details, the Links and History pages of Settings, the history and push state and the Activity button in the footer. The files and the command line keep working; the code for them is in commit `545e0d6`.

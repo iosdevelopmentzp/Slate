@@ -5,20 +5,17 @@ import Testing
 
 @MainActor
 @Suite struct ListToolbarMapperTests {
-    @Test func aSubFolderShowsItsParentsAsAPath() {
+    @Test func aSubFolderShowsOnlyItsOwnName() {
         let model = ListToolbarMapper.model(source: .folder(FolderPath(rawValue: "Work/Meetings/Weekly")), noteCount: 4)
 
-        #expect(model.path.map(\.name) == ["Work", "Meetings"])
-        #expect(model.path.map(\.id.rawValue) == ["Work", "Work/Meetings"])
         #expect(model.title == "Weekly")
         #expect(model.count == "4 notes")
         #expect(model.changesFolder == FolderPath(rawValue: "Work/Meetings/Weekly"))
     }
 
-    @Test func aTopFolderHasNoPath() {
+    @Test func aTopFolderShowsItsName() {
         let model = ListToolbarMapper.model(source: .space(SpaceName(rawValue: "Work")), noteCount: 1)
 
-        #expect(model.path.isEmpty)
         #expect(model.title == "Work")
         #expect(model.count == "1 note")
         #expect(model.canSort)
