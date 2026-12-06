@@ -11,7 +11,10 @@ struct CLIContainer {
     let shell: ShellRunner
 
     init(options: VaultOptions) throws {
-        let keyValues = UserDefaultsKeyValueStore(suite: Self.appDomain) ?? UserDefaultsKeyValueStore()
+        try self.init(options: options, keyValues: UserDefaultsKeyValueStore(suite: Self.appDomain) ?? UserDefaultsKeyValueStore())
+    }
+
+    init(options: VaultOptions, keyValues: any KeyValueStore) throws {
         let path = options.vault ?? ProcessInfo.processInfo.environment["SLATE_VAULT"] ?? keyValues.string(forKey: "vault.path")
         guard let path, FileManager.default.fileExists(atPath: (path as NSString).expandingTildeInPath) else { throw CLIError.noVault }
         root = URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)

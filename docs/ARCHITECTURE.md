@@ -167,8 +167,8 @@ Packages/SlateKit/
       Features/Assistant/        AssistantStore, AssistantState, Views/ (AssistantMenuItems, AssistantQuestionField, AssistantCard, AssistantCardSlot) (ADR 0027)
     SlateComposition/            AppContainer, URLCommandParser, URLCommandHandler, ServicesProvider, LoginItem
     SlateTestSupport/            Spy<Port> per port, PortSpies, Ports+Spies, TemporaryDirectory, WaitUntil, TestError, VaultFixture (writes a sample vault into a temporary folder)
-    SlateCLI/                    SlateCommand (root, sub-commands from CommandGroups: +Notes, +System, and +Folders, +Items, +Plans, +Guide, empty until ADR 0033 fills them), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer;
-                                 MCPCommand (relay by default, `--worker` runs the server), MCPRelay, MCPWorker, ProcessMCPWorker, LineReader, JSONRPCLine, ExecutableStamp, MCPServerFactory, MCPToolCatalog (34 tools: coreTools, then +Folders, +Items, +Plans, +Guide, empty for now), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects; a tool not in its switch goes to +FolderTools, +ItemTools, +PlanTools, +GuideTools, each returns nil for a tool that is not its own), MCPArguments, MCPArgumentCheck
+    SlateCLI/                    SlateCommand (root, sub-commands from CommandGroups: +Notes, +System, +Folders (FolderCommand and one Folder<Name>Command per sub-command), and +Items, +Plans, +Guide, empty until ADR 0033 fills them), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer (+Edits: `apply` of a plan), VaultCommand (a command that runs on a given container), VaultLookup (a note by id, path, link or title; a folder by path, absolute path or link), EditOptions (`--dry-run`), EditOutput (the answer of a changing command), EditRefused, FolderListing, FolderLookArguments;
+                                 MCPCommand (relay by default, `--worker` runs the server), MCPRelay, MCPWorker, ProcessMCPWorker, LineReader, JSONRPCLine, ExecutableStamp, MCPServerFactory, MCPToolCatalog (37 tools: coreTools, then +Folders with create_folder, delete_folder, set_folder_look, and +Items, +Plans, +Guide, empty for now), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects; a tool not in its switch goes to +FolderTools, +ItemTools, +PlanTools, +GuideTools, each returns nil for a tool that is not its own), MCPArguments, MCPArgumentCheck
   Tests/
     SlateDomainTests/ SlateDataTests/ (+ Integration/) SlateEditorTests/ SlateUITests/ SlatePresentationTests/
 Scripts/
@@ -216,6 +216,11 @@ Same as DevHub:
 | `Snapshot` | `hash`, `date`, `message` |
 | `TrashItem` | `path`, `originalPath`, `trashedAt` |
 | `LinkPattern`, `SmartView`, `ActionDefinition`, `IssueDetails` | per `STORAGE-FORMAT.md` section 7 |
+| `SpaceIcon` | ADR 0033: the 16 icons a person can pick for a top-level folder, `symbol` (the SF Symbol name kept in `spaces.json`) and `name` (`star`); `named(_:)` takes either. `FolderIcon` in Presentation keeps the titles |
+| `SpacePlace` | ADR 0033: `.before(SpaceName)`, `.after(SpaceName)`, `.first`, `.last` |
+| `VaultEdit`, `VaultEditPlan` | ADR 0033: one change of the notes folder (`folder.new`, `folder.rename`, `folder.move`, `folder.delete`, `folder.look`, `folder.order`, `note.move`, `note.rename`, `note.trash`, `note.restore`, `note.pin`, `file.move`, `file.rename`, `file.trash`; `kind` is the name of the step) and a list of them |
+| `VaultTree` | ADR 0033: a picture of the notes folder for the planner: the spaces config (look, order, projects, the default folder), the sub-folders, the notes, the other files, the original paths of the trashed notes |
+| `VaultEditPreview`, `VaultEditReport` | ADR 0033: per step the resolved step, the refusal or the result, `from`, `to`, the numbers of notes and files and `linksChanged`; the report adds `result` (`done`, `would run`, `refused`, `not run`) and `versions` (`kept`, `off`) |
 
 Models hold no `Color`, no SF Symbol chosen by the app (an icon name read from a config file is data and stays), no display strings.
 
@@ -284,6 +289,8 @@ The code has twenty-four ports: `keyValues`, `files`, `index`, `builder`, `watch
 | `AgentGuide` | S5: the text of the `CLAUDE.md` / `AGENTS.md` block, its markers and the registration line |
 | `ImageTypePolicy` | S5: PNG, JPEG, GIF, WebP or HEIC from the first bytes |
 | `NoteLinkPolicy` | S5: `slate://open?id=<id>` for Copy Link and `open_in_slate` |
+| `VaultEditPlanner` | ADR 0033: `preview(plan, tree:)` checks each step on the tree in memory, so a later step sees an earlier one; it resolves names without regard to case, keeps the rules of the app (the default folder, projects, protected folders, free names) and gives a refusal sentence (`VaultEditError`, `VaultError`) or the result per step. It is the dry run |
+| `SpaceOrderPolicy` | ADR 0033: the place of a top-level folder inside its group (folders or projects): `reordered(_:moving:to:)`, the neighbour for a move by one (`place(of:by:in:)`), the position shown in a list |
 
 Every policy has a test file with fixtures.
 
@@ -328,6 +335,10 @@ Every policy has a test file with fixtures.
 | `RestoreVersionUseCase` | history, save | write the old content through `SaveNoteUseCase` |
 | `RunActionUseCase` | actions, files, index | environment from the note, output routing |
 | `CleanAttachmentsUseCase` | index, attachments | unreferenced files to trash |
+| `ReadVaultTreeUseCase` | files, config, trash | ADR 0033: reads the `VaultTree` |
+| `ApplyVaultEditsUseCase` | readTree, `VaultEditSteps`, snapshot | ADR 0033: `preview(plan)` and `execute(plan, dryRun:, message:)`. A refused step or a dry run writes nothing. Else it keeps a version, runs each step through the use cases of the app (`VaultEditSteps`: `CreateSpace`, `CreateFolder`, `RenameSpace`, `RenameFolder`, `MoveFolder`, `DeleteSpace`, `DeleteFolder`, `SetSpaceLook`, `ReorderSpace`, `MoveNote`, `RenameNote`, `TrashNote`, `RestoreNote`, `UpdateHeader`, `MoveFile`, `trashFile`), stops at the first step that fails on disk, and keeps a version with the message. Used by the CLI and `slate mcp` |
+| `SetSpaceLookUseCase`, `ReorderSpaceUseCase` | config | ADR 0033: read `spaces.json` fresh, change the colour, the icon or the place of one top-level folder, save. `VaultStore` uses them too, so the app keeps a change made by a command a moment before |
+| `MoveFileUseCase` | files | ADR 0033: moves or renames a file that is not a note (`FileNamePolicy.renamed` keeps the extension); refuses a taken name without regard to case and a name ending in `.md`. `FolderFilesStore.commitRename` uses it |
 | `ResolveConflictVersionUseCase` | cloud, files, index | keep current, keep other, keep both |
 
 A one-step action (search, list, load) is not a use case: the store calls the port. Use cases never log, toast or touch UI state.

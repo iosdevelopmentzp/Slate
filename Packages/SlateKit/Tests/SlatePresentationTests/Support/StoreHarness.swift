@@ -39,6 +39,8 @@ final class StoreHarness {
         startTask: useCases.startTask,
         importFolder: useCases.importFolder,
         linkRepository: useCases.linkRepository,
+        setSpaceLook: useCases.setSpaceLook,
+        reorderSpace: useCases.reorderSpace,
         store: keyValues,
         navigator: navigator,
         toaster: toaster,
@@ -65,6 +67,7 @@ final class StoreHarness {
     )
     lazy var files = FolderFilesStore(
         files: ports.files,
+        moveFile: useCases.moveFile,
         workspace: ports.workspace,
         exporter: ports.exporter,
         navigator: navigator,

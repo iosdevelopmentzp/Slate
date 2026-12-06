@@ -80,6 +80,20 @@ import Testing
         #expect(files.files.map(\.path.fileName) == ["first crash.log"])
     }
 
+    @Test func aRenameToATakenNameIsRefusedAndKeepsTheFile() async {
+        harness.spies.files.seed(log, "boom")
+        harness.spies.files.seed(VaultPath(rawValue: "Tasks/ABC-123 Login/Old.log"), "old")
+        await files.show(folder)
+
+        files.startRename(log)
+        files.draftName = "old"
+        let done = await files.commitRename()
+
+        #expect(done == false)
+        #expect(harness.toaster.text == "Tasks/ABC-123 Login already has old.log. Choose another name.")
+        #expect(harness.spies.files.paths.contains(log))
+    }
+
     @Test func emptyNameIsRefused() async {
         harness.spies.files.seed(log, "boom")
         await files.show(folder)

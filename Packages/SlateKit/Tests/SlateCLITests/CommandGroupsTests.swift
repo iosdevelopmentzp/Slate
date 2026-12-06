@@ -5,7 +5,7 @@ import Testing
 struct CommandGroupsTests {
     @Test func theCommandsAreTheSameAsBefore() {
         let names = SlateCommand.configuration.subcommands.map { $0._commandName }
-        #expect(names == ["new", "open", "append", "today", "search", "list", "path", "project", "task", "mcp", "version"])
+        #expect(names == ["new", "open", "append", "today", "search", "list", "path", "project", "task", "folder", "mcp", "version"])
     }
 
     @Test func theToolsAreTheSumOfTheAreas() {

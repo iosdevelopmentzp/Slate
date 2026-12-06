@@ -221,6 +221,42 @@ import Testing
         try await waitUntil { vault.spaces.map(\.folder.rawValue) == ["Only"] }
     }
 
+    @Test func aColourWrittenFromOutsideShowsAfterSpacesChanged() async throws {
+        await vault.refresh()
+        var outside = harness.spies.config.config
+        outside.spaces[2].color = .green
+        harness.spies.config.config = outside
+
+        harness.events.post(.spacesChanged)
+
+        try await waitUntil { vault.config.space(SpaceName(rawValue: "Notes"))?.color == .green }
+    }
+
+    @Test func aColourClickKeepsAColourWrittenFromOutside() async {
+        await vault.refresh()
+        var outside = harness.spies.config.config
+        outside.spaces[2].color = .green
+        harness.spies.config.config = outside
+
+        await vault.setColor(.pink, for: SpaceName(rawValue: "Inbox"))
+
+        #expect(harness.spies.config.config.space(SpaceName(rawValue: "Notes"))?.color == .green)
+        #expect(harness.spies.config.config.space(SpaceName(rawValue: "Inbox"))?.color == .pink)
+        #expect(vault.config.space(SpaceName(rawValue: "Notes"))?.color == .green)
+    }
+
+    @Test func anOrderClickKeepsAnIconWrittenFromOutside() async {
+        await vault.refresh()
+        var outside = harness.spies.config.config
+        outside.spaces[0].icon = "star.fill"
+        harness.spies.config.config = outside
+
+        await vault.move(SpaceName(rawValue: "Tasks"), by: -1)
+
+        #expect(harness.spies.config.config.spaces.prefix(2).map(\.folder.rawValue) == ["Tasks", "Inbox"])
+        #expect(harness.spies.config.config.spaces[1].icon == "star.fill")
+    }
+
     @Test func newFolderStartsWithAFreeNameAndCommitMakesIt() async {
         await vault.create(named: "New folder")
 

@@ -61,13 +61,14 @@ import Testing
         return try object(answer.text)["id"] as? String ?? ""
     }
 
-    @Test func theCatalogHasTheThirtyFourTools() {
+    @Test func theCatalogHasTheThirtySevenTools() {
         #expect(MCPToolCatalog.tools.map(\.name) == [
             "list_folders", "list_notes", "search_notes", "read_note", "read_section", "list_backlinks", "create_note", "append_to_note",
             "replace_in_note", "update_section", "update_note", "batch_edit", "move_note", "rename_note", "trash_note", "list_trash", "restore_note",
             "move_folder", "attach_image", "open_in_slate",
             "project_context", "start_task", "set_task_status", "list_questions", "answer_question", "set_plan_item", "log_progress", "add_file", "list_files",
             "read_file", "replace_in_file", "update_file", "trash_file", "save_version",
+            "create_folder", "delete_folder", "set_folder_look",
         ])
         #expect(MCPToolCatalog.tools.allSatisfy { ($0.description ?? "").isEmpty == false })
     }
@@ -237,6 +238,11 @@ import Testing
         #expect(folders.map { $0["folder"] as? String } == ["Notes", "Work", "Work/Clients"])
         #expect(folders.map { $0["notes"] as? Int } == [1, 0, 0])
         #expect(folders.map { $0["writable"] as? Bool } == [true, false, false])
+        #expect(folders.map { $0["position"] as? Int } == [1, 2, nil])
+        #expect(folders.map { $0["project"] as? Bool } == [false, false, false])
+        #expect(folders.map { $0["default"] as? Bool } == [true, false, false])
+        #expect(folders.first?["color"] as? String == "blue")
+        #expect(folders.last?["icon"] == nil)
     }
 
     @Test func createNoteWritesAHeaderAndRecordsTheChange() async throws {
@@ -787,5 +793,73 @@ import Testing
 
         #expect(answer.isError)
         #expect(FileManager.default.fileExists(atPath: vault.url.appendingPathComponent("Notes/Old/Plan.md").path))
+    }
+
+    @Test func aTopLevelFolderMovesIntoAnAllowedFolder() async throws {
+        try await allow(AgentPermissions(writableFolders: ["Notes", "Work"]))
+
+        let answer = await call("move_folder", ["folder": "Work", "to": "Notes/Work"])
+
+        #expect(answer.isError == false, "\(answer.text)")
+        #expect(try object(answer.text)["folder"] as? String == "Notes/Work")
+        #expect(FileManager.default.fileExists(atPath: vault.path("Notes/Work/Clients")))
+        #expect(try await ports.config.spaces().space(SpaceName(rawValue: "Work")) == nil)
+    }
+
+    @Test func aFolderMovesToTheTopLevel() async throws {
+        try await allow(AgentPermissions(writableFolders: ["Notes", "Old"]))
+        try await create("Plan", in: "Notes/Old")
+
+        let answer = await call("move_folder", ["folder": "Notes/Old", "to": "Old"])
+
+        #expect(answer.isError == false, "\(answer.text)")
+        #expect(FileManager.default.fileExists(atPath: vault.path("Old/Plan.md")))
+    }
+
+    @Test func createFolderMakesItWhereAgentsMayWrite() async throws {
+        let made = await call("create_folder", ["folder": "notes/Archive/2026"])
+        let refused = await call("create_folder", ["folder": "Work/Archive"])
+        let twice = await call("create_folder", ["folder": "Notes/Archive"])
+
+        #expect(made.isError == false, "\(made.text)")
+        #expect(try object(made.text)["folder"] as? String == "Notes/Archive/2026")
+        #expect(FileManager.default.fileExists(atPath: vault.path("Notes/Archive/2026")))
+        #expect(refused.isError)
+        #expect(refused.text.hasPrefix("Agents may not change notes in Work/Archive."))
+        #expect(FileManager.default.fileExists(atPath: vault.path("Work/Archive")) == false)
+        #expect(twice.isError)
+        #expect(try await ports.agentChanges.changes(after: .distantPast).map(\.tool) == ["create_folder"])
+    }
+
+    @Test func deleteFolderNeedsTheTrashAndGivesTheNotesToTheParent() async throws {
+        try await create("Plan", in: "Notes/Old")
+
+        let refused = await call("delete_folder", ["folder": "Notes/Old"])
+        try await allow(AgentPermissions(writableFolders: ["Notes"], allowTrash: true))
+        let deleted = await call("delete_folder", ["folder": "Notes/Old"])
+
+        #expect(refused.isError)
+        #expect(refused.text.hasPrefix("Agents may not move notes to the Trash."))
+        #expect(deleted.isError == false, "\(deleted.text)")
+        #expect(FileManager.default.fileExists(atPath: vault.path("Notes/Plan.md")))
+        #expect(FileManager.default.fileExists(atPath: vault.path("Notes/Old")) == false)
+    }
+
+    @Test func setFolderLookChangesOnlyAnAllowedTopLevelFolder() async throws {
+        let set = await call("set_folder_look", ["folder": "Notes", "color": "Green", "icon": "Star"])
+        let sub = await call("set_folder_look", ["folder": "Work/Clients", "color": "red"])
+        let forbidden = await call("set_folder_look", ["folder": "Work", "color": "red"])
+        let unknown = await call("set_folder_look", ["folder": "Notes", "color": "gold"])
+
+        #expect(set.isError == false, "\(set.text)")
+        let notes = try await ports.config.spaces().space(SpaceName(rawValue: "Notes"))
+        #expect(notes?.color == .green)
+        #expect(notes?.icon == "star.fill")
+        #expect(sub.isError)
+        #expect(sub.text.hasPrefix("Only top-level folders"))
+        #expect(forbidden.isError)
+        #expect(unknown.isError)
+        #expect(unknown.text.hasPrefix("gold is not a colour of Slate."))
+        #expect(try await ports.config.spaces().space(SpaceName(rawValue: "Work"))?.color == .blue)
     }
 }

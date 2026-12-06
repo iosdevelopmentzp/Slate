@@ -48,6 +48,11 @@ package struct UseCases: Sendable {
     package let openTarget: OpenTargetUseCase
     package let agentGuide: AgentGuideWriter
     package let backlinks: BacklinksUseCase
+    package let readTree: ReadVaultTreeUseCase
+    package let setSpaceLook: SetSpaceLookUseCase
+    package let reorderSpace: ReorderSpaceUseCase
+    package let moveFile: MoveFileUseCase
+    package let applyEdits: ApplyVaultEditsUseCase
 
     package init(ports: Ports) {
         create = CreateNoteUseCase(files: ports.files, index: ports.index, builder: ports.builder, templates: ports.templates, config: ports.config, keyValues: ports.keyValues, clock: ports.clock)
@@ -97,5 +102,33 @@ package struct UseCases: Sendable {
         logProgress = LogProgressUseCase(append: append, archive: ArchiveTaskLogUseCase(files: ports.files, save: save, create: create), clock: ports.clock)
         askAssistant = AskAssistantUseCase(assistant: ports.assistant)
         linkRepository = LinkRepositoryUseCase(config: ports.config, repositories: ports.repositories, setProject: setProject)
+        readTree = ReadVaultTreeUseCase(files: ports.files, config: ports.config, trash: ports.trash)
+        setSpaceLook = SetSpaceLookUseCase(config: ports.config)
+        reorderSpace = ReorderSpaceUseCase(config: ports.config)
+        moveFile = MoveFileUseCase(files: ports.files)
+        applyEdits = ApplyVaultEditsUseCase(
+            readTree: readTree,
+            steps: VaultEditSteps(
+                files: ports.files,
+                config: ports.config,
+                trash: ports.trash,
+                createSpace: createSpace,
+                createFolder: createFolder,
+                renameSpace: renameSpace,
+                renameFolder: renameFolder,
+                moveFolder: moveFolder,
+                deleteSpace: deleteSpace,
+                deleteFolder: deleteFolder,
+                setLook: setSpaceLook,
+                reorder: reorderSpace,
+                moveNote: move,
+                renameNote: rename,
+                trashNote: trash,
+                restoreNote: restore,
+                updateHeader: updateHeader,
+                moveFile: moveFile
+            ),
+            snapshot: snapshot
+        )
     }
 }

@@ -45,6 +45,8 @@ final class VaultStore {
     @ObservationIgnored private let startTask: StartTaskUseCase
     @ObservationIgnored private let importFolder: ImportFolderUseCase
     @ObservationIgnored private let linkRepository: LinkRepositoryUseCase
+    @ObservationIgnored private let setSpaceLook: SetSpaceLookUseCase
+    @ObservationIgnored private let reorderSpace: ReorderSpaceUseCase
     @ObservationIgnored private let store: any KeyValueStore
     @ObservationIgnored private let navigator: Navigator
     @ObservationIgnored private let toaster: Toaster
@@ -71,6 +73,8 @@ final class VaultStore {
         startTask: StartTaskUseCase,
         importFolder: ImportFolderUseCase,
         linkRepository: LinkRepositoryUseCase,
+        setSpaceLook: SetSpaceLookUseCase,
+        reorderSpace: ReorderSpaceUseCase,
         store: any KeyValueStore,
         navigator: Navigator,
         toaster: Toaster,
@@ -93,6 +97,8 @@ final class VaultStore {
         self.startTask = startTask
         self.importFolder = importFolder
         self.linkRepository = linkRepository
+        self.setSpaceLook = setSpaceLook
+        self.reorderSpace = reorderSpace
         self.store = store
         expanded = Set((store.strings(forKey: Keys.expanded) ?? []).map(FolderPath.init(rawValue:)))
         self.navigator = navigator
@@ -549,24 +555,25 @@ final class VaultStore {
     }
 
     func move(_ space: SpaceName, by offset: Int) async {
-        guard let index = config.spaces.firstIndex(where: { $0.folder == space }), let target = neighbor(of: index, by: offset) else { return }
-        var updated = config
-        updated.spaces.swapAt(index, target)
-        await save(updated)
+        guard canMove(space, by: offset) else { return }
+        await apply("Cannot move the folder") { [reorderSpace] in try await reorderSpace.execute(space, by: offset) }
     }
 
     func setIcon(_ icon: String, for space: SpaceName) async {
-        var updated = config
-        guard let index = updated.spaces.firstIndex(where: { $0.folder == space }) else { return }
-        updated.spaces[index].icon = icon
-        await save(updated)
+        await apply("Cannot change the icon") { [setSpaceLook] in try await setSpaceLook.execute(space, icon: icon) }
     }
 
     func setColor(_ color: SpaceColor, for space: SpaceName) async {
-        var updated = config
-        guard let index = updated.spaces.firstIndex(where: { $0.folder == space }) else { return }
-        updated.spaces[index].color = color
-        await save(updated)
+        await apply("Cannot change the colour") { [setSpaceLook] in try await setSpaceLook.execute(space, color: color) }
+    }
+
+    private func apply(_ failure: String, _ change: @Sendable () async throws -> SpacesConfig) async {
+        do {
+            let updated = try await change()
+            if updated != config { config = updated }
+        } catch {
+            activity.log(failure, detail: error.localizedDescription, outcome: .failure)
+        }
     }
 
     func setCaptureSpace(_ space: SpaceName) async {
@@ -576,14 +583,7 @@ final class VaultStore {
     }
 
     func canMove(_ space: SpaceName, by offset: Int) -> Bool {
-        guard let index = config.spaces.firstIndex(where: { $0.folder == space }) else { return false }
-        return neighbor(of: index, by: offset) != nil
-    }
-
-    private func neighbor(of index: Int, by offset: Int) -> Int? {
-        let group = config.spaces[index].isProject
-        let candidates = offset < 0 ? Array(config.spaces.indices.prefix(upTo: index).reversed()) : Array(config.spaces.indices.suffix(from: index + 1))
-        return candidates.first { config.spaces[$0].isProject == group }
+        SpaceOrderPolicy.place(of: space, by: offset, in: config.spaces) != nil
     }
 
     private func uniqueNewName() -> String {

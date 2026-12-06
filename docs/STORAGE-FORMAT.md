@@ -284,6 +284,10 @@ All files are JSON with a top-level `"version": 1` (`spaces.json`: 2, section 7.
 
 `color` is one of `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`; missing means `blue`. A folder on disk that is missing from the list is appended with `folder.fill`, `blue`, `note`. Deleting a folder in the app moves its notes to `captureSpace` and removes the entry.
 
+`icon` is an SF Symbol name. A person picks one of 16 in the app (`SpaceIcon`, ADR 0033): `folder.fill`, `star.fill`, `heart.fill`, `lightbulb.fill`, `book.fill`, `briefcase.fill`, `house.fill`, `cart.fill`, `airplane`, `graduationcap.fill`, `leaf.fill`, `music.note`, `camera.fill`, `gift.fill`, `hammer.fill`, `person.2.fill`. Slate also writes `square.and.pencil` (Drafts) and `shippingbox.fill` (a project), and keeps any other name it reads. Only top-level folders have an entry, so a sub-folder has no colour and no icon. The order of the list is the order in the sidebar, folders and projects each in their own group.
+
+The `slate folder` commands and the `slate mcp` folder tools change this file through the same Domain code as the app (`SetSpaceLookUseCase`, `ReorderSpaceUseCase`, the folder use cases): each reads the file fresh, changes one entry and writes it, so a change by the app and one by a command a moment later both stay. A running Slate sees the change through its folder watcher and reads the folders again.
+
 A project (ADR 0014) is a space whose entry has a `project` object:
 
 ```json

@@ -3,7 +3,7 @@ import MCP
 import SlateDomain
 
 struct MCPToolRunner: Sendable {
-    static let notePrefix = "slate://note/"
+    static let notePrefix = VaultLookup.notePrefix
 
     let root: URL
     let ports: Ports
@@ -26,7 +26,6 @@ struct MCPToolRunner: Sendable {
 
     private func run(_ name: String, _ arguments: MCPArguments) async throws -> String {
         switch name {
-        case "list_folders": try await listFolders()
         case "list_notes": try await listNotes(arguments)
         case "search_notes": try await searchNotes(arguments)
         case "read_note": try await readNote(arguments)
@@ -46,7 +45,6 @@ struct MCPToolRunner: Sendable {
         case "trash_note": try await trashNote(arguments)
         case "list_trash": try await listTrash()
         case "restore_note": try await restoreNote(arguments)
-        case "move_folder": try await moveFolder(arguments)
         case "attach_image": try await attachImage(arguments)
         case "open_in_slate": try await openInSlate(arguments)
         case "project_context": try await projectContext(arguments)
@@ -97,27 +95,12 @@ struct MCPToolRunner: Sendable {
         try await ports.config.agentPermissions()
     }
 
-    func notePath(id raw: String) async throws -> VaultPath {
-        let reference = Self.noteID(in: raw.trimmingCharacters(in: .whitespacesAndNewlines))
-        if let summary = try await ports.index.summary(id: NoteID(rawValue: reference)) {
-            return summary.path
-        }
-        if reference.lowercased().hasSuffix(".\(VaultPath.noteExtension)") {
-            return try AgentPathPolicy.notePath(from: reference, root: root)
-        }
-        let titled = try await ports.index.summaries(space: nil).filter { $0.title.caseInsensitiveCompare(reference) == .orderedSame }
-        guard titled.count == 1, let summary = titled.first else { throw AgentError.noteNotFound(raw) }
-        return summary.path
+    var lookup: VaultLookup {
+        VaultLookup(root: root, ports: ports)
     }
 
-    static func noteID(in reference: String) -> String {
-        if reference.hasPrefix(notePrefix) {
-            return String(reference.dropFirst(notePrefix.count)).removingPercentEncoding ?? reference
-        }
-        if reference.hasPrefix("slate://"), let id = URLComponents(string: reference)?.queryItems?.first(where: { $0.name == "id" })?.value {
-            return id
-        }
-        return reference
+    func notePath(id raw: String) async throws -> VaultPath {
+        try await lookup.notePath(id: raw)
     }
 
     func notePath(_ arguments: MCPArguments) async throws -> VaultPath {
@@ -131,16 +114,19 @@ struct MCPToolRunner: Sendable {
     }
 
     func folders() async throws -> [FolderPath] {
-        let spaces = try await ports.config.spaces().spaces.map { FolderPath(space: $0.folder) }
-        return (spaces + (try await ports.files.folders())).sorted { $0.rawValue.localizedStandardCompare($1.rawValue) == .orderedAscending }
+        try await lookup.folders()
     }
 
     func existingFolder(_ raw: String) async throws -> FolderPath {
-        let folder = try AgentPathPolicy.folder(from: raw, root: root)
-        guard let found = try await folders().first(where: { StemPolicy.isSame($0.rawValue, folder.rawValue) }) else {
-            throw AgentError.noFolder(raw)
-        }
-        return found
+        try await lookup.existingFolder(raw)
+    }
+
+    func resolvedFolder(_ raw: String) async throws -> (folder: FolderPath, exists: Bool) {
+        try await lookup.resolvedFolder(raw)
+    }
+
+    func knownCase(of folder: FolderPath) async throws -> FolderPath {
+        try await lookup.knownCase(of: folder)
     }
 
     func document(at path: VaultPath) async throws -> NoteDocument {

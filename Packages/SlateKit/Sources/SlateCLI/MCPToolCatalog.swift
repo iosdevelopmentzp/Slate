@@ -5,7 +5,7 @@ enum MCPToolCatalog {
     static let tools: [Tool] = coreTools + folderTools + itemTools + planTools + guideTools
 
     static let coreTools: [Tool] = [
-        tool("list_folders", "List the folders of the notes folder with the number of notes in each. writable says if agents may change notes there.", [:], required: [], readOnly: true),
+        tool("list_folders", "List the folders of the notes folder with the number of notes in each. writable says if agents may change notes there. A top-level folder also has its color, icon and position in the sidebar; project and default say if it is a project or the folder for new notes.", [:], required: [], readOnly: true),
         tool("list_notes", "List notes, newest first: id, title, folder, path, updated, pinned, the start of the text, and type, status and ticket for task notes. plainFile: true marks a Markdown file without a Slate header, like a copied README or a report kept as a resource.", [
             "folder": text("Only notes in this folder and its sub-folders, like Notes or Work/Clients."),
             "limit": number("At most this many notes. Default 50."),
@@ -75,9 +75,9 @@ enum MCPToolCatalog {
         tool("restore_note", "Bring a note back from the Trash of Slate to the folder it came from. When several trashed notes had the path, the newest one comes back.", [
             "path": text("The path the note had, from list_trash, like Notes/Groceries.md."),
         ], required: ["path"]),
-        tool("move_folder", "Move or rename a folder with its notes, files and sub-folders. Links to images keep working. Missing parent folders are made. Agents may do this only in folders the owner allows; a top-level folder or a project folder cannot be moved.", [
+        tool("move_folder", "Move or rename a folder with its notes, files and sub-folders, also a top-level folder. Links to images keep working. Missing parent folders are made. Agents may do this only in folders the owner allows; the default folder and a project stay at the top level.", [
             "folder": text("The folder to move, like Work/Clients/Old."),
-            "to": text("The new path of the folder, like Work/Archive/Old. Only the last part changes for a rename, like Work/Clients/Older."),
+            "to": text("The new path of the folder, like Work/Archive/Old. Only the last part changes for a rename, like Work/Clients/Older. A path with one part, like Old, puts the folder at the top level."),
         ], required: ["folder", "to"]),
         tool("attach_image", "Add an image to a note: under the line that has the text in after, at the end of a section when section is given, or else at the end of the note. With after, an image under a list item stays inside the list, and the numbers go on after it. Slate copies the image into _attachments. PNG, JPEG, GIF, HEIC or WebP, at most 50 MB.", [
             "id": note,

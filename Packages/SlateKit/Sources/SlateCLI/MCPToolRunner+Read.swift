@@ -2,19 +2,6 @@ import Foundation
 import SlateDomain
 
 extension MCPToolRunner {
-    func listFolders() async throws -> String {
-        let permissions = try await permissions()
-        let summaries = try await ports.index.summaries(space: nil)
-        let objects: [[String: Any]] = try await folders().map { folder in
-            [
-                "folder": folder.rawValue,
-                "notes": summaries.filter { folder.contains($0.path) }.count,
-                "writable": permissions.canWrite(in: folder),
-            ]
-        }
-        return json(objects)
-    }
-
     func listNotes(_ arguments: MCPArguments) async throws -> String {
         var summaries = try await ports.index.summaries(space: nil)
         if let raw = arguments.string("folder") {

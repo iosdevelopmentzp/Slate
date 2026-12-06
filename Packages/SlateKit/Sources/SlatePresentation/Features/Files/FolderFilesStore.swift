@@ -11,6 +11,7 @@ final class FolderFilesStore {
     var draftName = ""
 
     @ObservationIgnored private let store: any VaultFileStore
+    @ObservationIgnored private let moveFile: MoveFileUseCase
     @ObservationIgnored private let workspace: any WorkspaceOpening
     @ObservationIgnored private let exporter: any NoteExporting
     @ObservationIgnored private let navigator: Navigator
@@ -21,8 +22,9 @@ final class FolderFilesStore {
     @ObservationIgnored private let refreshTask = RefreshTask()
     @ObservationIgnored private var subscription: SubscriptionToken?
 
-    init(files: any VaultFileStore, workspace: any WorkspaceOpening, exporter: any NoteExporting, navigator: Navigator, toaster: Toaster, activity: ActivityLog, events: AppEvents, vaultRoot: URL) {
+    init(files: any VaultFileStore, moveFile: MoveFileUseCase, workspace: any WorkspaceOpening, exporter: any NoteExporting, navigator: Navigator, toaster: Toaster, activity: ActivityLog, events: AppEvents, vaultRoot: URL) {
         store = files
+        self.moveFile = moveFile
         self.workspace = workspace
         self.exporter = exporter
         self.navigator = navigator
@@ -137,9 +139,8 @@ final class FolderFilesStore {
         }
         cancelRename()
         guard name != path.fileName else { return true }
-        let target = VaultPath(rawValue: path.folder.isEmpty ? name : "\(path.folder)/\(name)")
         do {
-            try await store.move(from: path, to: target)
+            let target = try await moveFile.execute(path, name: name)
             if navigator.selectedFile == path {
                 navigator.select(file: target)
             }

@@ -60,6 +60,8 @@ package final class PresentationAssembly {
             startTask: useCases.startTask,
             importFolder: useCases.importFolder,
             linkRepository: useCases.linkRepository,
+            setSpaceLook: useCases.setSpaceLook,
+            reorderSpace: useCases.reorderSpace,
             store: ports.keyValues,
             navigator: navigator,
             toaster: toaster,
@@ -84,7 +86,7 @@ package final class PresentationAssembly {
             store: ports.keyValues,
             vaultRoot: vaultRoot
         )
-        files = FolderFilesStore(files: ports.files, workspace: ports.workspace, exporter: ports.exporter, navigator: navigator, toaster: toaster, activity: activity, events: events, vaultRoot: vaultRoot)
+        files = FolderFilesStore(files: ports.files, moveFile: useCases.moveFile, workspace: ports.workspace, exporter: ports.exporter, navigator: navigator, toaster: toaster, activity: activity, events: events, vaultRoot: vaultRoot)
         fileViewer = FileViewerStore(files: ports.files, activity: activity, events: events, vaultRoot: vaultRoot)
         search = SearchStore(index: ports.index, notes: noteList, navigator: navigator, clock: ports.clock, activity: activity, events: events)
         editor = EditorStore(

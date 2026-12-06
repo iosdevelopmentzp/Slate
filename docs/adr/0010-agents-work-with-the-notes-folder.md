@@ -32,7 +32,7 @@ Three layers, each useful on its own.
 
 | Tool | Input | Does |
 |---|---|---|
-| `list_folders` | — | folders with note counts |
+| `list_folders` | — | folders with note counts and `writable`; since ADR 0033 a top-level folder also has `color`, `icon`, `position` (its place in its group of the sidebar), and every folder `project` and `default` |
 | `list_notes` | `folder?`, `limit?`, `headings?` | summaries: id, title, folder, updated, pinned, preview, and type, status and ticket when set; `headings: true` adds the headings of each note |
 | `search_notes` | `query`, `folder?`, `limit?` | the app's search: titles and text, snippets; since ADR 0020 also the matching files after the notes, with `kind: file` |
 | `read_note` | `id` or `path` | the whole file (header and body) plus `hash` |
@@ -47,6 +47,10 @@ Three layers, each useful on its own.
 | `move_note` | `id`, `folder` | through `MoveNoteUseCase`. A missing folder is made when agents may write there (`createdFolder`); a folder that the move leaves empty is removed (`removedFolder`, ADR 0019) |
 | `rename_note` | `id`, `title` | through `RenameNoteUseCase`: the title, the file name and the `[[links]]` in other notes; the folder keeps its name |
 | `trash_note` | `id` | through `TrashNoteUseCase`; off by default (permissions below) |
+| `move_folder` | `folder`, `to` | ADR 0033: moves or renames a folder, a top-level folder too, through `ApplyVaultEditsUseCase` (a missing parent, the move, the rename as steps). The default folder and a project stay at the top level. Both places must be writable |
+| `create_folder` | `folder` | ADR 0033: makes a folder and its missing parents where agents may write |
+| `delete_folder` | `folder` | ADR 0033: as in the app, the notes go to the parent or to the default folder, other files to the macOS Trash; needs `allowTrash` and both places writable |
+| `set_folder_look` | `folder`, `color?`, `icon?` | ADR 0033: the colour and the icon of a top-level folder (`SpaceColor`, `SpaceIcon` by name or symbol) |
 | `set_plan_item` | `task`, `item`, `done?` | marks one checklist step of the Plan section done or open (`PlanPolicy`); `item` is the step number or a part of its text. `project_context` gives each task `plan` (done, total, next) and the current task every step |
 | `attach_image` | `id`, `base64 or path`, `caption?`, `section?` | imports into `_attachments/` and appends the image block at the end of the note or of the section; `placedAt` in the answer says where |
 | `open_in_slate` | `id` | opens the note in the app through `slate://open` |

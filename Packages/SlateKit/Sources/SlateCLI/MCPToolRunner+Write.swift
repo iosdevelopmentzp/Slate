@@ -132,33 +132,12 @@ extension MCPToolRunner {
         ])
     }
 
-    func resolvedFolder(_ raw: String) async throws -> (folder: FolderPath, exists: Bool) {
-        if let found = try? await existingFolder(raw) {
-            return (found, true)
-        }
-        return (try await knownCase(of: try AgentPathPolicy.folder(from: raw, root: root)), false)
-    }
-
     private func removeIfEmpty(_ folder: FolderPath?) async -> FolderPath? {
         guard let folder, folder.isSpace == false,
               (try? await ports.files.fileNames(inFolder: folder.rawValue).isEmpty) == true,
               (try? await ports.files.folders().contains { $0.parent == folder }) == false
         else { return nil }
         guard (try? await ports.files.removeFolder(folder)) != nil else { return nil }
-        return folder
-    }
-
-    func knownCase(of folder: FolderPath) async throws -> FolderPath {
-        let known = try await folders()
-        var parts = folder.components
-        var rest: [String] = []
-        while parts.isEmpty == false {
-            let candidate = parts.joined(separator: "/")
-            if let match = known.first(where: { StemPolicy.isSame($0.rawValue, candidate) }) {
-                return FolderPath(rawValue: ([match.rawValue] + rest).joined(separator: "/"))
-            }
-            rest.insert(parts.removeLast(), at: 0)
-        }
         return folder
     }
 
