@@ -46,7 +46,7 @@ Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), ag
 
 2026-12-06: phase `P15` cleanup, the last phase of the new UI. Nothing looks different: the old blocks and the old `Theme` names are gone, `Scripts/check-layers.sh` guards the look rules of `UX.md` revision 3, and the documents describe the app as it is (decision 245, manual checks 212 and 213). The new UI of ADR 0031 is complete.
 
-Next: the owner's manual checks (open from 40 on, new ones up to 213; check 212 is the order for the new UI), then the bench switch and the tuning work of plan section 3.2, then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
+Next: the owner's manual checks (open from 40 on, new ones up to 214; check 212 is the order for the new UI), then the bench switch and the tuning work of plan section 3.2, then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -410,6 +410,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 246. The list toolbar no longer shows the path of the parent folders above the title (the owner's word on 2026-12-06; this changes a part of decision 238 and ADR 0031 point 3). In a list of a normal width each part was cut to a few letters ("ios…live › Fe…res › TO…king"), so it took a line and said nothing. `ListToolbarPathPart` and `ListToolbarMapper.path(for:)` are gone; the toolbar has the title and the count on one line. The parents stay reachable by the folder tree, Back and the path in the page toolbar.
 
 247. Update Now did not restart Slate since phase `P0` (decision 230). `P0` made `Scripts/quit.sh` act only on the Debug build, and `install.sh` still called it to quit the installed Slate, so the old process kept running over the new files; `open` brought it to the front, and its badge stayed at "Installing" with the time since the start. `quit.sh` now takes the app and the bundle id (the Debug build by default), and `install.sh` passes `/Applications/Slate.app` and `local.slate.app`. An installed Slate that is stuck: quit it and open it again; it then runs the build on disk.
+
+248. After a scroll the buttons of the note banner (the agent banner's Got It and Show Changes, and the other banners) did nothing until the note was scrolled back (`P11` calm, decision 241). `EditorHeaderOverlay` moves up by the header height when the header folds, and the banner sits right above the overlay in `EditorPage`. `.clipped()` hides what is drawn outside a view, but not its hit area, and the page fill of the whole overlay stayed hit-testable over the banner. Now the header and its fill stop taking clicks together when folded (the bars keep their own fill), and the stack of the text and the overlay has `.contentShape(Rectangle())`, so nothing in it takes a click outside its frame.
 
 ## Next steps
 
@@ -822,6 +824,7 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 
 212. On the Release build, in light and dark mode, run the checks of the new UI in this order, one area at a time: the window (173 to 175), the sidebar (188 to 190), the list (185 to 187), search (191 to 193), the page (194 to 196), the blocks in the text (176 to 178), the place of a note (182, 183), the popovers (179 to 181), the keys (197 to 199), the calm page (200 to 202), the quick note, Settings and the first launch (203 to 205), previews (206, 207) and the menus (209 to 211). Checks 169 to 172 are about the tools and the foundation; skip them when the rest passes. Mark each one, or add a numbered gap.
 213. Nothing changed with the cleanup: hover a toolbar button and a sidebar row whose name is cut, and the hint bubble shows with its small soft shadow as before; open Versions of a note: the dates read "2 hr. ago" or "yesterday" as before.
+214. Open a note with the agent banner ("An agent changed this note"), scroll down until the title folds into the toolbar, and click Got It: the banner goes. Do the same with Show Changes, and check that the buttons of the page toolbar work while the title is folded (decision 248).
 
 ## Known gaps
 

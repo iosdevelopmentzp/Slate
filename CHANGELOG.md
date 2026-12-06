@@ -217,6 +217,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Note kinds and the New menu, tasks, ticket and branch chips, status, `⌘⇧D`, Today and daily notes (`⌥⌘T`, `⌘[`, `⌘]`), snippets, meetings, tags and tag chips, Insert Template, saved searches, Open TODOs, the palette (`⌘K`), actions, Copy for Slack, Copy as Markdown, Save as HTML and PDF, Float on Top and note windows, the outline, ticket details, the Links and History pages of Settings, the history and push state and the Activity button in the footer. The files and the command line keep working; the code for them is in commit `545e0d6`.
 
 ### Fixed
+- The buttons of the note banner (Got It, Show Changes, Restore) work again after you scroll a note. The folded header of the calm page lay over them without being seen and took the clicks.
 - Update Now works again. Since the new Debug build, the install did not quit the running Slate, so the old window stayed open with "Installing" and a growing time. The install now quits Slate, replaces it and opens the new one.
 - On a Retina screen a note could open one line above the place where you left it: the scroll stops half a point above the line, and Slate read the line above as the top line. It now looks one point lower.
 - The numbers next to the folders in the sidebar showed 0 until Slate was opened again: the sidebar read them once, before the notes were loaded, and was not told when they arrived. They now follow the notes.

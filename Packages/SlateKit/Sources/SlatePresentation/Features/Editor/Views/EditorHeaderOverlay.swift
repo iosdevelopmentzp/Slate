@@ -21,11 +21,12 @@ struct EditorHeaderOverlay<Header: View, Bars: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             header
                 .opacity(isFolded ? 0 : 1)
+                .background(TokenColor.page)
                 .allowsHitTesting(isFolded == false)
                 .accessibilityHidden(isFolded)
             bars
+                .background(TokenColor.page)
         }
-        .background(TokenColor.page)
         .offset(y: isFolded ? -headerHeight : 0)
         .animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: isFolded)
     }

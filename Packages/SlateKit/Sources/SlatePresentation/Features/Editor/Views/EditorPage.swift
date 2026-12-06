@@ -90,6 +90,7 @@ struct EditorPage: View {
                 }
             }
             .clipped()
+            .contentShape(Rectangle())
         }
         .frame(width: width, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .top)
