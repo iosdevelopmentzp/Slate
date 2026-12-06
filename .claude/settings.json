@@ -20,5 +20,11 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(Scripts/ui-shots.sh *)",
+      "Bash(SLATE_SHOTS_SKIP_BUILD=1 Scripts/ui-shots.sh *)"
+    ]
   }
 }
