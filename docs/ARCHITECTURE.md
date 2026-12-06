@@ -29,7 +29,7 @@ One local Swift package `Packages/SlateKit`, tools 6.2, Swift 6 language mode. T
 
 - `SlatePresentation` imports `SlateMocks` in one file only: `Shared/PresentationAssembly+Preview.swift`.
 - `SlateEditor` imports AppKit, SwiftUI, Foundation, Observation and, only under `Markdown/`, the `Markdown` product of swift-markdown. It knows nothing about notes, vaults or the index. This keeps the riskiest code replaceable.
-- The app target `Slate` is `Slate/SlateApp.swift` plus `Assets.xcassets` and `Slate.entitlements` (empty). It links the product `SlateComposition`.
+- The app target `Slate` is `Slate/SlateApp.swift` plus `Assets.xcassets` (the accent colour), `AppIcon.icon` (the app icon, an Icon Composer document that Xcode compiles into `Assets.car` and `AppIcon.icns`) and `Slate.entitlements` (empty). It links the product `SlateComposition`.
 
 ### 1.1 `Package.swift`
 
@@ -99,7 +99,8 @@ Slate/
   SlateApp.swift                 @main, Settings { EmptyView() }, @NSApplicationDelegateAdaptor(AppContainer.self)
 Config/Slate-Info.plist          CFBundleURLTypes (slate) and NSServices (Add to Slate); merged with the generated Info.plist
 Config/Slate-Debug-Info.plist    the Debug build: CFBundleURLTypes ($(SLATE_URL_SCHEME), slate-debug), no NSServices
-  Assets.xcassets
+  Assets.xcassets                AccentColor
+  AppIcon.icon                   the app icon (Icon Composer: icon.json and Assets/mark.svg)
   Slate.entitlements             empty
 Packages/SlateKit/
   Package.swift

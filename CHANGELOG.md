@@ -139,6 +139,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - The width of the list is draggable (260 to 420 points, double-click for the default) and remembered, and so is the sidebar (`⌘0` in the panel too).
 
 ### Changed
+- A new app icon: a white pen on an orange tile, drawn by macOS with its glass look, also in the dark, clear and tinted icon styles. If the Dock still shows the old icon after the update, run `killall Dock`.
 - The menus say what they will do (ADR 0031, phase `P14`). View says "Hide Folders" or "Show Folders" and "Hide Notes List" or "Show Notes List"; Full Width has a tick; Note says "Pin" or "Unpin" for the selected note. Commands that need a note are grey when no note is selected.
 - The Note menu has every command of the note card, in the same order: Pin, Move to (the folders show when you open it), Duplicate, Show in Finder, Copy Path, Copy Link, and then Versions, Find in Note (`⌥⌘F`, moved here from Edit), Export as PDF, Export as HTML and Move to Trash. The card menu has the same words and order.
 - The Format menu is shorter: Style, List and Insert are sub-menus; Quote, Callout, Bold, Italic, Strikethrough, Highlight, Text Colour and Format JSON stay at the top. The keys are the same.

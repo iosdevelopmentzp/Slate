@@ -8,7 +8,7 @@ Read first, in this order: this file, the `slate-map` skill, `docs/STATUS.md`, `
 
 ## Project
 
-- Xcode project `Slate.xcodeproj`, one app target `Slate`, macOS 26.4+, Swift 6 language mode, default actor isolation `MainActor`. The target holds only `Slate/SlateApp.swift` and `Assets.xcassets` and links the product `SlateComposition`. `SlateApp` hands the app delegate to `AppContainer` through `@NSApplicationDelegateAdaptor`.
+- Xcode project `Slate.xcodeproj`, one app target `Slate`, macOS 26.4+, Swift 6 language mode, default actor isolation `MainActor`. The target holds only `Slate/SlateApp.swift`, `Assets.xcassets` (the accent colour) and `AppIcon.icon` (the app icon, an Icon Composer document) and links the product `SlateComposition`. `SlateApp` hands the app delegate to `AppContainer` through `@NSApplicationDelegateAdaptor`.
 - `Config/Slate-Info.plist` (`INFOPLIST_FILE`) holds the `slate://` URL scheme and the "Add to Slate" service; Xcode merges the generated keys into it (`GENERATE_INFOPLIST_FILE` stays on).
 - Two bundle ids (ADR 0031 point 13). Release is `local.slate.app`, the installed Slate. Debug is `local.slate.app.debug`, named "Slate Debug", with `Config/Slate-Debug-Info.plist`: the `slate-debug://` scheme and no Services entry. `AppBuildPolicy` says a build is the installed app only with `local.slate.app`; every other build has its own settings and support folder (`~/Library/Application Support/Slate Debug/`), no update check, no default global shortcuts, and proposes `~/Slate Debug` as its notes folder. The `slate` command and `slate mcp` keep `local.slate.app`.
 - Local package `Packages/SlateKit` (tools 6.2, Swift 6). `project.pbxproj` holds the package reference.
@@ -39,7 +39,7 @@ Modules, one direction: `Composition → Presentation → Domain ← Data`; Pres
 
 | Path | Purpose |
 |---|---|
-| `Slate/` | App host: `SlateApp.swift` (`@main`, `@NSApplicationDelegateAdaptor(AppContainer.self)`) and `Assets.xcassets`. Nothing else |
+| `Slate/` | App host: `SlateApp.swift` (`@main`, `@NSApplicationDelegateAdaptor(AppContainer.self)`), `Assets.xcassets` and `AppIcon.icon`. Nothing else |
 | `Config/` | `Slate-Info.plist`: URL scheme and Services, merged with the generated Info.plist |
 | `Packages/SlateKit/Sources/SlateDomain/` | models, values, ports, policies, codec, use cases, `Ports`, `UseCases` |
 | `…/SlateData/` | live ports: `Files/`, `Index/` (GRDB and FTS5), `Watch/`, `Shell/`, `History/`, `Capture/`, `Secrets/`, `Persistence/`, `System/` (AppKit only here), `Assembly/Ports+Live.swift` |

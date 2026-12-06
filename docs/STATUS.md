@@ -46,7 +46,7 @@ Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), ag
 
 2026-12-06: phase `P15` cleanup, the last phase of the new UI. Nothing looks different: the old blocks and the old `Theme` names are gone, `Scripts/check-layers.sh` guards the look rules of `UX.md` revision 3, and the documents describe the app as it is (decision 245, manual checks 212 and 213). The new UI of ADR 0031 is complete.
 
-Next: the owner's manual checks (open from 40 on, new ones up to 215; check 212 is the order for the new UI), then the bench switch and the tuning work of plan section 3.2, then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
+Next: the owner's manual checks (open from 40 on, new ones up to 216; check 212 is the order for the new UI), then the bench switch and the tuning work of plan section 3.2, then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -414,6 +414,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 248. After a scroll the buttons of the note banner (the agent banner's Got It and Show Changes, and the other banners) did nothing until the note was scrolled back (`P11` calm, decision 241). `EditorHeaderOverlay` moves up by the header height when the header folds, and the banner sits right above the overlay in `EditorPage`. `.clipped()` hides what is drawn outside a view, but not its hit area, and the page fill of the whole overlay stayed hit-testable over the banner. Now the header and its fill stop taking clicks together when folded (the bars keep their own fill), and the stack of the text and the overlay has `.contentShape(Rectangle())`, so nothing in it takes a click outside its frame.
 
 249. Settings → General has an Updates group (the owner's word on 2026-12-06). `SettingsUpdatesSection` reads `UpdateStore` and shows the model of `UpdateSettingsMapper`: the version (`InstalledBuild.shortCommit`), one caption with the state, Check Now, and Update Now when an update is ready. `UpdateStore` now publishes `build`, `isChecking` and `lastError` (they were hidden from observation); `checkNow()` sets `isChecking` while it runs and says "Slate could not check for updates." when the check failed, where it said "Slate is up to date." before. A copy with no `installed.json` (the Debug build, which never starts the update loop) says it does not check, and Check Now is grey. The automatic check every five minutes and Slate → Check for Updates stay. Tests: `UpdateSettingsMapperTests`, two new cases in `UpdateStoreTests`.
+
+250. A new app icon, direction A of the owner's icon series (the owner's word on 2026-12-06). `Slate/AppIcon.icon` is an Icon Composer document (`icon.json` with an orange gradient fill and one glass layer, `Assets/mark.svg`, a white pen); `Assets.xcassets/AppIcon.appiconset` is gone and `AccentColor` stays. The synchronized folder picks the document up with no change to `project.pbxproj`; `ASSETCATALOG_COMPILER_APPICON_NAME` stays `AppIcon`. The Release build has `CFBundleIconName` and `CFBundleIconFile` `AppIcon`, `Assets.car` and `AppIcon.icns`. The Debug build gets the same icon. Signing did not change: `install.sh` already signs the installed copy with the identity in `~/.config/slate/sign-identity` (ADR 0003 amendment), and the Debug build has its own bundle id since `P0`.
 
 ## Next steps
 
@@ -828,6 +830,7 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 213. Nothing changed with the cleanup: hover a toolbar button and a sidebar row whose name is cut, and the hint bubble shows with its small soft shadow as before; open Versions of a note: the dates read "2 hr. ago" or "yesterday" as before.
 214. Open a note with the agent banner ("An agent changed this note"), scroll down until the title folds into the toolbar, and click Got It: the banner goes. Do the same with Show Changes, and check that the buttons of the page toolbar work while the title is folded (decision 248).
 215. Open Settings → General → Updates: it shows "Version" with the short commit of the installed Slate. Click Check Now: the caption says "Checking for updates…" with a small spinner, then "Slate is up to date." or "An update is ready: N changes." with Update Now; Update Now installs it as the sidebar button does (decision 249).
+216. After the update, the Dock, Finder, the app switcher (`⌘Tab`) and Settings show the new icon: a white pen on an orange tile. If the Dock keeps the old one, run `killall Dock`. Try Light, Dark and Tinted in System Settings → Appearance → Icon and widget style (decision 250).
 
 ## Known gaps
 

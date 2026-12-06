@@ -18,7 +18,7 @@ enforces the direction `Composition → Presentation → Domain ← Data`, Prese
 | `SlateCLI` | Domain, Data, ArgumentParser | nonisolated | the `slate` command |
 
 - Presentation imports `SlateMocks` only in `Shared/PresentationAssembly+Preview.swift`.
-- `Slate/` (the app host) holds only `SlateApp.swift` and `Assets.xcassets`. No `.shared` anywhere.
+- `Slate/` (the app host) holds only `SlateApp.swift`, `Assets.xcassets` and `AppIcon.icon`. No `.shared` anywhere.
 
 Access: `package` on everything another module uses (types, members, nested types, statics, `package var body`).
 Internal inside a module. `public` only on `AppContainer`, its `init()` and its `NSApplicationDelegate` methods. A struct built in another module
