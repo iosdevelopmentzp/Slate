@@ -258,6 +258,8 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Quick Look shows the image again when you open it from the panel. The preview opened under the panel, so it looked empty; now it opens above every Slate window.
 
 ### Infrastructure
+- The new UI is complete (ADR 0031, phase `P15`): nothing looks different, but the old building blocks of the screens and the old colour names (`Theme`) are gone, so every screen uses the same tokens and shared blocks. `Scripts/check-layers.sh` now stops the build when a view types its own corner radius, opacity, font size, motion or shadow, uses the slow system tooltip, makes a date or number formatter of its own, or filters all notes; each run also tests these rules on samples. `docs/UX.md` is revision 3.
+- The relative dates in Versions, the changes of a folder, Activity and the editor banners share one formatter instead of making one per row.
 - The main menu is built once and built again only when the first nine folders change or when SwiftUI has changed it, no longer each time Slate becomes active.
 - The picture scenes `actions` and `popovers` work again: the words of the new UI (New Folder, Move, Delete Folder…, Cancel, Find in Note), a card that is on screen, and a first launch before the note opens.
 - The picture scene `search_p7` shows the list toolbar of a sub-folder, the walk through the results with ↓, both Esc steps and a dark search of all notes.

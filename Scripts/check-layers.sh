@@ -60,6 +60,126 @@ forbid SlatePresentation '\bUserDefaults\b' 'SlatePresentation uses UserDefaults
 
 forbid SlateCLI '^import (SwiftUI|AppKit|SlatePresentation|SlateUI|SlateEditor|SlateComposition)' 'SlateCLI imports a UI module'
 
+look_exceptions() {
+    [ -f "$EXCEPTIONS" ] || return 0
+    grep -E '^rule ' "$EXCEPTIONS" | sed -E 's/[[:space:]]+#.*$//' | awk -v key="$1" '$2 == key { print $3 }'
+}
+
+look() {
+    local key="$1" dir="$2" pattern="$3" reason="$4" paths="${5:-}" keep="${6:-}"
+    [ -d "$SRC/$dir" ] || return 0
+    local matches excepted excepted_path
+    matches="$(grep -rEn --include='*.swift' "$pattern" "$SRC/$dir" || true)"
+    [ -n "$paths" ] && matches="$(printf '%s\n' "$matches" | grep -E "$paths" || true)"
+    [ -n "$keep" ] && matches="$(printf '%s\n' "$matches" | grep -Ev "$keep" || true)"
+    excepted="$(look_exceptions "$key")"
+    if [ -n "$excepted" ]; then
+        while IFS= read -r excepted_path; do
+            [ -z "$excepted_path" ] && continue
+            matches="$(printf '%s\n' "$matches" | grep -Fv "$ROOT/$excepted_path:" || true)"
+        done <<< "$excepted"
+    fi
+    matches="$(printf '%s\n' "$matches" | grep . || true)"
+    [ -z "$matches" ] && return 0
+    report "$reason (rule $key)"
+    printf '%s\n' "$matches" | sed "s#^$ROOT/#  #"
+}
+
+formatter_outside_static_let() {
+    local dir="$SRC/SlateUI/Formatters" matches
+    [ -d "$dir" ] || return 0
+    matches="$(find "$dir" -name '*.swift' -type f -exec awk -v pattern="$FORMATTER_PATTERN" '
+        $0 ~ pattern && $0 !~ /static let/ && previous !~ /static let.*\{[[:space:]]*$/ { print FILENAME ":" FNR ":" $0 }
+        { previous = $0 }
+    ' {} + )"
+    [ -z "$matches" ] && return 0
+    report "a formatter in SlateUI/Formatters is made outside a static let (rule formatter-static)"
+    printf '%s\n' "$matches" | sed "s#^$ROOT/#  #"
+}
+
+FORMATTER_PATTERN='(DateFormatter|RelativeDateTimeFormatter|NumberFormatter|ByteCountFormatter|DateComponentsFormatter|DateIntervalFormatter|MeasurementFormatter|ListFormatter)[(][)]'
+
+look_rules() {
+    look radius SlatePresentation '[rR]adius(: *|\( *)[0-9.]' 'a radius typed as a number in SlatePresentation (use TokenRadius)'
+    look opacity SlatePresentation 'opacity\([^)]*[0-9]\.[0-9]' 'an opacity typed as a fraction in SlatePresentation (use TokenColor)'
+    look font-size SlatePresentation '(system\(size|ofSize|\bsize): *[0-9]' 'a font size typed as a number in SlatePresentation (use TokenFont)'
+    look motion SlatePresentation 'duration *[:=] *[0-9]|(\.animation|withAnimation)\(\.(default|easeIn|easeOut|easeInOut|linear|spring|snappy|smooth|bouncy|interactiveSpring|timingCurve)\b' 'an animation typed by hand in SlatePresentation (use TokenMotion)'
+    look shadow SlatePresentation '\.shadow\(|NSShadow\(|shadowRadius|shadowOpacity' 'a shadow outside TokenShadow in SlatePresentation' '' 'TokenShadow'
+    look help SlatePresentation '\.help\(' 'the system tooltip .help( in SlatePresentation (use .hint)'
+    look formatter SlatePresentation "$FORMATTER_PATTERN" 'a formatter made outside SlateUI/Formatters'
+    look formatter SlateComposition "$FORMATTER_PATTERN" 'a formatter made outside SlateUI/Formatters'
+    look formatter SlateUI "$FORMATTER_PATTERN" 'a formatter made outside SlateUI/Formatters' '' '/SlateUI/Formatters/'
+    formatter_outside_static_let
+    look view-notes SlatePresentation 'summaries\.(filter|sorted|first)\b|\.visibleNotes\.contains' 'a view filters, sorts or searches all notes (the store keeps the ready list)' '/SlatePresentation/(.*/)?(Views|Shell)/'
+}
+
+look_self_test() {
+    local fixture view store formatters failures=0 output
+    fixture="$(mktemp -d)"
+    view="$fixture/Packages/SlateKit/Sources/SlatePresentation/Features/Sample/Views/SampleView.swift"
+    store="$fixture/Packages/SlateKit/Sources/SlatePresentation/Features/Sample/SampleStore.swift"
+    formatters="$fixture/Packages/SlateKit/Sources/SlateUI/Formatters/SampleFormat.swift"
+    mkdir -p "${view:h}" "${formatters:h}"
+
+    run_fixture() {
+        (
+            ROOT="$fixture"
+            SRC="$fixture/Packages/SlateKit/Sources"
+            EXCEPTIONS="$fixture/exceptions.txt"
+            STATUS=0
+            look_rules
+        )
+    }
+
+    expect_rule() {
+        local key="$1" file="$2" line="$3"
+        printf '%s\n' "$line" > "$file"
+        output="$(run_fixture)"
+        rm -f "$file"
+        if ! printf '%s' "$output" | grep -qF "(rule $key)"; then
+            echo "layers: self-test: rule $key does not catch: $line"
+            failures=1
+        fi
+    }
+
+    expect_rule radius "$view" '.clipShape(RoundedRectangle(cornerRadius: 8))'
+    expect_rule opacity "$view" '.background(Color.black.opacity(0.1))'
+    expect_rule font-size "$view" '.font(.system(size: 13))'
+    expect_rule motion "$view" '.animation(.easeOut(duration: 0.2), value: isOpen)'
+    expect_rule motion "$view" 'withAnimation(.easeInOut) { isOpen = true }'
+    expect_rule shadow "$view" '.shadow(color: shade, radius: blur)'
+    expect_rule help "$view" '.help("More")'
+    expect_rule formatter "$view" 'let formatter = DateFormatter()'
+    expect_rule formatter-static "$formatters" 'func text() -> String { let formatter = NumberFormatter(); return "" }'
+    expect_rule view-notes "$view" 'ForEach(store.summaries.filter { $0.isPinned }) { row($0) }'
+    expect_rule view-notes "$view" 'if store.visibleNotes.contains(id) {}'
+
+    printf '%s\n' '.clipShape(RoundedRectangle(cornerRadius: TokenRadius.card))' '.opacity(isHovered ? 1 : 0)' '.floatingShadow(cornerRadius: TokenRadius.float)' '.shadow(color: TokenShadow.hint.color, radius: TokenShadow.hint.radius)' '.animation(TokenMotion.reveal(reduceMotion: reduceMotion), value: rows)' '.hint("More")' > "$view"
+    printf '%s\n' 'let pinned = summaries.filter { $0.isPinned }' > "$store"
+    printf '%s\n' 'private static let formatter: DateFormatter = {' '    let formatter = DateFormatter()' '    return formatter' '}()' 'private static let numbers = NumberFormatter()' > "$formatters"
+    output="$(run_fixture)"
+    if [ -n "$output" ]; then
+        echo "layers: self-test: a clean sample is reported"
+        printf '%s\n' "$output"
+        failures=1
+    fi
+    rm -f "$store" "$formatters"
+
+    printf '%s\n' '.clipShape(RoundedRectangle(cornerRadius: 8))' > "$view"
+    printf '%s\n' 'rule radius Packages/SlateKit/Sources/SlatePresentation/Features/Sample/Views/SampleView.swift  # a sample' > "$fixture/exceptions.txt"
+    output="$(run_fixture)"
+    if [ -n "$output" ]; then
+        echo "layers: self-test: an exception in layer-exceptions.txt is not honoured"
+        failures=1
+    fi
+
+    rm -rf "$fixture"
+    [ "$failures" -eq 0 ] || STATUS=1
+}
+
+look_rules
+look_self_test
+
 for module in SlateDomain SlateData SlateMocks SlateTestSupport SlateCLI; do
     forbid "$module" '^nonisolated ' "$module declares nonisolated at the top level (it is the module default)"
 done

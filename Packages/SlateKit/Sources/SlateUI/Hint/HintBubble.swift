@@ -17,6 +17,6 @@ package struct HintBubble: View {
         .padding(.horizontal, TokenSpacing.m)
         .padding(.vertical, TokenSpacing.xs)
         .background(RoundedRectangle(cornerRadius: TokenRadius.row, style: .continuous).fill(Color.black.opacity(0.82)))
-        .shadow(color: Theme.shadow, radius: 3, y: 1)
+        .shadow(color: TokenShadow.hint.color, radius: TokenShadow.hint.radius, y: TokenShadow.hint.y)
     }
 }

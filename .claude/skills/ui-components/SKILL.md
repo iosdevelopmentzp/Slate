@@ -1,15 +1,15 @@
 ---
 name: ui-components
-description: "Reference for Slate's SwiftUI building blocks: the tokens of the new UI (TokenSpacing, TokenLayout, TokenRadius, TokenFont, TokenColor, TokenShadow, TokenMotion), the shared blocks (BlockIconButton, BlockIconMenu, BlockButton, BlockRow, BlockSectionHeader, BlockToolbar, BlockBanner, BlockConfirm, BlockChip, BlockChipButton, BlockEmpty, BlockPopover, BlockKeyHint, blockField), their states, the icon table, the words rule, the old blocks that stay until their screens move, the SlateUI module rules (package access, previews), formatters, Tint, hints, copy on click, and the row model and mapper pattern. Load before building or changing any UI in Slate."
+description: "Reference for Slate's SwiftUI building blocks: the tokens of the new UI (TokenSpacing, TokenLayout, TokenRadius, TokenFont, TokenColor, TokenShadow, TokenMotion), the shared blocks (BlockIconButton, BlockIconMenu, BlockButton, BlockRow, BlockSectionHeader, BlockToolbar, BlockBanner, BlockConfirm, BlockChip, BlockChipButton, BlockEmpty, BlockPopover, BlockKeyHint, blockField), their states, the icon table, the words rule, the look rules of the layer check, the SlateUI module rules (package access, previews), formatters, Tint, hints, copy on click, and the row model and mapper pattern. Load before building or changing any UI in Slate."
 ---
-> Matches `SlateUI` since phase `P1` of ADR 0031 (2026-12-06); `BlockRow` actions and `BlockPress` since `P10`. The plan is `docs/ui-redesign-plan.md`; the token tables are in `docs/UX.md` section 3.
+> Matches `SlateUI` after phase `P15` of ADR 0031 (2026-12-06): the old blocks and `Theme` are gone. The plan is `docs/ui-redesign-plan.md`; the token tables are in `docs/UX.md` section 3.
 
 # UI components
 
 All shared UI lives in the `SlateUI` module (`Packages/SlateKit/Sources/SlateUI/`), one type per file: `Tokens/`,
-`Blocks/`, `Formatters/`, `Hint/`, and at the top level `Theme`, `Tint` and the old blocks. Check this file before
-you write a view element. After `P1` the tokens and blocks are frozen: only the wiring phase of a wave adds one, on the
-orchestrator's word (plan 1.4). A missing token or block is reported, never typed by hand or copied locally.
+`Blocks/`, `Formatters/`, `Hint/`, and at the top level `Tint`, `TagModel`, `ColorDot`, `CopyOnClick`, `FolderPicker`,
+`ToastView` and `SearchField`. Check this file before you write a view element. A missing token or block is added to
+`SlateUI` with a preview (and a test for its logic), never typed by hand or copied into a view.
 
 ## The SlateUI module
 
@@ -39,7 +39,7 @@ The full tables, with the use of each value, are in `docs/UX.md` section 3. Shor
 | `TokenRadius` | `control` 6, `row` 8, `card` 10, `panel` 12, `float` 14; `inner(outer:padding:)` (never under 4); capsule only for tags and chips |
 | `TokenFont` | `pageTitle` 28 bold, `columnTitle` 17 semibold, `body` 13, `rowTitle` 13 semibold, `secondary` 12, `meta` 11, `sectionHeader` 11 semibold, `tag` 10 semibold, `mono` 12; icons `iconSmall` 12 medium (24 pt button), `iconRegular` 13 medium (28 pt button), `iconColumn` 14 |
 | `TokenColor` | planes `planeSidebar`, `planeList`, `page`; fills `cardFill`, `hoverFill`, `pressedFill`, `selectionFill`, `selectionFillQuiet`, `dropFill` + `dropStroke` (`dropStrokeWidth` 1.5), `matchFill`; text `textPrimary`, `textSecondary`, `textTertiary`; `separator`, `accent`; roles `success`, `warning`, `danger`, `info`, `agent`; `tintFillOpacity` 0.12, `disabledOpacity` 0.4, `focusRingWidth` 2; `dynamic(light:dark:)` |
-| `TokenShadow` | `floating` (black 16 %, radius 16, y 6, 0.5 pt separator outline), applied with `.floatingShadow(cornerRadius:)`. Only popovers, toasts, the quick note field and the editor's floating cards |
+| `TokenShadow` | `floating` (black 16 %, radius 16, y 6, 0.5 pt separator outline), applied with `.floatingShadow(cornerRadius:)`: only popovers, toasts, the quick note field and the editor's floating cards. `hint` (black 8 %, radius 3, y 1, no outline): only the hint bubble |
 | `TokenMotion` | `hover(isHovered:)` (in: none, out: ease out 120 ms), `reveal(reduceMotion:)` 180 ms, `layout(reduceMotion:)` 260 ms, `revealTransition(edge:reduceMotion:)`; press and selection have no animation; with Reduce Motion, reveal and layout are a 120 ms fade. `spec(_ kind: MotionKind, reduceMotion:) -> MotionSpec?` is the pure choice |
 
 ```swift
@@ -155,25 +155,24 @@ editor does not. A floating thing in the text (link bar, `[[` list) uses `Editor
 - The words of `UX.md` section 7 stay: Notes folder, Folder, Quick note, Version, Trash.
 - A sentence, not a label with a colon, where there is room. An error says what to do next.
 
-## Old blocks (until their screens move)
+## Look rules in the layer check
 
-These stay for the screens that no phase has moved yet; new code does not use them. `P15` removes what is left.
+`Scripts/check-layers.sh` (run by `Scripts/build.sh`) fails when `SlatePresentation` has:
 
-| Old block | Today's users | New block |
+| Rule key | What fails | Use instead |
 |---|---|---|
-| `IconButton(systemImage:help:tint:action:)`, `RoundButton(systemImage:help:isProminent:action:)` | toolbars, the list header, the editor | `BlockIconButton` |
-| `OverflowMenu { items }` | note cards, file rows | `BlockIconMenu` |
-| `AccentButtonStyle` | the update details | `BlockButton(role: .primary)` |
-| `Tag`, `ModelTag(model: TagModel)` | versions, sub-folder cards, task lines | `BlockChip` (`TagModel` stays the row-model value) |
-| `EmptyStateView` | the list, the Trash, the file viewer | `BlockEmpty` |
-| `InlineConfirmation` | Clear History, folder changes | `BlockConfirm`, `BlockBanner` |
-| `ListSectionHeader` | the list, search results | `BlockSectionHeader` |
-| `ToastView` | `RootView` | `P2` builds the new toast |
-| `.softPill(isSelected:isHovered:)` | sidebar rows, cards, search rows, versions | `BlockRow` |
-| `Theme.*` | most views | the tokens; each old name points to its token (`ThemeTests`) |
+| `radius` | `cornerRadius: 8`, `radius: 3` | `TokenRadius` |
+| `opacity` | `.opacity(0.4)`, `Color.black.opacity(0.1)` (a fraction; `0` and `1` for show and hide are fine) | `TokenColor` fills, `disabledOpacity`, `tintFillOpacity` |
+| `font-size` | `.system(size: 13)`, `ofSize: 12` | `TokenFont` |
+| `motion` | `duration: 0.2`, `.animation(.easeOut, …)`, `withAnimation(.spring)` | `TokenMotion` |
+| `shadow` | `.shadow(` without `TokenShadow`, `NSShadow(` | `.floatingShadow(cornerRadius:)` |
+| `help` | `.help(` | `.hint(_:)` |
+| `formatter` | `DateFormatter()`, `RelativeDateTimeFormatter()`, `NumberFormatter()` and the other formatters outside `SlateUI/Formatters/` (also in `SlateComposition` and the rest of `SlateUI`) | a helper in `SlateUI/Formatters/` |
+| `formatter-static` | a formatter in `SlateUI/Formatters/` made outside a `static let` | `private static let x: DateFormatter = { … }()` |
+| `view-notes` | in `Views/` and `Shell/`: `summaries.filter`, `summaries.sorted`, `summaries.first`, `.visibleNotes.contains` | a ready list or a lookup by id in the store |
 
-Since `P1` the old blocks move like the new ones: selection shows at once, hover shows at once and fades out in
-120 ms, a press has no animation.
+A real exception is one line in `Scripts/layer-exceptions.txt`: `rule <key> <path>  # reason`. Each run also checks the
+rules on samples in a temporary folder, so a pattern that stops matching fails the build too.
 
 ## Row model and mapper
 
@@ -198,7 +197,7 @@ SlatePresentation/Features/<Name>/Views/<Row>.swift          struct <Row>: View 
 
 | Helper | Gives |
 |---|---|
-| `date.relativeDescription`, `date.relativeDescription(to: now)` | "2 hr. ago", "yesterday"; mappers pass `now` (it makes a formatter per call; the list, the Trash and file rows use `ListDate` since `P6`) |
+| `date.relativeDescription`, `date.relativeDescription(to: now)` | "2 hr. ago", "yesterday"; mappers pass `now`; one shared formatter (the list, the Trash and file rows use `ListDate`) |
 | `ByteFormat.text(bytes)` | "1.2 GB" |
 | `CountText.count(n, "note", "notes")`, `CountText.invariant(n, "notes")` | "1 note", "3 notes" |
 | `DurationFormat.text(seconds)` | "320 ms", "4.1 s", "2 m 05 s" |
@@ -217,7 +216,7 @@ dropped. Folder colours are the eight system colours (`ColorDot.image(_:side:)` 
 
 ## Hints and truncation
 
-Every icon without visible text explains itself on hover: `BlockIconButton`, `BlockIconMenu` and `ModelTag` do it;
+Every icon without visible text explains itself on hover: `BlockIconButton` and `BlockIconMenu` do it;
 anything else gets `.hint("…")`. Never `.help`: the system tooltip is slow. `.hint` reads the frame of its view only
 while the pointer is over it. A hint says what happens and names the shortcut ("Find in Note (⌥⌘F)").
 

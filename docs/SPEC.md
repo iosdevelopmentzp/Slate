@@ -130,7 +130,7 @@ Each scenario is a test the finished app must pass.
 - Header: space picker (`⌘⇧[` / `⌘⇧]` previous and next space), search field (`⌘F` focuses, Esc clears), New note (`⌘N`), New task (`⌘⇧T`), Open as window, Settings.
 - Footer: note count, history status (last snapshot time, push state when a remote is set), an Activity button that opens the activity log.
 - A click outside closes the panel; so does switching to another app. Esc with an empty search field and no popover closes it. Unsaved text is saved before the panel closes.
-- Follows the system appearance (light and dark). Colours come only from semantic `Theme` tokens mapped to system colours, so dark mode costs nothing.
+- Follows the system appearance (light and dark). Colours come only from the tokens of `TokenColor` (ADR 0031): fixed greys per appearance for the three planes, system colours for text, separators and the accent, so dark mode costs nothing.
 
 ### 3.3 Window (P0)
 

@@ -1,5 +1,7 @@
 # The new UI: phases for `main`
 
+> Done: all 16 phases are on `main` (2026-12-06; the step log of ADR 0031). This file is now the record of how the new UI was built. `docs/UX.md` revision 3 describes the result; the later work is section 3.2.
+
 This is the work plan for ADR 0031 (`docs/adr/0031-new-ui.md`). Read the ADR first: it has the concept, the prohibitions and the smoothness rule. This file says who does what, in which order, and in which files.
 
 - 16 phases, `P0` to `P15`, in 8 waves. Each phase is one feature for `main`: one branch, one squashed commit.

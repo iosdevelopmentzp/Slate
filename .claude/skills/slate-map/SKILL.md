@@ -16,8 +16,8 @@ This skill says where to look. It does not repeat the rules: the documents and t
 | Order of the work, parked ideas | `docs/ROADMAP.md` (M8 and "Future ideas") |
 | Modules, types, data flows | `docs/ARCHITECTURE.md` (section 2 is the folder map, section 6 the editor) |
 | File format of the notes folder | `docs/STORAGE-FORMAT.md` (section 11 is the editor's Markdown subset) |
-| Look, words on screen, keys | `docs/UX.md` (section 4 components, 7 words, 8 keyboard) |
-| The new UI: concept, phases, briefs, tokens, shared blocks | ADR 0031, `docs/ui-redesign-plan.md` |
+| Look, words on screen, keys | `docs/UX.md` revision 3 (section 2 layout, 3 tokens, 4 components, 7 words, 8 keyboard) |
+| The UI of ADR 0031: concept, the phases that built it, audit findings, picture scenes | ADR 0031, `docs/ui-redesign-plan.md` (done) |
 | Problems already solved | `docs/PLAYBOOK.md`, one section per topic |
 | Why something is the way it is | `docs/adr/` (one file per decision) |
 | What changed recently | `CHANGELOG.md` under `[Unreleased]`, then `git log --oneline -20` |
@@ -52,7 +52,9 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | Log archive of task notes | `TaskLogArchivePolicy`, `ArchiveTaskLogUseCase`, ADR 0021 amendment |
 | App updates (check, Update Now, progress) | `SlatePresentation/Features/Update/`, `SlateData/Update/`, `Scripts/update.sh`, ADR 0023 |
 | Settings | `SlatePresentation/Features/Settings/` |
-| Shared SwiftUI blocks, colours | `SlateUI/` |
+| Tokens, shared SwiftUI blocks, formatters, hints | `SlateUI/` (`Tokens/`, `Blocks/`, `Formatters/`, `Hint/`) |
+| Pictures of every screen (scenes, the sample notes folder) | `Scripts/ui-shots.sh`, `Scripts/ui-scenes/`, `Scripts/ui-vault.sh`, `PLAYBOOK.md` section 15 |
+| The look rules of the layer check | `Scripts/check-layers.sh` (`look_rules`), `Scripts/layer-exceptions.txt` |
 | Building the object graph | `SlatePresentation/Shared/PresentationAssembly.swift`, `SlateComposition/` |
 | `slate` CLI and `slate mcp` tools | `SlateCLI/` (`MCPToolCatalog` lists tools, `MCPToolRunner+<Area>` runs them) |
 | The guide agents read in the notes folder | `SlateDomain` `AgentGuide` (written into the notes folder `CLAUDE.md`) |
@@ -73,7 +75,7 @@ To find a symbol, use the tokensave tools when the project has an index, or `gre
 | End of a session: changelog, status, docs | `update-docs` |
 | Task documentation in Slate from another repository | `Skills/slate-task/` |
 
-The skills `add-feature` to `ui-components` were copied from DevHub. Read their examples as patterns.
+The skills `add-feature`, `add-use-case`, `build-and-run` and `testing` were copied from DevHub; some examples still name DevHub features. Read them as patterns. `ui-components` and `panel-window` match Slate.
 
 ## 4. Checks before a commit
 

@@ -17,7 +17,7 @@ Short rules: `.claude/rules/testing.md`. Contract: `docs/ARCHITECTURE.md` sectio
 | `Tests/SlateDomainTests/` | codec, policies, values, every use case over spies | `@testable import SlateDomain`, `SlateTestSupport` |
 | `Tests/SlateDataTests/` | file-bound code over `TemporaryDirectory`, the in-memory index, the coalescer, `*IntegrationTests` (real `sh`, real FSEvents) | `@testable import SlateData`, `SlateTestSupport` |
 | `Tests/SlateEditorTests/` | editor values (M2 adds the highlighter and list commands) | `@testable import SlateEditor` |
-| `Tests/SlateUITests/` | formatters, `Theme` against the tokens, the token rules (`TokenRadius.inner`, `TokenMotion.spec`), the logic types of the blocks (`BlockFillState`, `BlockConfirmTimeout`) | `@testable import SlateUI` |
+| `Tests/SlateUITests/` | formatters, the token rules (`TokenRadius.inner`, `TokenMotion.spec`), the logic types of the blocks (`BlockFillState`, `BlockConfirmTimeout`) | `@testable import SlateUI` |
 | `Tests/SlatePresentationTests/` | `Shared/` objects, mappers next to their feature, stores over the harness | `@testable import SlatePresentation`, `SlateMocks`, `SlateTestSupport` |
 
 Folders mirror `Sources/`: `NoteListStoreTests` lives in `SlatePresentationTests/Features/NoteList/`. Domain and Data

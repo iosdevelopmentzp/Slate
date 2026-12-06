@@ -20,7 +20,7 @@ One local Swift package `Packages/SlateKit`, tools 6.2, Swift 6 language mode. T
 | `SlateDomain` | nothing | nonisolated | models, values, ports, policies, use cases, errors, `Ports`, `UseCases` |
 | `SlateData` | Domain, GRDB, swift-markdown | nonisolated | live implementations of the ports, parsers, `ShellRunner`, `Ports.live(…)` |
 | `SlateMocks` | Domain | nonisolated | `Mock*` ports, `MockVault` sample data, `InMemoryKeyValueStore`, `Ports.mock()` |
-| `SlateUI` | nothing in the package | MainActor | shared SwiftUI blocks, `Theme`, `Tint`, formatters, hints |
+| `SlateUI` | nothing in the package | MainActor | the tokens, the shared SwiftUI blocks, `Tint`, formatters, hints, the toast and the search field |
 | `SlateEditor` | swift-markdown (under `Markdown/` only) | MainActor | the rich text view on TextKit 2, the Markdown reader and writer, format commands, list behaviour, image blocks (section 6, ADR 0008) |
 | `SlatePresentation` | Domain, UI, Editor, Mocks, KeyboardShortcuts | MainActor | stores, row models and mappers, views, events, `PresentationAssembly`, `AppWindows` |
 | `SlateComposition` | Domain, Data, Mocks, Presentation | MainActor | `AppContainer` (the only `public` type), URL scheme handling, Services provider, launch at login |
@@ -134,7 +134,7 @@ Packages/SlateKit/
       Tokens/                    TokenSpacing, TokenLayout, TokenRadius, TokenFont, TokenColor, TokenShadow (+ View+FloatingShadow), TokenMotion, MotionKind, MotionSpec (ADR 0031)
       Blocks/                    the shared blocks: BlockIconButton, BlockIconMenu, BlockButton, BlockRow, BlockSectionHeader, BlockToolbar, BlockBanner, BlockConfirm (+ BlockConfirmTimeout), BlockChip, BlockChipButton, BlockEmpty, BlockPopover, BlockKeyHint, BlockField, with their styles and small enums
       Formatters/, Hint/         date, size, count and time texts; the hint centre, bubble and modifiers
-      (top level)                Theme (old names that point to the tokens), Tint, Tint+Color, ColorDot, CopyOnClick, FolderPicker, HostWindowReader, SearchField (the list search field since `P7`: an AppKit text field in the `BlockField` look, with SearchFieldEditor, SearchFieldTextField, SearchFieldCommands and SearchFieldLine), and the old blocks that screens still use until their phase: SoftPill, IconButton, RoundButton, OverflowMenu, AccentButtonStyle, Tag, ModelTag, TagModel, EmptyStateView, InlineConfirmation, ListSectionHeader, ToastView
+      (top level)                Tint, Tint+Color, TagModel (the value of a chip in a row model), ColorDot, CopyOnClick, FolderPicker, ToastView (+ ToastRole), SearchField (the list search field: an AppKit text field in the `BlockField` look, with SearchFieldEditor, SearchFieldTextField, SearchFieldCommands and SearchFieldLine)
     SlateEditor/
       RichTextEditorView.swift   NSViewRepresentable, the entry point for the host
       EditorConfiguration.swift  text size, colours, image height limit as plain values
@@ -439,7 +439,7 @@ Rules as DevHub: a store never holds another feature's concrete store (lookup pr
 
 ### 7.3 Rows, mappers, views
 
-As DevHub: `<Row>Model` is a plain struct with display strings, `Tint`, icon names and flags, plus `static let preview`; `<Row>Mapper` is a pure `static func model(for:)`; one view per file; a row takes a model and closures; every row and screen has a `#Preview`.
+`<Row>Model` is a plain `Equatable` struct with display strings, `Tint`, `TagModel`, icon names, flags and ids, plus `static let preview`; `<Row>Mapper` is a pure `static func model(for:)`; the store keeps the ready rows and rebuilds them only when their inputs change; one view per file; a row takes a model and ids and calls the store by id, with no closure made in the parent `body` (ADR 0031 point 12); every row and screen has a `#Preview`.
 
 ### 7.4 Windows
 
@@ -458,11 +458,11 @@ The frame of the main window (ADR 0031, phase `P2`):
 - Keys (phase `P10`, decision 240): `ShellKeys` (a zero-size view in `RootView`) installs one local key monitor for the window. Tab, ⇧Tab and `⌃Tab` walk the visible columns; with no text input focused, the arrows and Return of the sidebar and the list run `SidebarKeyMove` and `ListKeyMove` and call the store actions of a click. `ShellFocus` keeps the column with the keys and whether the ring shows; rows read it only when they are selected. The page's title and text get the keys through `ShellResponders` (by their place in the window), so the editor views know nothing of it.
 - Rows take their click as `BlockRow(action:doubleAction:)`, not as a tap gesture around the row: the block owns the tap, the button trait and the accessibility press. The press look reads `BlockPress`, one local mouse monitor from `PresentationAssembly`, injected as `\.blockPress`.
 
-### 7.5 Tokens and Theme
+### 7.5 Tokens
 
 The tokens in `SlateUI/Tokens/` name every size, radius, font, colour, fill, shadow and motion (ADR 0031 point 7; the tables are in `UX.md` section 3). The three planes are fixed greys, not system colours: `TokenColor.planeSidebar` (white 0.935 light, 0.115 dark), `planeList` (0.955, 0.135) and `page` (1.0, 0.19), made with `TokenColor.dynamic(light:dark:)`, an `NSColor` that picks its value from the appearance. Fills are black or white at a small alpha; the selection and drop fills are the system accent (`NSColor.controlAccentColor`) at an alpha per appearance. Text, separator and accent are system colours. `TokenMotion` gives the animations as values (`MotionSpec`) through pure functions, so Reduce Motion is a parameter and has a test.
 
-`Theme` keeps its old names until the last phase of the plan, and they point to the tokens with the values the screens had before (`Theme.base` is `planeList`, `Theme.surface` is `page`, the radii and paddings are `TokenRadius` and `TokenSpacing` values). The few old names without a token (`hover`, `pressedHover`, `shadow`, `softShadow`, `scrim`, `codeBackground`, the selection alphas 0.14 and 0.22, `hoverAnimation`, `sidebarAnimation`) keep their typed values. New code uses tokens and blocks only. No hex values outside `TokenColor` and `Theme`. Both appearances are checked in previews with `.preferredColorScheme`.
+The old `Theme` names and the old blocks are gone (ADR 0031, phase `P15`). Views use the tokens and the shared blocks of `SlateUI/Blocks/` only. No hex values outside `TokenColor`. Both appearances are checked in previews with `.preferredColorScheme`. `Scripts/check-layers.sh` keeps it so (section 13).
 
 ---
 
@@ -581,7 +581,8 @@ Must exist by the end of the milestone that introduces the type (`ROADMAP.md`):
 - `SlateData`: no `SwiftUI`; `AppKit` only under `System/`; `Process` only in `Shell/ShellRunner.swift`; `NSFileCoordinator` only under `Files/`; `UserDefaults` only in `Persistence/UserDefaultsKeyValueStore.swift`; `import GRDB` only under `Index/`; `import Markdown` only under `Index/` and `Export/`.
 - `SlateEditor`: no import of any package module; `import Markdown` only under `Markdown/`; `NSPasteboard` only under `Paste/`; no `layoutManager` token anywhere.
 - `SlatePresentation`: no `GRDB`, no `FileManager` writes, no `Process`, no `NSPasteboard` outside `Shared/PasteboardWriter.swift` and `Shared/PasteboardReader.swift`; `import SlateMocks` only in `PresentationAssembly+Preview.swift`.
-- Everywhere: no `.shared` except Apple singletons listed in `layer-exceptions.txt`, no comment lines (`//` not followed by `MARK`), one top-level type per file, no hex colours outside `Theme.swift`.
+- The look of `SlatePresentation` (ADR 0031): no radius, fractional opacity, font size or animation (a duration, or a named curve in `.animation(` and `withAnimation(`) typed as a number; no shadow outside `TokenShadow`; no `.help(`; no `DateFormatter()`, `RelativeDateTimeFormatter()`, `NumberFormatter()` or another formatter made outside `SlateUI/Formatters/`, and there only in a `static let`; in `Views/` and `Shell/` no `summaries.filter`, `summaries.sorted`, `summaries.first` and no `.visibleNotes.contains`. A real exception is a line `rule <key> <path>  # reason` in `layer-exceptions.txt`. Each run also tests these rules on samples in a temporary folder (`look_self_test`), so a broken pattern fails the build.
+- Everywhere: no `.shared` except Apple singletons listed in `layer-exceptions.txt`, no comment lines (`//` not followed by `MARK`), one top-level type per file, no hex colours outside `TokenColor`.
 
 ---
 

@@ -1,3 +1,8 @@
 # Files allowed to hold more than one top-level type, one path per line, with the reason after #.
 # Paths are relative to the repo root and look like Packages/SlateKit/Sources/<Module>/<File>.swift.
 # Private and fileprivate types are never counted, they need no entry here.
+#
+# Exceptions to the look rules of SlatePresentation (ADR 0031, plan phase P15) are lines of the form
+#   rule <key> <path>  # reason
+# with <key> one of: radius, opacity, font-size, motion, shadow, help, formatter, view-notes.
+# Today there are none.

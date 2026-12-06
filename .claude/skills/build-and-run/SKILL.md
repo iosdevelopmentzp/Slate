@@ -59,14 +59,19 @@ swift test  --package-path Packages/SlateKit --filter SlateDomainTests
 
 ## Lint
 
-`Scripts/check-layers.sh` checks what the compiler cannot (`docs/ARCHITECTURE.md` section 9): imports per module,
+`Scripts/check-layers.sh` checks what the compiler cannot (`docs/ARCHITECTURE.md` section 13): imports per module,
 AppKit only in `SlateData/Workspace/`, `.shared`, `Process(` only in `ShellRunner.swift`, `UserDefaults` only in
 `UserDefaultsKeyValueStore.swift`, `NSPasteboard` only in `PasteboardWriter.swift`, `import SlateMocks` in
 Presentation only in `PresentationAssembly+Preview.swift`, no top-level `nonisolated` in Domain, Data and Mocks,
 `public` only in SlateComposition, `@testable` only under `Tests/`, `Slate/` holds only `SlateApp.swift`, and the
-file rule (one top-level type per file, the name matches) over `Sources/` and `Tests/`.
-`Scripts/layer-exceptions.txt` lists files allowed to break the file rule, with a reason. Fix the code, not the
-pattern; widen a pattern only for a false match on a word inside a string.
+file rule (one top-level type per file, the name matches) over `Sources/` and `Tests/`, and the look rules of
+`SlatePresentation` (`look_rules`, ADR 0031): no typed radius, opacity fraction, font size, motion or shadow, no
+`.help(`, no formatter outside `SlateUI/Formatters/` (and there only in a `static let`), no `summaries.filter`,
+`summaries.sorted`, `summaries.first` or `.visibleNotes.contains` in `Views/` and `Shell/`. Each run also tests the
+look rules on samples in a temporary folder (`look_self_test`). The whole check takes about 20 s.
+`Scripts/layer-exceptions.txt` lists files allowed to break the file rule, and look-rule exceptions as
+`rule <key> <path>  # reason`. Fix the code, not the pattern; widen a pattern only for a false match on a word
+inside a string.
 
 ## Headless smoke check
 
@@ -119,4 +124,6 @@ file reference sections. Package settings live in `Packages/SlateKit/Package.swi
 | Preview fails to render | A screen preview must include `.previewEnvironment()`; a row preview uses `<Row>Model.preview`. Select the `Slate` scheme |
 | `layers: SlatePresentation imports SlateData` | The view or store reached past the port: inject the port or the use case through `init`, or add the call to `AppActions` |
 | `layers: … holds more than one top-level type` | Split the file, or make the helper `private` when only that file uses it |
+| `layers: … (rule radius)` and the other look rules | Use the token or block the message names (`/ui-components`, "Look rules in the layer check") |
+| `layers: self-test: rule … does not catch` | A change to `check-layers.sh` broke a look pattern: fix the pattern, not the sample |
 | Hover actions flicker | Keep actions in the tree and toggle `opacity`, see `/ui-components` |

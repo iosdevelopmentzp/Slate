@@ -3,7 +3,7 @@ name: add-feature
 description: "Add a new screen (tab) to Slate end to end through the package modules: Domain model with package init, repository port with mock, live implementation and spy, Ports and UseCases wiring, an optional use case, the feature store, row model and mapper, one view per file with hover actions, the FeatureID case and registry entry, mapper and store tests, the build, layer check and tests. Use for any 'add a screen / tab / feature / section' request."
 ---
 > Copied from DevHub at bootstrap. Examples still name DevHub features (worktrees, simulators, git commands). Read them as patterns; the Slate types are in `docs/ARCHITECTURE.md`. Update this file when the thing it describes changes in Slate.
-> The view examples use `ListState`, `ListMessage`, `RowContainer` and `IconTile`, which phase `P1` of ADR 0031 removed. Build views from the tokens and blocks of the `ui-components` skill (`BlockRow`, `BlockEmpty`, `BlockIconButton`).
+> The view examples of section 7 use the tokens and blocks of the `ui-components` skill (ADR 0031, since phase `P15`).
 
 
 # Add Feature
@@ -193,99 +193,95 @@ Colour, icon, text, hint and enabled flags are chosen here, never in a view. Sor
 
 ## 7. Views — `SlatePresentation/Features/Devices/Views/`
 
-One view per file: `DevicesView.swift`, `DevicesToolbar.swift`, `DeviceRow.swift`.
+One view per file: `DevicesView.swift`, `DeviceRow.swift`. Views use only the tokens and blocks of `/ui-components`;
+`Scripts/check-layers.sh` fails on a typed radius, opacity, font size, motion or shadow, on `.help(` and on a
+formatter made in a view.
 
 ```swift
 import SwiftUI
-import SlateDomain
 import SlateUI
 
 struct DevicesView: View {
-    @Environment(ProjectSession.self) private var session
     @Environment(DevicesStore.self) private var store
-
-    private var models: [DeviceRowModel] {
-        store.devices
-            .filter { session.matchesSearch($0.name) }
-            .map { DeviceRowMapper.model(for: $0, isBusy: store.busyIDs.contains($0.id)) }
-    }
 
     var body: some View {
         VStack(spacing: 0) {
-            DevicesToolbar()
-            Divider()
-            ListState(
-                failure: store.error.map { ListMessage.failure("Cannot read devices", description: $0) { Task { await store.refresh() } } },
-                isLoading: store.devices.isEmpty && store.isLoading,
-                loadingTitle: "Reading devices…",
-                empty: store.devices.isEmpty ? ListMessage("No devices", systemImage: "ipad.and.iphone", description: "Connect a device.") : nil,
-                noResultsFor: session.searchText
-            ) {
+            BlockToolbar {
+                Text("Devices")
+                    .font(TokenFont.columnTitle)
+            } center: {
+                Spacer()
+            } trailing: {
+                BlockIconButton(systemImage: "arrow.clockwise", hint: "Reload") { Task { await store.refresh() } }
+            }
+            if store.rows.isEmpty {
+                BlockEmpty(systemImage: "ipad.and.iphone", title: "No devices yet.", size: .compact) {}
+            } else {
                 ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(models) { model in
-                            DeviceRow(model: model) { store.reconnect(id: model.id) }
-                            if model.id != models.last?.id {
-                                Divider().padding(.leading, 56)
-                            }
+                    LazyVStack(spacing: TokenSpacing.s) {
+                        ForEach(store.rows) { model in
+                            DeviceRow(model: model, isSelected: model.id == store.selectedID)
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, TokenSpacing.l)
                 }
             }
         }
-        .background(Theme.surface)
+        .background(TokenColor.planeList)
     }
 }
 
-#Preview {
+#Preview("Light") {
     DevicesView()
         .previewEnvironment()
+        .preferredColorScheme(.light)
 }
 ```
+
+`store.rows` is a stored, ready list: the view does not filter, sort or map it (ADR 0031 point 12).
 
 ```swift
 struct DeviceRow: View {
-    @Environment(Toaster.self) private var toaster
+    @Environment(DevicesStore.self) private var store
 
     let model: DeviceRowModel
-    let onReconnect: () -> Void
+    let isSelected: Bool
 
     var body: some View {
-        RowContainer { isHovered in
-            HStack(spacing: 10) {
-                IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 32)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(model.title).font(.callout.weight(.semibold)).lineLimit(1)
-                        ForEach(model.tags, id: \.self) { ModelTag(model: $0) }
-                    }
-                    Text(model.subtitle).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 4)
-                HStack(spacing: 2) {
-                    IconButton(systemImage: "arrow.clockwise", help: "Reconnect") { onReconnect() }
-                        .disabled(model.canReconnect == false)
-                    OverflowMenu {
-                        Button("Copy UDID", systemImage: "doc.on.doc") { toaster.copy(model.id) }
+        BlockRow(isSelected: isSelected, height: nil, style: .card, action: { store.select(id: model.id) }) {
+            VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
+                HStack(spacing: TokenSpacing.xs) {
+                    Text(model.title)
+                        .font(TokenFont.rowTitle)
+                        .lineLimit(1)
+                    ForEach(model.tags, id: \.self) { tag in
+                        BlockChip(tag.text, systemImage: tag.systemImage, tint: tag.tint.color)
                     }
                 }
-                .opacity(isHovered ? 1 : 0)
+                Text(model.subtitle)
+                    .font(TokenFont.secondary)
+                    .foregroundStyle(TokenColor.textSecondary)
+            }
+        } trailing: {
+            BlockIconMenu(systemImage: "ellipsis", hint: "More") {
+                Button("Reconnect") { store.reconnect(id: model.id) }
+                    .disabled(model.canReconnect == false)
             }
         }
     }
 }
 
-#Preview {
-    DeviceRow(model: .preview, onReconnect: {})
+#Preview("Dark") {
+    DeviceRow(model: .preview, isSelected: false)
         .previewEnvironment()
-        .frame(width: 720)
+        .preferredColorScheme(.dark)
 }
 ```
 
-A row reads `Toaster` and `AppActions` at most. An action that crosses features (switch tab, then run) is a method
-on `SlatePresentation/Shared/AppActions.swift`, never `navigator.show` plus a store call in a view. Destructive actions
-use `InlineConfirmation` inside the row; no alerts, no sheets.
+A row takes its model and ids and calls the store with its id; it gets no closure made in the parent `body`. An
+action that crosses features is a method on `SlatePresentation/Shared/AppActions.swift`, never `navigator.show` plus a
+store call in a view. A destructive action shows `BlockConfirm` in the trailing slot of the row
+(`keepsTrailing: true` while it runs); no alerts, no sheets.
 
 ## 8. Register — `SlatePresentation/Shell/`
 

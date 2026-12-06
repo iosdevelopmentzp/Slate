@@ -17,7 +17,7 @@ paths:
   `@testable import SlatePresentation`. `package` only on what Composition uses (`PresentationAssembly` and its
   init, `AppWindows`, `SettingsStore` members, `CommandLog`, `CommandLogRecorder`, `PreferenceKeys`).
 - SlateUI is used by another module, so every component is `package`: the type, `package init`, `package var body`,
-  `package static` tokens in `Token*` and `Theme`, formatters, `Tint.color`, `@Entry package var`.
+  `package static` tokens in `Token*`, formatters, `Tint.color`, `@Entry package var`.
 
 ```swift
 package struct BlockKeyHint: View {
@@ -132,14 +132,14 @@ enum WorktreeRowMapper {
 - Cross-feature actions go through `AppActions` (`appActions.buildAndRun(worktreeID:)`). Never `navigator.show` plus a
   store call in one closure.
 - Formatting through `SlateUI/Formatters/` (`ListDate` for dates in a list, `Date+RelativeDescription`, `ByteFormat`,
-  `CountText`, `DurationFormat`, `LogTimestamp`). No `DateFormatter` in a view or a mapper.
+  `CountText`, `DurationFormat`, `LogTimestamp`). No `DateFormatter` in a view or a mapper (the layer check fails on one).
 - Sizes, radii, fonts, colours, fills, shadows and motion through the tokens (`TokenSpacing`, `TokenLayout`,
   `TokenRadius`, `TokenFont`, `TokenColor`, `TokenShadow`, `TokenMotion`) and `Tint`; never a typed number. Repeated
   pieces through the shared blocks of `SlateUI/Blocks/`: `BlockIconButton`, `BlockIconMenu`, `BlockButton`, `BlockRow`,
   `BlockSectionHeader`, `BlockToolbar`, `BlockBanner`, `BlockConfirm`, `BlockChip`, `BlockChipButton`, `BlockEmpty`,
-  `BlockPopover`, `BlockKeyHint`, `.blockField(isFocused:)`, with `TagModel` for chips in row models. The old blocks
-  (`IconButton`, `RoundButton`, `OverflowMenu`, `Tag`, `ModelTag`, `EmptyStateView`, `InlineConfirmation`,
-  `ListSectionHeader`, `SearchField`, `ToastView`, `AccentButtonStyle`, `softPill`) and `Theme` stay only for screens
-  that no phase of ADR 0031 has moved yet; new code does not use them. See `/ui-components`.
+  `BlockPopover`, `BlockKeyHint`, `.blockField(isFocused:)`, with `TagModel` for chips in row models; the list search
+  field is `SearchField`, the toast `ToastView` (through `ShellToast`). `Scripts/check-layers.sh` fails on a typed
+  radius, opacity, font size, motion or shadow, on `.help(`, on a formatter made outside `SlateUI/Formatters/`, and on
+  `summaries.filter`, `summaries.sorted`, `summaries.first` or `.visibleNotes.contains` in a view. See `/ui-components`.
 - Every screen and every row ends with `#Preview`. A row preview uses `<Row>Model.preview`; a screen preview uses
   `.previewEnvironment()`.

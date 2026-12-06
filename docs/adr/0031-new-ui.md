@@ -1,6 +1,6 @@
 # ADR 0031: The new UI
 
-Status: accepted, 2026-12-05. Amends `UX.md` revision 2 (it becomes revision 3, phase by phase), ADR 0016 point 8 (Esc), and `STATUS.md` decisions 32, 81, 100, 160, 175, 189, 195, 224 and 227. The work plan is `docs/ui-redesign-plan.md`.
+Status: accepted, 2026-12-05. Built in phases `P0` to `P15` (2026-12-06, `docs/ui-redesign-plan.md`; the step log below). Amends `UX.md` revision 2 (it became revision 3, phase by phase), ADR 0016 point 8 (Esc), and `STATUS.md` decisions 32, 81, 100, 160, 175, 189, 195, 224 and 227. The work plan is `docs/ui-redesign-plan.md`.
 
 ## Context
 
@@ -243,3 +243,4 @@ The orchestrator adds one line per squashed phase: the date, the phase, the comm
 - 2026-12-06, P12 windows, this commit: the quick note shows where it saved and keeps its draft after a failed save, Settings has the tabs General and Shortcuts, and the first launch window uses the new blocks.
 - 2026-12-06, P13 previews, this commit: card previews and search excerpts are plain text without Markdown marks (ADR 0032); the index is rebuilt once.
 - 2026-12-06, P14 menus, this commit: one list of note commands for the Note menu and the card menu, live titles, grey commands with no note, Format sub-menus, the same words everywhere, and the main menu is built again only when it was lost.
+- 2026-12-06, P15 cleanup, this commit: the old blocks and Theme names are gone, check-layers.sh keeps the views on tokens and blocks, UX.md is revision 3, and the final pictures match P14. The new UI is built.
