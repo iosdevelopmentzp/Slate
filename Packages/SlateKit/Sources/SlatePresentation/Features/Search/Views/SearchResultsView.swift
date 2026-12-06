@@ -4,60 +4,70 @@ import SlateUI
 
 struct SearchResultsView: View {
     @Environment(SearchStore.self) private var search
-    @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        let results = search.results
-        let fileResults = search.fileResults
-        let now = Date.now
-        VStack(spacing: 0) {
-            if let scope = search.scopeName {
-                HStack(spacing: 6) {
-                    Text("In \(scope)")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Search all notes") { search.searchAllNotes() }
-                        .buttonStyle(.link)
-                        .font(.callout)
-                }
-                .padding(.horizontal, Theme.columnPadding + 4)
-                .padding(.bottom, 6)
+        let set = search.resultSet
+        if set.isEmpty, search.isSearching == false {
+            VStack(spacing: 0) {
+                empty
+                Spacer(minLength: 0)
             }
-            if results.isEmpty, fileResults.isEmpty, search.isSearching == false {
-                VStack(spacing: 8) {
-                    Text("No notes or files match.")
-                        .foregroundStyle(.secondary)
-                    Button("Clear search") { search.clear() }
-                        .buttonStyle(.link)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: Theme.cardGap) {
-                        ForEach(results) { hit in
-                            SearchResultRow(
-                                model: SearchResultMapper.model(for: hit, words: search.words, now: now),
-                                isSelected: hit.id == navigator.selectedNote
-                            )
-                            .onTapGesture { search.open(hit) }
-                        }
-                        if fileResults.isEmpty == false {
-                            ListSectionHeader("Files", detail: "\(fileResults.count)")
-                            ForEach(fileResults) { hit in
-                                FileSearchRow(
-                                    model: SearchResultMapper.model(for: hit, words: search.words),
-                                    isSelected: hit.path == navigator.selectedFile
-                                )
-                                .onTapGesture { search.open(hit) }
-                            }
-                        }
+        } else {
+            ScrollViewReader { proxy in
+                list(set)
+                    .onChange(of: search.highlighted) { _, id in
+                        guard let id else { return }
+                        proxy.scrollTo(id)
                     }
-                    .padding(.horizontal, Theme.columnPadding)
-                    .padding(.bottom, Theme.columnPadding)
-                }
             }
         }
+    }
+
+    @ViewBuilder
+    private var empty: some View {
+        if search.scope == .listed, search.listedTitle != nil {
+            BlockEmpty(systemImage: "magnifyingglass", title: "No notes match.", actionTitle: "Search All Notes", size: .compact) {
+                search.searchAllNotes()
+            }
+        } else {
+            BlockEmpty(systemImage: "magnifyingglass", title: "No notes match.", size: .compact)
+        }
+    }
+
+    private func list(_ set: SearchResultSet) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: TokenSpacing.s) {
+                ForEach(set.groups) { group in
+                    header(group.title, count: group.rows.count, isFirst: group.id == set.groups.first?.id)
+                    ForEach(group.rows) { row in
+                        SearchResultRow(model: row)
+                            .id(row.resultID)
+                    }
+                }
+                if set.files.isEmpty == false {
+                    header("Files", count: set.files.count, isFirst: set.groups.isEmpty)
+                    ForEach(set.files) { row in
+                        FileSearchRow(model: row)
+                            .id(row.resultID)
+                    }
+                }
+                if let limit = set.limitText {
+                    Text(limit)
+                        .font(TokenFont.meta)
+                        .foregroundStyle(TokenColor.textTertiary)
+                        .padding(.horizontal, TokenSpacing.m)
+                        .padding(.top, TokenSpacing.xs)
+                }
+            }
+            .padding(.horizontal, TokenSpacing.l)
+            .padding(.bottom, TokenSpacing.l)
+        }
+    }
+
+    private func header(_ title: String, count: Int, isFirst: Bool) -> some View {
+        BlockSectionHeader(title, count: count)
+            .truncationMode(.middle)
+            .padding(.top, isFirst ? 0 : TokenSpacing.xl - TokenSpacing.s)
     }
 }
 
@@ -65,7 +75,7 @@ struct SearchResultsView: View {
     SearchResultsView()
         .previewEnvironment()
         .frame(width: 320, height: 500)
-        .background(Theme.base)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.light)
 }
 
@@ -73,6 +83,6 @@ struct SearchResultsView: View {
     SearchResultsView()
         .previewEnvironment()
         .frame(width: 320, height: 500)
-        .background(Theme.base)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.dark)
 }

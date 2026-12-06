@@ -11,14 +11,19 @@ final class SearchStore {
     var query = "" {
         didSet {
             guard query != oldValue else { return }
+            if isActive == false {
+                scope = .listed
+            }
             run()
         }
     }
     private(set) var results: [SearchHit] = []
     private(set) var fileResults: [FileHit] = []
+    private(set) var resultSet = SearchResultSet.empty
+    private(set) var highlighted: SearchResultID?
     private(set) var isSearching = false
     private(set) var parsed = SearchQuery()
-    private(set) var scope: SpaceName?
+    private(set) var scope: SearchScope = .listed
     private(set) var scopeFolder: FolderPath?
 
     @ObservationIgnored private let index: any SearchIndex
@@ -28,7 +33,12 @@ final class SearchStore {
     @ObservationIgnored private let activity: ActivityLog
     @ObservationIgnored private let events: AppEvents
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var rowTask: Task<Void, Never>?
     @ObservationIgnored private var subscription: SubscriptionToken?
+    @ObservationIgnored private var notesLimited = false
+    @ObservationIgnored private var filesLimited = false
+    @ObservationIgnored private(set) var resultBuildCount = 0
+    @ObservationIgnored var calendar = Calendar.current
 
     init(index: any SearchIndex, notes: any NoteLookup, navigator: Navigator, clock: any Clock, activity: ActivityLog, events: AppEvents) {
         self.index = index
@@ -51,61 +61,87 @@ final class SearchStore {
         parsed.words
     }
 
-    var scopeName: String? {
-        scopeFolder?.name ?? scope?.rawValue
+    var listedTitle: String? {
+        navigator.source.folder?.name
+    }
+
+    var prompt: String {
+        SearchFieldPrompt.text(for: navigator.source)
     }
 
     func clear() {
         query = ""
     }
 
-    func searchAllNotes() {
-        navigator.show(.all)
+    func setScope(_ scope: SearchScope) {
+        guard scope != self.scope else { return }
+        self.scope = scope
+        guard isActive else { return }
         run()
     }
 
-    func revealMatch(_ id: NoteID, words: [String]) {
-        events.post(.searchOpened(id, words: words))
+    func searchAllNotes() {
+        setScope(.all)
     }
 
-    func open(_ hit: SearchHit) {
-        navigator.select(hit.id)
-        events.post(.searchOpened(hit.id, words: words))
+    func listedSourceChanged() {
+        guard isActive, scope == .listed else { return }
+        run()
     }
 
-    func open(_ hit: FileHit) {
-        navigator.select(file: hit.path)
+    func moveHighlight(by offset: Int) {
+        let order = resultSet.order
+        guard order.isEmpty == false else { return }
+        guard let current = highlighted, let position = order.firstIndex(of: current) else {
+            highlighted = order.first
+            return
+        }
+        highlighted = order[min(max(position + offset, 0), order.count - 1)]
     }
 
-    func openFirst() {
-        guard let first = results.first else { return }
-        open(first)
+    func openHighlighted() {
+        guard let target = highlighted ?? resultSet.order.first else { return }
+        open(target)
+    }
+
+    func open(_ id: SearchResultID) {
+        highlighted = id
+        switch id {
+        case .note(let note):
+            navigator.select(note)
+            events.post(.searchOpened(note, words: words))
+        case .file(let path):
+            navigator.select(file: path)
+        }
     }
 
     func waitForResults() async {
         await task?.value
+        await rowTask?.value
     }
 
     private func run() {
         task?.cancel()
         guard isActive else {
             parsed = SearchQuery()
-            scope = nil
             scopeFolder = nil
-            results = []
-            fileResults = []
+            notesLimited = false
+            filesLimited = false
+            apply(notes: [], files: [])
+            highlighted = nil
             isSearching = false
             return
         }
         var scoped = SearchQueryParser.parse(query, now: clock.now(), timeZone: clock.timeZone)
-        scope = scopeSpace(for: scoped)
-        scopeFolder = scope == nil ? nil : navigator.source.folder.flatMap { $0.isSpace ? nil : $0 }
+        let space = scope == .listed ? scopeSpace(for: scoped) : nil
+        scopeFolder = space == nil ? nil : navigator.source.folder.flatMap { $0.isSpace ? nil : $0 }
         let folder = scopeFolder
-        if let scope {
-            scoped.filters.append(.space(scope.rawValue))
+        if let space {
+            scoped.filters.append(.space(space.rawValue))
         }
         parsed = scoped
-        results = titleMatches(for: scoped)
+        notesLimited = false
+        apply(notes: titleMatches(for: scoped, space: space, folder: folder), files: fileResults)
         isSearching = true
         let query = scoped
         task = Task { [weak self] in
@@ -115,12 +151,51 @@ final class SearchStore {
                 let hits = try await index.search(query, limit: Self.limit)
                 let fileHits = try await index.searchFiles(query, limit: Self.limit)
                 guard Task.isCancelled == false else { return }
-                results = folder.map { folder in hits.filter { folder.contains($0.summary.path) } } ?? hits
-                fileResults = folder.map { folder in fileHits.filter { folder.contains($0.path) } } ?? fileHits
+                notesLimited = hits.count >= Self.limit
+                filesLimited = fileHits.count >= Self.limit
+                apply(
+                    notes: folder.map { folder in hits.filter { folder.contains($0.summary.path) } } ?? hits,
+                    files: folder.map { folder in fileHits.filter { folder.contains($0.path) } } ?? fileHits
+                )
             } catch {
                 activity.log("Search failed", detail: error.localizedDescription, outcome: .failure)
             }
             isSearching = false
+        }
+    }
+
+    private func apply(notes hits: [SearchHit], files: [FileHit]) {
+        let ordered = SearchResultMapper.grouped(hits)
+        if ordered != results { results = ordered }
+        if files != fileResults { fileResults = files }
+        let set = SearchResultMapper.resultSet(
+            notes: ordered,
+            files: files,
+            words: parsed.words,
+            notesLimited: notesLimited,
+            filesLimited: filesLimited,
+            now: clock.now(),
+            calendar: calendar
+        )
+        guard set != resultSet else { return }
+        resultSet = set
+        resultBuildCount += 1
+        if let highlighted, set.order.contains(highlighted) == false {
+            self.highlighted = nil
+        }
+    }
+
+    private func refreshRow(_ id: NoteID) {
+        rowTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                guard let summary = try await index.summary(id: id), let position = results.firstIndex(where: { $0.id == id }) else { return }
+                var updated = results
+                updated[position].summary = summary
+                apply(notes: updated, files: fileResults)
+            } catch {
+                activity.log("Search failed", detail: error.localizedDescription, outcome: .failure)
+            }
         }
     }
 
@@ -129,10 +204,8 @@ final class SearchStore {
         return hasSpace ? nil : navigator.space
     }
 
-    private func titleMatches(for query: SearchQuery) -> [SearchHit] {
+    private func titleMatches(for query: SearchQuery, space: SpaceName?, folder: FolderPath?) -> [SearchHit] {
         guard query.hasText, query.filters.allSatisfy({ if case .space = $0 { true } else { false } }) else { return [] }
-        let space = navigator.space
-        let folder = scopeFolder
         let words = query.words.map { $0.lowercased() }
         let matching = notes.summaries.filter { summary in
             if let space, summary.space != space { return false }
@@ -146,8 +219,11 @@ final class SearchStore {
 
     private func handle(_ event: AppEvent) {
         switch event {
-        case .indexUpdated, .noteSaved:
+        case .indexUpdated:
             if isActive { run() }
+        case .noteSaved(let id):
+            guard isActive, results.contains(where: { $0.id == id }) else { return }
+            refreshRow(id)
         default:
             break
         }

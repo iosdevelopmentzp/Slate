@@ -8,85 +8,181 @@ struct NoteListColumn: View {
     @Environment(WindowLayout.self) private var layout
     @Environment(EditorStore.self) private var editor
     @Environment(\.shellToolbarInset) private var toolbarInset
-    @FocusState private var isSearchFocused: Bool
+    @State private var focusRequest = 0
     @State private var showsChanges = false
 
     var body: some View {
-        @Bindable var store = store
-        @Bindable var search = search
         VStack(alignment: .leading, spacing: 0) {
             BlockToolbar {
-                HStack(spacing: TokenSpacing.xs) {
-                    Spacer(minLength: 0)
-                        .frame(width: toolbarInset)
-                    if case .folder(let folder) = store.source, let parent = folder.parent {
-                        BlockIconButton(systemImage: "chevron.left", hint: "Back to \(parent.name)") {
-                            search.clear()
-                            store.show(.showing(parent))
-                        }
-                    }
-                }
+                Spacer(minLength: 0)
+                    .frame(width: toolbarInset)
             } center: {
-                Text(title)
-                    .font(.title2.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .hintWhenTruncated(title)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if search.isActive {
+                    resultsTitle
+                } else {
+                    folderTitle
+                }
             } trailing: {
-                HStack(spacing: TokenSpacing.m) {
-                    if store.source != .trash {
-                        sortMenu
-                    }
-                    if let folder = store.source.folder {
-                        IconButton(systemImage: "clock.arrow.circlepath", help: "Changes in this folder") {
-                            showsChanges.toggle()
-                        }
-                        .popover(isPresented: $showsChanges, arrowEdge: .bottom) {
-                            ChangesView(folder: folder) { path in
-                                showsChanges = false
-                                store.open(path)
-                            }
-                        }
-                        .accessibilityLabel("Changes")
-                    }
-                    RoundButton(systemImage: "plus", help: "New note (⌘N)", isProminent: true) {
-                        Task { await store.createNote() }
-                    }
-                    .disabled(store.source == .trash)
+                if search.isActive {
+                    BlockButton("Done", size: .small) { search.clear() }
+                        .hint("End the search (Esc)")
+                } else {
+                    folderButtons
                 }
             }
             .zoomsWindowOnDoubleClick()
-            SearchField(prompt: store.source == .trash ? "Search the Trash" : "Search", text: store.source == .trash ? $store.filterText : $search.query, focus: $isSearchFocused)
-                .onSubmit { search.openFirst() }
-                .hint("Search all notes (⌘F, or ⇧⌘F from a note). Enter opens the first result, Esc clears.")
-                .padding(.horizontal, Theme.columnPadding)
+            searchArea
+                .padding(.horizontal, TokenSpacing.l)
+                .padding(.bottom, TokenSpacing.s)
                 .background(searchShortcuts)
-            progressLine
             NoteListView()
         }
-        .background(Theme.base)
+        .background(TokenColor.planeList)
+        .onChange(of: store.source) {
+            search.listedSourceChanged()
+        }
+    }
+
+    private var toolbarModel: ListToolbarModel {
+        let count = store.source == .trash ? store.visibleTrash.count : store.visibleNotes.count
+        return ListToolbarMapper.model(source: store.source, noteCount: count)
+    }
+
+    private var folderTitle: some View {
+        let model = toolbarModel
+        return VStack(alignment: .leading, spacing: 0) {
+            if model.path.isEmpty == false {
+                path(model.path)
+            }
+            titleLine(model.title, count: model.count)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var resultsTitle: some View {
+        titleLine("Results", count: search.resultSet.countText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func titleLine(_ title: String, count: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: TokenSpacing.s) {
+            Text(title)
+                .font(TokenFont.columnTitle)
+                .foregroundStyle(TokenColor.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .hintWhenTruncated(title)
+            Text(count)
+                .font(TokenFont.meta)
+                .foregroundStyle(TokenColor.textTertiary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+
+    private func path(_ parts: [ListToolbarPathPart]) -> some View {
+        HStack(spacing: TokenSpacing.xs) {
+            ForEach(parts) { part in
+                Button(part.name) {
+                    store.show(.showing(part.id))
+                }
+                .buttonStyle(.plain)
+                .font(TokenFont.secondary)
+                .foregroundStyle(TokenColor.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .hint("Show \(part.name)")
+                if part.id != parts.last?.id {
+                    Text(SearchResultMapper.pathSeparator.trimmingCharacters(in: .whitespaces))
+                        .font(TokenFont.meta)
+                        .foregroundStyle(TokenColor.textTertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var folderButtons: some View {
+        let model = toolbarModel
+        HStack(spacing: TokenSpacing.xs) {
+            if model.canSort {
+                sortMenu
+            }
+            if let folder = model.changesFolder {
+                BlockIconButton(systemImage: "list.bullet.clipboard", hint: "Changes in this folder") {
+                    showsChanges.toggle()
+                }
+                .popover(isPresented: $showsChanges, arrowEdge: .bottom) {
+                    ChangesView(folder: folder) { path in
+                        showsChanges = false
+                        store.open(path)
+                    }
+                }
+            }
+            BlockIconButton(systemImage: "square.and.pencil", hint: "New Note (⌘N)") {
+                Task { await store.createNote() }
+            }
+            .disabled(model.canCreate == false)
+        }
     }
 
     private var sortMenu: some View {
         @Bindable var store = store
-        return Menu {
+        return BlockIconMenu(systemImage: "arrow.up.arrow.down", hint: NoteSortMapper.hint(for: store.sort)) {
             Picker("Sort By", selection: $store.sort) {
                 ForEach(NoteSort.allCases, id: \.self) { sort in
                     Text(NoteSortMapper.title(for: sort)).tag(sort)
                 }
             }
             .pickerStyle(.inline)
-        } label: {
-            Image(systemName: "arrow.up.arrow.down")
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .foregroundStyle(.secondary)
-        .frame(width: 24, height: 24)
-        .hint(NoteSortMapper.hint(for: store.sort))
-        .accessibilityLabel("Sort notes")
+    }
+
+    private var searchArea: some View {
+        VStack(alignment: .leading, spacing: TokenSpacing.s) {
+            searchField
+            if let indexing = store.indexing {
+                Text(indexing.text)
+                    .font(TokenFont.meta)
+                    .foregroundStyle(TokenColor.textSecondary)
+                    .monospacedDigit()
+                    .padding(.horizontal, TokenSpacing.m)
+            }
+            if search.isActive, store.source != .trash {
+                SearchScopeChips()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var searchField: some View {
+        @Bindable var store = store
+        @Bindable var search = search
+        if store.source == .trash {
+            SearchField(
+                prompt: search.prompt,
+                text: $store.filterText,
+                keyHint: "⌘F",
+                isBusy: store.isLoading,
+                focusRequest: focusRequest,
+                commands: SearchFieldCommands(onCancel: { store.filterText = "" })
+            )
+        } else {
+            SearchField(
+                prompt: search.prompt,
+                text: $search.query,
+                keyHint: "⌘F",
+                progress: store.indexing?.fraction,
+                isBusy: store.isLoading || search.isSearching,
+                focusRequest: focusRequest,
+                commands: SearchFieldCommands(
+                    onMove: { search.moveHighlight(by: $0) },
+                    onSubmit: { search.openHighlighted() }
+                )
+            )
+        }
     }
 
     private var searchShortcuts: some View {
@@ -109,7 +205,7 @@ struct NoteListColumn: View {
 
     private func focusSearch() {
         layout.showsList = true
-        isSearchFocused = true
+        focusRequest += 1
     }
 
     private func searchShortcut(_ key: KeyEquivalent, modifiers: EventModifiers, action: @escaping () -> Void) -> some View {
@@ -118,45 +214,6 @@ struct NoteListColumn: View {
             .opacity(0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-
-    private var title: String {
-        switch store.source {
-        case .all: "All notes"
-        case .trash: "Trash"
-        case .space(let name): name.rawValue
-        case .folder(let folder): folder.name
-        }
-    }
-
-    private var progressLine: some View {
-        ZStack {
-            if let indexing = store.indexing {
-                VStack(alignment: .leading, spacing: 2) {
-                    ProgressView(value: indexing.fraction)
-                        .progressViewStyle(.linear)
-                        .controlSize(.mini)
-                    Text(indexing.text)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                .padding(.horizontal, Theme.columnPadding + 4)
-                .padding(.vertical, 4)
-                .transition(.opacity)
-                .accessibilityElement(children: .combine)
-            } else if store.isLoading || search.isSearching {
-                ProgressView()
-                    .progressViewStyle(.linear)
-                    .controlSize(.mini)
-                    .padding(.horizontal, Theme.columnPadding + 4)
-                    .transition(.opacity)
-                    .accessibilityLabel("Reading notes")
-            }
-        }
-        .frame(minHeight: 8)
-        .animation(Theme.hoverAnimation, value: store.isLoading || search.isSearching)
-        .animation(Theme.hoverAnimation, value: store.indexing == nil)
     }
 }
 

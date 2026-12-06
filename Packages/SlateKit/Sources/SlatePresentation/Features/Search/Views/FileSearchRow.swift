@@ -4,54 +4,56 @@ import SlateUI
 
 struct FileSearchRow: View {
     let model: FileSearchRowModel
-    let isSelected: Bool
 
-    @State private var isHovered = false
+    @Environment(SearchStore.self) private var search
+    @Environment(Navigator.self) private var navigator
+    @Environment(FolderFilesStore.self) private var files
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label {
-                Text(model.name)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            } icon: {
-                Image(systemName: "doc")
-                    .foregroundStyle(.secondary)
+        BlockRow(
+            isSelected: navigator.selectedFile == model.id,
+            isFocused: search.highlighted == model.resultID,
+            height: nil,
+            style: .card
+        ) {
+            HStack(alignment: .top, spacing: TokenSpacing.m) {
+                FileThumbnail(url: files.url(for: model.id), isImage: model.isImage, side: TokenLayout.controlSmall)
+                VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
+                    SearchMatchText(text: model.name, words: model.words)
+                        .font(TokenFont.rowTitle)
+                        .foregroundStyle(TokenColor.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(minHeight: TokenLayout.controlSmall)
+                    SearchMatchText(text: model.excerpt, words: model.words)
+                        .font(TokenFont.secondary)
+                        .foregroundStyle(TokenColor.textSecondary)
+                        .lineLimit(1, reservesSpace: true)
+                }
             }
-            if model.excerpt.characters.isEmpty == false {
-                Text(model.excerpt)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            Label(model.folder, systemImage: "folder")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+        } trailing: {
+            EmptyView()
         }
-        .padding(Theme.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .softPill(isSelected: isSelected, isHovered: isHovered, radius: Theme.cardRadius, base: Theme.surface)
-        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .onHover { isHovered = $0 }
+        .onTapGesture { search.open(model.resultID) }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
 #Preview("Light") {
-    FileSearchRow(model: .preview, isSelected: false)
+    FileSearchRow(model: .preview)
+        .previewEnvironment()
         .frame(width: 320)
-        .padding(12)
-        .background(Theme.base)
+        .padding(TokenSpacing.l)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    FileSearchRow(model: .preview, isSelected: true)
+    FileSearchRow(model: .preview)
+        .previewEnvironment()
         .frame(width: 320)
-        .padding(12)
-        .background(Theme.base)
+        .padding(TokenSpacing.l)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.dark)
 }

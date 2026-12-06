@@ -4,57 +4,62 @@ import SlateUI
 
 struct SearchResultRow: View {
     let model: SearchResultRowModel
-    let isSelected: Bool
 
-    @State private var isHovered = false
+    @Environment(SearchStore.self) private var search
+    @Environment(Navigator.self) private var navigator
+    @Environment(NoteListStore.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(model.title)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 4)
-                Text(model.date)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        BlockRow(
+            isSelected: navigator.selectedNote == model.id,
+            isFocused: search.highlighted == model.resultID,
+            height: nil,
+            style: .card
+        ) {
+            VStack(alignment: .leading, spacing: TokenSpacing.xxs) {
+                HStack(spacing: TokenSpacing.xs) {
+                    SearchMatchText(text: model.title, words: model.words)
+                        .font(TokenFont.rowTitle)
+                        .foregroundStyle(TokenColor.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: TokenSpacing.xs)
+                    Text(model.date)
+                        .font(TokenFont.meta)
+                        .foregroundStyle(TokenColor.textSecondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                .frame(minHeight: TokenLayout.controlSmall)
+                SearchMatchText(text: model.excerpt, words: model.words)
+                    .font(TokenFont.secondary)
+                    .foregroundStyle(TokenColor.textSecondary)
+                    .lineLimit(1, reservesSpace: true)
             }
-            if model.excerpt.characters.isEmpty == false {
-                Text(model.excerpt)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            if let folder = model.folder {
-                Label(folder, systemImage: "folder")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
+        } trailing: {
+            EmptyView()
         }
-        .padding(Theme.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .softPill(isSelected: isSelected, isHovered: isHovered, radius: Theme.cardRadius, base: Theme.surface)
-        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .onHover { isHovered = $0 }
-        .draggable(NoteDragPayload.text(for: model.id))
+        .onTapGesture { search.open(model.resultID) }
+        .onDrag { store.dragProvider(id: model.id, path: model.path) }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
 #Preview("Light") {
-    SearchResultRow(model: .preview, isSelected: false)
+    SearchResultRow(model: .preview)
+        .previewEnvironment()
         .frame(width: 320)
-        .padding(12)
-        .background(Theme.base)
+        .padding(TokenSpacing.l)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    SearchResultRow(model: .preview, isSelected: true)
+    SearchResultRow(model: .preview)
+        .previewEnvironment()
         .frame(width: 320)
-        .padding(12)
-        .background(Theme.base)
+        .padding(TokenSpacing.l)
+        .background(TokenColor.planeList)
         .preferredColorScheme(.dark)
 }

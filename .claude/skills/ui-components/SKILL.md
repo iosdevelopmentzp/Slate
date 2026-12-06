@@ -70,6 +70,7 @@ Read Reduce Motion in the screen (`@Environment(\.accessibilityReduceMotion)`) a
 | `BlockEmpty` | `BlockEmpty(systemImage:title:actionTitle: nil, shortcut: nil, size: .page, action:)` | An empty state: `.page` (centred, large icon, primary button, key hint) or `.compact` (one line in a list) | `EmptyStateView`, plain texts |
 | `BlockPopover` | `BlockPopover(title:width: .regular, isFloating: false) { content }` | The frame of a popover: padding 16, `columnTitle` title, widths `.narrow` 320, `.regular` 400, `.wide` 640, `page` background. `isFloating: true` draws its own panel radius and `TokenShadow.floating` (a card the app places itself) | six popovers with their own padding and title |
 | `BlockKeyHint` | `BlockKeyHint(_ keys:)` | Keys as quiet text ("⌘N"), `meta` font, third text colour | typed strings |
+| `SearchField` | `SearchField(prompt:text:keyHint:progress:isBusy:focusRequest:commands:)` | The list search field since `P7`: an AppKit text field in the `BlockField` look, so ↑, ↓, Enter and Esc arrive as `SearchFieldCommands` (Esc also leaves the field); a key hint while empty, a clear button with text, a 2 pt line on the lower edge (`SearchFieldLine`: a fraction or a quiet busy line). A higher `focusRequest` focuses it | the old `SearchField` |
 | `BlockField` | `TextField(…).blockField(isFocused:)` | The look of a name or search field: plain style, `body` font, 30 pt, `page` fill, radius 6, a 2 pt accent ring while focused. The caller owns the `@FocusState` | `FolderNameField`, `FileNameField`, `SearchField`, bordered system fields |
 
 `BlockFillState.resolve(isSelected:isActiveColumn:isHovered:isPressed:isEnabled:)` is the one rule for fills:
@@ -162,7 +163,6 @@ These stay for the screens that no phase has moved yet; new code does not use th
 | `EmptyStateView` | the list, the Trash, the file viewer | `BlockEmpty` |
 | `InlineConfirmation` | Clear History, folder changes | `BlockConfirm`, `BlockBanner` |
 | `ListSectionHeader` | the list, search results | `BlockSectionHeader` |
-| `SearchField` | the list column | `.blockField(isFocused:)` |
 | `ToastView` | `RootView` | `P2` builds the new toast |
 | `.softPill(isSelected:isHovered:)` | sidebar rows, cards, search rows, versions | `BlockRow` |
 | `Theme.*` | most views | the tokens; each old name points to its token (`ThemeTests`) |
