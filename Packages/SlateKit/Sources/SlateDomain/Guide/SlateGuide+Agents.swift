@@ -23,7 +23,8 @@ extension SlateGuide {
         ## The MCP server
 
         - `slate mcp` is an MCP server over standard input and output.
-        - Add it to Claude Code with `claude mcp add -s user slate -- slate mcp`. Settings → General → AI access has this line with Copy. Other agents that take MCP servers can run the same command.
+        - Add it to Claude Code with `claude mcp add -s user slate -- slate mcp`. Settings → General → AI access has this line with Copy.
+        - Add it to Copilot with `copilot mcp add slate -- ~/.local/bin/slate mcp`. The install of Slate prints this line when Copilot is there; Slate never changes the settings of Copilot. Other agents that take MCP servers can run the same command.
         - After an install of Slate, the server starts its new version by itself on the next call.
         - Wherever a tool asks for a note, the note id, its path (inside the notes folder or absolute), its `slate://` link or its exact title works. A folder can be a path, an absolute path or a `slate://folder` link.
 
@@ -45,7 +46,14 @@ extension SlateGuide {
         - Slate keeps a version before and after every change by an agent.
         - A note an agent changed since you last read it has a purple mark on its card, and a banner "An agent changed this note" with Show Changes and Got It.
         - Settings → General → Check-up → Activity lists the changes by agents.
-        - The install of Slate puts its skills for Claude Code into `~/.claude/skills/`, as links into `~/Library/Application Support/Slate/skills/`. The skill `slate-task` keeps the documentation of a code task in Slate. A skill folder you made yourself is never changed.
+        - The install of Slate puts its skills into `~/.claude/skills/` for Claude Code and `~/.copilot/skills/` for Copilot, as links into `~/Library/Application Support/Slate/skills/`. A skill folder you made yourself is never changed.
+
+        ## The skills
+
+        - `slate`, for Claude Code and Copilot: the agent answers a question about Slate from `slate docs`, not from memory, and changes folders, notes and files only with the `slate` command, never with `mv` or `rm`. It looks first with `slate folder list` and `slate list`. For more than three items it shows you what it will do and waits for your yes. It always asks before `slate folder delete`, `slate note trash` and `slate file trash`.
+        - `slate-task`, for Claude Code: keeps the documentation of a code task in Slate. It needs `slate mcp`.
+
+        The skill `slate` changes where things are, not the text of a note: for the text an agent needs `slate mcp`.
 
         ## Questions for agents
 

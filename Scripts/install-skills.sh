@@ -13,6 +13,7 @@ typeset -A TITLE_OF=(
   copilot "Copilot"
 )
 typeset -A AGENTS_OF=(
+  slate "claude copilot"
   slate-task "claude"
 )
 

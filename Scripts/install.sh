@@ -56,3 +56,6 @@ open "$TARGET"
 echo "Installed $TARGET and $BIN/slate (signed: ${IDENTITY:-ad-hoc})"
 echo "To let Claude Code use your notes, run: claude mcp add -s user slate -- slate mcp"
 echo "If Claude Code cannot find slate, use the full path: claude mcp add -s user slate -- $BIN/slate mcp"
+if [[ -d "$HOME/.copilot" ]]; then
+  echo "To let Copilot change the text of your notes, run once: copilot mcp add slate -- $BIN/slate mcp"
+fi

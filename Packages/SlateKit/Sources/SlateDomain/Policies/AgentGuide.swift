@@ -5,6 +5,7 @@ package enum AgentGuide {
     package static let end = "<!-- slate:end -->"
     package static let fileNames = ["CLAUDE.md", "AGENTS.md"]
     package static let registration = "claude mcp add -s user slate -- slate mcp"
+    package static let copilotRegistration = "copilot mcp add slate -- ~/.local/bin/slate mcp"
 
     package static var block: String {
         begin + "\n" + text + end + "\n"
@@ -52,11 +53,12 @@ package enum AgentGuide {
     ## Rules
 
     1. Use the Slate tools (MCP below) or the `slate` command when you can. They write the header, the file name and the search index for you.
-    2. Keep the header of every note.
-    3. Never write into `.slate/` or `.trash/`.
-    4. Put images into `_attachments/` with the name `yyyyMMdd-HHmmss-<source>.<ext>`, and link them with a path relative to the note: `../_attachments/<file>` from `Folder/Note.md`. Link any other file as `[<name>](../_attachments/<file>)` on its own line, with a blank line before and after: Slate shows it as a file card.
-    5. Write a whole file in one operation. Do not write a file line by line.
-    6. Do not delete files. Do not change files outside this folder. Do not store passwords, tokens or other secrets in notes.
+    2. Move, rename and delete notes, files and folders only with the `slate` command or the MCP tools, never with `mv`, `rm` or a file write: they keep the links between notes, the colours and the order of folders, and the search index.
+    3. Keep the header of every note.
+    4. Never write into `.slate/` or `.trash/`.
+    5. Put images into `_attachments/` with the name `yyyyMMdd-HHmmss-<source>.<ext>`, and link them with a path relative to the note: `../_attachments/<file>` from `Folder/Note.md`. Link any other file as `[<name>](../_attachments/<file>)` on its own line, with a blank line before and after: Slate shows it as a file card.
+    6. Write a whole file in one operation. Do not write a file line by line.
+    7. Do not delete files. Do not change files outside this folder. Do not store passwords, tokens or other secrets in notes.
 
     ## Projects and tasks
 
@@ -78,7 +80,7 @@ package enum AgentGuide {
 
     ## The slate command
 
-    Every command takes `--json` for JSON output and `--vault <folder>` for another notes folder.
+    Every command takes `--json` for JSON output and `--vault <folder>` for another notes folder. The install of Slate puts it into `~/.local/bin/slate`. The skill `slate` for Claude Code and Copilot says when and how to use it.
 
     - `slate new "Groceries" --space Drafts --body "Milk"`: make a note and print its path.
     - `slate append "Eggs" --path "Drafts/Groceries.md" --section "To buy"`: add text to a note, under a heading.
@@ -88,10 +90,16 @@ package enum AgentGuide {
     - `slate open --title "Groceries"`: show a note in Slate. The link `slate://open?id=<id>` does the same. A folder has the link `slate://folder?path=<folder>`; a tool that takes a folder also takes that link or the absolute path of the folder.
     - `slate project`: the project of the current repository and its tasks. `slate project add MyApp --repo .` links a repository to a project.
     - `slate task new "ABC-123 Fix login"`, `slate task status ABC-123 done`, `slate task log ABC-123 "Next: tests"`: work with a task of the current repository.
+    - `slate folder list`: every folder with its colour, icon, place in the sidebar and number of notes. `slate folder new Work/Archive`, `slate folder rename Work/Clients Customers`, `slate folder move Old --into Work/Archive` (or `--top`), `slate folder delete Work/Old` (its notes move to the parent folder or to Drafts), `slate folder color Work green`, `slate folder icon Work Star`, `slate folder order Work --first`.
+    - `slate note move "Groceries" --to Work`, `slate note rename "Groceries" "Shopping"`, `slate note pin "Groceries"` (`--off` to unpin), `slate note trash "Groceries"`, `slate note restore Drafts/Groceries.md`, `slate trash list`: notes and the Slate Trash.
+    - `slate file move Work/report.pdf --to Work/Archive`, `slate file rename Work/report.pdf summary`, `slate file trash Work/old.log`: files that are not notes.
+    - `slate docs`: the guide to Slate itself, its windows, keys and settings. `slate docs keys` prints one topic. Answer a question about Slate from it.
+
+    Every command that changes something takes `--dry-run`: it changes nothing and prints what would happen. A refused change prints one sentence and changes nothing. Ask the owner before a delete or a trash, and before a change of more than three items.
 
     ## MCP server
 
-    `slate mcp` is an MCP server over stdio. Add it to Claude Code with `\(registration)`. Its tools: `list_folders`, `list_notes`, `search_notes`, `read_note`, `read_section`, `list_backlinks`, `list_questions`, `answer_question`, `create_note`, `append_to_note`, `replace_in_note`, `update_section`, `batch_edit`, `update_note`, `move_note`, `rename_note`, `trash_note`, `list_trash`, `restore_note`, `move_folder`, `attach_image`, `open_in_slate`, and for projects `project_context`, `start_task`, `set_task_status`, `set_plan_item`, `log_progress`, `add_file`, `list_files`, `save_version`, and for other files of a folder `read_file`, `replace_in_file`, `update_file`, `trash_file`. The resource `slate://note/<id>` gives the text of a note. Wherever a tool asks for a note `id`, the note's path (`Drafts/Groceries.md` or an absolute path), its `slate://` link or its exact title works too.
+    `slate mcp` is an MCP server over stdio. Add it to Claude Code with `\(registration)`, to Copilot with `\(copilotRegistration)`. Its tools: `list_folders`, `list_notes`, `search_notes`, `read_note`, `read_section`, `list_backlinks`, `list_questions`, `answer_question`, `create_note`, `append_to_note`, `replace_in_note`, `update_section`, `batch_edit`, `update_note`, `move_note`, `rename_note`, `trash_note`, `list_trash`, `restore_note`, `create_folder`, `move_folder`, `delete_folder`, `set_folder_look`, `attach_image`, `open_in_slate`, `slate_guide`, and for projects `project_context`, `start_task`, `set_task_status`, `set_plan_item`, `log_progress`, `add_file`, `list_files`, `save_version`, and for other files of a folder `read_file`, `replace_in_file`, `update_file`, `move_file`, `trash_file`. The resource `slate://note/<id>` gives the text of a note. Wherever a tool asks for a note `id`, the note's path (`Drafts/Groceries.md` or an absolute path), its `slate://` link or its exact title works too.
 
     The owner chooses in Slate which folders agents may change, and whether agents may create notes or move notes to the Trash. A tool that is not allowed answers with a sentence that says so. Slate keeps a version of the note before every change by an agent.
 

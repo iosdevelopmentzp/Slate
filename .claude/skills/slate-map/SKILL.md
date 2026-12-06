@@ -58,7 +58,8 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | The look rules of the layer check | `Scripts/check-layers.sh` (`look_rules`), `Scripts/layer-exceptions.txt` |
 | Building the object graph | `SlatePresentation/Shared/PresentationAssembly.swift`, `SlateComposition/` |
 | `slate` CLI and `slate mcp` tools | `SlateCLI/` (`CommandGroups+<Area>` lists the commands, `MCPToolCatalog+<Area>` lists the tools, `MCPToolRunner+<Area>` runs them) |
-| The guide agents read in the notes folder | `SlateDomain` `AgentGuide` (written into the notes folder `CLAUDE.md`) |
+| The guide agents read in the notes folder | `SlateDomain` `AgentGuide` (written into the notes folder `CLAUDE.md` and `AGENTS.md`; `AgentGuideTextTests` parses its commands and checks it names every tool) |
+| The skills for agents that the install puts in place | `Skills/slate/` (Claude Code and Copilot), `Skills/slate-task/` (Claude Code), `Scripts/install-skills.sh` (which skill goes to which agent), `SkillTextTests`, `InstallSkillsIntegrationTests` |
 | The guide for the owner, `slate docs` and the MCP tool `slate_guide` (17 topics; keys, commands, tools, colours and header keys are checked by tests) | `SlateDomain/Guide/` (`SlateGuide`, one `SlateGuide+<Topic>.swift` per topic), `SlateCLI/DocsCommand.swift`, `MCPToolRunner+GuideTools.swift`, `ARCHITECTURE.md` 4.6 |
 | Spies and test helpers | `SlateTestSupport/` |
 
@@ -76,6 +77,7 @@ To find a symbol, use the tokensave tools when the project has an index, or `gre
 | Window, menu bar item, hot keys | `panel-window` |
 | End of a session: changelog, status, docs | `update-docs` |
 | Task documentation in Slate from another repository | `Skills/slate-task/` |
+| How agents use the `slate` command for folders, notes, files and questions about Slate | `Skills/slate/` |
 
 The skills `add-feature`, `add-use-case`, `build-and-run` and `testing` were copied from DevHub; some examples still name DevHub features. Read them as patterns. `ui-components` and `panel-window` match Slate.
 

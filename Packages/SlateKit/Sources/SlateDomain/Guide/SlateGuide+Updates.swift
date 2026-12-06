@@ -31,7 +31,7 @@ extension SlateGuide {
 
         - builds Slate and copies it to `/Applications/Slate.app`;
         - installs the `slate` command to `~/.local/bin/slate`; a running `slate mcp` starts the new version on its next call;
-        - copies the skills for agents to `~/Library/Application Support/Slate/skills/` and links them into `~/.claude/skills/` (topic `agents`). It never changes a skill folder that Slate did not make.
+        - copies the skills for agents to `~/Library/Application Support/Slate/skills/` and links them into `~/.claude/skills/` and `~/.copilot/skills/` (topic `agents`). It never changes a skill folder that Slate did not make.
 
         Then `slate docs` describes the new version: the guide is inside the command.
         """

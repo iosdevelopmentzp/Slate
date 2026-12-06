@@ -11,6 +11,7 @@ import Testing
     init() throws {
         root = try TemporaryDirectory()
         _ = try root.write("Use slate mcp.\n", to: "source/slate-task/SKILL.md")
+        _ = try root.write("Use slate docs.\n", to: "source/slate/SKILL.md")
         try fileManager.createDirectory(atPath: root.path("home/.claude"), withIntermediateDirectories: true)
         try fileManager.createDirectory(atPath: root.path("home/.copilot"), withIntermediateDirectories: true)
     }
@@ -29,6 +30,9 @@ import Testing
     private var store: String { root.path("store") }
     private var claudeLink: String { root.path("home/.claude/skills/slate-task") }
     private var copilotLink: String { root.path("home/.copilot/skills/slate-task") }
+    private var claudeSlateLink: String { root.path("home/.claude/skills/slate") }
+    private var copilotSlateLink: String { root.path("home/.copilot/skills/slate") }
+    private let slateLines = ["Installed the skill slate for Claude Code.", "Installed the skill slate for Copilot."]
 
     private func install(source: String? = nil) async throws -> [String] {
         let result = try await shell.run(
@@ -59,10 +63,36 @@ import Testing
     @Test func aFreshRunMakesTheStoreAndTheLinks() async throws {
         let lines = try await install()
 
-        #expect(lines == ["Installed the skill slate-task for Claude Code."])
+        #expect(lines == slateLines + ["Installed the skill slate-task for Claude Code."])
         #expect(text(store + "/slate-task/SKILL.md") == "Use slate mcp.\n")
         #expect(destination(claudeLink) == store + "/slate-task")
         #expect(fileManager.fileExists(atPath: copilotLink) == false)
+    }
+
+    @Test func theSkillSlateGoesToBothAgents() async throws {
+        _ = try await install()
+
+        #expect(destination(claudeSlateLink) == store + "/slate")
+        #expect(destination(copilotSlateLink) == store + "/slate")
+        #expect(text(copilotSlateLink + "/SKILL.md") == "Use slate docs.\n")
+    }
+
+    @Test func withoutClaudeCodeOnlyCopilotGetsTheSkillSlate() async throws {
+        try fileManager.removeItem(atPath: root.path("home/.claude"))
+
+        let lines = try await install()
+
+        #expect(lines == ["Installed the skill slate for Copilot."])
+        #expect(destination(copilotSlateLink) == store + "/slate")
+        #expect(fileManager.fileExists(atPath: copilotLink) == false)
+    }
+
+    @Test func theRepositoryHoldsTheSkillsTheScriptNames() {
+        let skills = URL(fileURLWithPath: Self.script).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Skills")
+
+        for name in ["slate", "slate-task"] {
+            #expect(fileManager.fileExists(atPath: skills.appendingPathComponent("\(name)/SKILL.md").path), "\(name)")
+        }
     }
 
     @Test func aSecondRunChangesNothingAndPrintsNothing() async throws {
@@ -89,7 +119,7 @@ import Testing
 
         let lines = try await install()
 
-        #expect(lines == ["Left \(claudeLink) alone: it was not made by Slate."])
+        #expect(lines == slateLines + ["Left \(claudeLink) alone: it was not made by Slate."])
         #expect(destination(claudeLink) == nil)
         #expect(text(claudeLink + "/SKILL.md") == "Mine.\n")
     }
@@ -102,7 +132,7 @@ import Testing
 
         let lines = try await install()
 
-        #expect(lines == ["The skill slate-task now comes from the installed Slate. It pointed at \(checkout)."])
+        #expect(lines == slateLines + ["The skill slate-task now comes from the installed Slate. It pointed at \(checkout)."])
         #expect(destination(claudeLink) == store + "/slate-task")
         #expect(fileManager.fileExists(atPath: checkout))
     }
@@ -115,17 +145,19 @@ import Testing
 
         let lines = try await install()
 
-        #expect(lines == ["Left \(claudeLink) alone: it is a link to \(other)."])
+        #expect(lines == slateLines + ["Left \(claudeLink) alone: it is a link to \(other)."])
         #expect(destination(claudeLink) == other)
     }
 
     @Test func aMissingAgentFolderGetsNoLink() async throws {
         try fileManager.removeItem(atPath: root.path("home/.claude"))
+        try fileManager.removeItem(atPath: root.path("home/.copilot"))
 
         let lines = try await install()
 
         #expect(lines.isEmpty)
         #expect(fileManager.fileExists(atPath: root.path("home/.claude")) == false)
+        #expect(fileManager.fileExists(atPath: root.path("home/.copilot")) == false)
         #expect(text(store + "/slate-task/SKILL.md") == "Use slate mcp.\n")
     }
 
