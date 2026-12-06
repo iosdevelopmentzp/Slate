@@ -24,28 +24,28 @@ enum FormatBarMapper {
 
     static func styles(for state: EditorStyleState) -> [FormatStyleModel] {
         styleKinds.map { kind in
-            FormatStyleModel(id: kind, title: title(for: kind), shortcut: shortcut(for: kind), isCurrent: state.kind == kind)
+            FormatStyleModel(id: kind, title: title(for: kind), key: key(for: kind), isCurrent: state.kind == kind)
         }
     }
 
     static func textButtons(for state: EditorStyleState) -> [FormatButtonModel] {
         [
-            inline(.bold, id: "bold", image: "bold", hint: "Bold  ⌘B", state: state),
-            inline(.italic, id: "italic", image: "italic", hint: "Italic  ⌘I", state: state),
-            inline(.strikethrough, id: "strikethrough", image: "strikethrough", hint: "Strikethrough  ⇧⌘X", state: state),
+            inline(.bold, id: "bold", image: "bold", title: "Bold", shortcut: "⌘B", state: state),
+            inline(.italic, id: "italic", image: "italic", title: "Italic", shortcut: "⌘I", state: state),
+            inline(.strikethrough, id: "strikethrough", image: "strikethrough", title: "Strikethrough", shortcut: "⇧⌘X", state: state),
         ]
     }
 
     static func highlightChoices(for state: EditorStyleState) -> [FormatColorModel] {
         HighlightColor.allCases.map { color in
-            FormatColorModel(id: "highlight-\(color.rawValue)", title: color.title, swatch: color.swatch, command: .highlight(color), isCurrent: state.highlight == color)
-        } + [FormatColorModel(id: "highlight-none", title: "Remove Highlight", swatch: nil, command: .highlight(nil), isCurrent: false)]
+            FormatColorModel(id: "highlight-\(color.rawValue)", title: color.title, swatch: color.swatch, command: .highlight(color), isCurrent: state.highlight == color, key: color == .yellow ? "e" : nil)
+        } + [FormatColorModel(id: "highlight-none", title: "Remove Highlight", swatch: nil, command: .highlight(nil), isCurrent: false, key: nil)]
     }
 
     static func textColorChoices(for state: EditorStyleState) -> [FormatColorModel] {
         TextColor.allCases.map { color in
-            FormatColorModel(id: "text-\(color.rawValue)", title: color.title, swatch: color.swatch, command: .textColor(color), isCurrent: state.textColor == color)
-        } + [FormatColorModel(id: "text-none", title: "Default Colour", swatch: nil, command: .textColor(nil), isCurrent: false)]
+            FormatColorModel(id: "text-\(color.rawValue)", title: color.title, swatch: color.swatch, command: .textColor(color), isCurrent: state.textColor == color, key: nil)
+        } + [FormatColorModel(id: "text-none", title: "Default Colour", swatch: nil, command: .textColor(nil), isCurrent: false, key: nil)]
     }
 
     static func colorBarTint(for state: EditorStyleState) -> NSColor {
@@ -53,46 +53,64 @@ enum FormatBarMapper {
     }
 
     static func blockButtons(for state: EditorStyleState) -> [FormatButtonModel] {
+        listButtons(for: state) + insertButtons(for: state)
+    }
+
+    static func listButtons(for state: EditorStyleState) -> [FormatButtonModel] {
         [
-            block(.checklist, id: "checklist", image: "checklist", hint: "Checklist  ⇧⌘L", state: state),
-            block(.bullet, id: "bulleted", image: "list.bullet", hint: "Bulleted list  ⇧⌘7", state: state),
-            block(.numbered, id: "numbered", image: "list.number", hint: "Numbered list  ⇧⌘9", state: state),
-            FormatButtonModel(id: "quote", systemImage: "text.quote", hint: "Quote  ⌘'", command: .quote, isActive: state.kind == .quote, isEnabled: state.canFormatText),
-            FormatButtonModel(id: "code", systemImage: "chevron.left.forwardslash.chevron.right", hint: "Code block  ⇧⌘M", command: .list(.monospaced), isActive: state.kind == .monospaced, isEnabled: state.canFormatText || state.kind == .monospaced),
-            FormatButtonModel(id: "link", systemImage: "link", hint: "Link  ⌘K", command: .link, isActive: state.isLink, isEnabled: state.canFormatInline),
-            FormatButtonModel(id: "image", systemImage: "photo", hint: "Image  ⇧⌘I", command: .image, isActive: false, isEnabled: true),
-            FormatButtonModel(id: "file", systemImage: "paperclip", hint: "Attach file  ⇧⌘A", command: .file, isActive: false, isEnabled: true),
-            FormatButtonModel(id: "table", systemImage: "tablecells", hint: "Table  ⌥⌘T", command: .table, isActive: state.kind == .table, isEnabled: true),
+            block(.checklist, id: "checklist", image: "checklist", title: "Checklist", shortcut: "⇧⌘L", state: state),
+            block(.bullet, id: "bulleted", image: "list.bullet", title: "Bulleted list", shortcut: "⇧⌘7", state: state),
+            block(.numbered, id: "numbered", image: "list.number", title: "Numbered list", shortcut: "⇧⌘9", state: state),
+            FormatButtonModel(id: "quote", systemImage: "text.quote", title: "Quote", shortcut: "⌘'", command: .quote, isActive: state.kind == .quote, isEnabled: state.canFormatText),
+            FormatButtonModel(id: "code", systemImage: "chevron.left.forwardslash.chevron.right", title: "Code block", shortcut: "⇧⌘M", command: .list(.monospaced), isActive: state.kind == .monospaced, isEnabled: state.canFormatText || state.kind == .monospaced),
+        ]
+    }
+
+    static func insertButtons(for state: EditorStyleState) -> [FormatButtonModel] {
+        [
+            FormatButtonModel(id: "link", systemImage: "link", title: "Link", shortcut: "⌘K", command: .link, isActive: state.isLink, isEnabled: state.canFormatInline),
+            FormatButtonModel(id: "image", systemImage: "photo", title: "Image", shortcut: "⇧⌘I", command: .image, isActive: false, isEnabled: true),
+            FormatButtonModel(id: "file", systemImage: "paperclip", title: "Attach file", shortcut: "⇧⌘A", command: .file, isActive: false, isEnabled: true),
+            FormatButtonModel(id: "table", systemImage: "tablecells", title: "Table", shortcut: "⌥⌘T", command: .table, isActive: state.kind == .table, isEnabled: true),
         ]
     }
 
     static func moreButtons(for state: EditorStyleState) -> [FormatButtonModel] {
         [
-            FormatButtonModel(id: "divider", systemImage: "minus", hint: "Divider", command: .divider, isActive: false, isEnabled: true),
-            FormatButtonModel(id: "screenshot", systemImage: "camera.viewfinder", hint: "Screenshot  ⇧⌘S", command: .screenshot, isActive: false, isEnabled: true),
-            FormatButtonModel(id: "formatJSON", systemImage: "curlybraces", hint: "Format JSON  ⌥⇧⌘J", command: .formatJSON, isActive: false, isEnabled: true),
+            FormatButtonModel(id: "divider", systemImage: "minus", title: "Divider", shortcut: nil, command: .divider, isActive: false, isEnabled: true),
+            FormatButtonModel(id: "screenshot", systemImage: "camera.viewfinder", title: "Screenshot", shortcut: "⇧⌘S", command: .screenshot, isActive: false, isEnabled: true),
+            FormatButtonModel(id: "formatJSON", systemImage: "curlybraces", title: "Format JSON", shortcut: "⌥⇧⌘J", command: .formatJSON, isActive: false, isEnabled: true),
         ]
+    }
+
+    static func foldedGroups(_ fold: FormatBarFold, for state: EditorStyleState) -> [[FormatButtonModel]] {
+        var groups: [[FormatButtonModel]] = []
+        if fold.showsText == false { groups.append(textButtons(for: state)) }
+        if fold.showsLists == false { groups.append(listButtons(for: state)) }
+        if fold.showsInserts == false { groups.append(insertButtons(for: state)) }
+        if fold.showsMore == false { groups.append(moreButtons(for: state)) }
+        return groups
     }
 
     private static func title(for kind: BlockKind) -> String {
         styleName(for: EditorStyleState(kind: kind))
     }
 
-    private static func shortcut(for kind: BlockKind) -> String {
+    private static func key(for kind: BlockKind) -> Character {
         switch kind {
-        case .title: "⇧⌘T"
-        case .heading: "⇧⌘H"
-        case .subheading: "⇧⌘J"
-        case .monospaced: "⇧⌘M"
-        default: "⇧⌘B"
+        case .title: "t"
+        case .heading: "h"
+        case .subheading: "j"
+        case .monospaced: "m"
+        default: "b"
         }
     }
 
-    private static func inline(_ style: InlineStyle, id: String, image: String, hint: String, state: EditorStyleState) -> FormatButtonModel {
-        FormatButtonModel(id: id, systemImage: image, hint: hint, command: .inline(style), isActive: state.inline.contains(style), isEnabled: state.canFormatInline)
+    private static func inline(_ style: InlineStyle, id: String, image: String, title: String, shortcut: String, state: EditorStyleState) -> FormatButtonModel {
+        FormatButtonModel(id: id, systemImage: image, title: title, shortcut: shortcut, command: .inline(style), isActive: state.inline.contains(style), isEnabled: state.canFormatInline)
     }
 
-    private static func block(_ kind: BlockKind, id: String, image: String, hint: String, state: EditorStyleState) -> FormatButtonModel {
-        FormatButtonModel(id: id, systemImage: image, hint: hint, command: .list(kind), isActive: state.kind == kind, isEnabled: state.canFormatText)
+    private static func block(_ kind: BlockKind, id: String, image: String, title: String, shortcut: String, state: EditorStyleState) -> FormatButtonModel {
+        FormatButtonModel(id: id, systemImage: image, title: title, shortcut: shortcut, command: .list(kind), isActive: state.kind == kind, isEnabled: state.canFormatText)
     }
 }

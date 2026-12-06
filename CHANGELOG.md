@@ -136,6 +136,15 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - The width of the list is draggable (260 to 420 points, double-click for the default) and remembered, and so is the sidebar (`⌘0` in the panel too).
 
 ### Changed
+- The buttons of a note live in the top line of the window (ADR 0031, phase `P8`): Find in Note, Headings and Full Width, then Links here, Versions, Export and Ask Claude, in two groups at the right end. In a narrow window the second group folds into one "…" menu, and in a very narrow one all of them do. The title of the note stands alone in its row, at 28 pt.
+- One quiet line under the title holds the small facts of a note: for a task the status menu, the ticket and the branch; "3 links here" (opens the same list as the links button); the edit date; and "2 extra header lines" when the file header has lines Slate does not show. The header lines are now closed until you click that part of the line.
+- A save no longer blinks "Saved". Nothing shows while the note is saved; "Saving…" shows only when a save takes more than a second. A save that fails shows an orange banner under the top line with Try Again.
+- The format bar is a flat strip without a border or a shadow, with 28 pt buttons in groups. When the page is narrow, the last groups move into one "…" menu by a fixed rule, so the bar always fits, also at the smallest window. The style menu and the colour menu show the real shortcuts and a real check mark at the current choice.
+- One banner look for every notice above a note: a failed save, a change on disk, text found after a crash and a change by an agent. Only one shows at a time, the most important first, and it slides in.
+- The Ask Claude card has the purple tone of the banners and the shared buttons; Ask a Question… opens a small field in the shared popover frame.
+- Full Width slides the margins of the note in a quarter of a second; the text wraps once, at the end, instead of jumping.
+- With no note open, the page has a New Note button under its sentence.
+- A file in the window looks like a note: the same top line with its own buttons (Quick Look, Open, Show in Finder, Versions), the name in the title style with the size and the edit date under it, and a clear "Preview only" chip when Slate cannot change the file. A text file has the side margins of a note.
 - The sidebar has clear groups (ADR 0031, phase `P5`). All notes comes first, then a "Folders" header and a "Projects" header, each with a "+" at its end. The "+" of Folders (or `⇧⌘N`) opens the name field right under the header, instead of a grey button at the bottom of the window. Every icon sits in one straight column, and the arrow of a folder is easier to hit.
 - Trash, Settings and the update row stay at the bottom of the sidebar and never scroll away. The update row is quiet: a small blue dot and "Update available · 3 changes"; it counts the time only while an update runs.
 - The folder of the open note has a small blue dot, when another folder is listed: after a search, Back or a link from an agent you can see where the note lives. When that folder is inside a closed folder, the closed folder shows the dot.
@@ -236,6 +245,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 
 ### Infrastructure
 - The picture scene `search_p7` shows the list toolbar of a sub-folder, the walk through the results with ↓, both Esc steps and a dark search of all notes.
+- The picture scene `editor_p8` (`Scripts/ui-scenes/editor_p8.sh`) shows the meta line of a task note, the open header lines, the page at the smallest window with the "…" menus of the format bar and the toolbar, the Ask Claude, style, colour and Export menus, Versions and Find in Note from the toolbar, and dark task and file pages.
 - A new picture scene, `list_actions`, shows the hover of a note card, its menu, the trash question, the toast, Copy Path, the hover of a file row and of a Trash card on a card that is on screen in the grouped list (the `actions` and `popovers` scenes click "Shopping", which the groups now push below the visible part of the list).
 - The picture scene `sidebar_p5` (`Scripts/ui-scenes/sidebar_p5.sh`) shows the dot of the open note, the dot on a closed folder, the new folder field and the delete question of a folder.
 - `SlateEditor` has `EditorMetrics` with the token values of the new UI for the editor's own controls, and a test that keeps them equal to the tokens. The editor's icon button is `TextBlockButton`.

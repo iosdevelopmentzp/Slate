@@ -41,7 +41,7 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | Paste, copy, the pasteboard | `SlateEditor/Paste/` (the only editor folder that may use `NSPasteboard`) |
 | Tables | `SlateEditor/Tables/` |
 | Code colours | `SlateEditor/Highlighting/` |
-| Note screen, format bar, banners | `SlatePresentation/Features/Editor/` |
+| Note screen: page toolbar buttons, title, meta line, format bar and its fold rule, banners, saved state, Full Width | `SlatePresentation/Features/Editor/` (`EditorView`, `EditorPage`, `EditorToolbarForm`, `FormatBarFold`, `EditorBannerPolicy`) |
 | Notes list, Back and Forward | `SlatePresentation/Features/NoteList/`, `Shared/Navigator.swift`, `Shared/NavigationHistory.swift` |
 | The folders of the open note over the title, Show in Folder (`⌥⌘R`) | `SlatePresentation/Features/Location/`, `VaultStore.reveal`, `Navigator.reveal` |
 | Folders, sidebar, menus, window | `SlatePresentation/Features/Vault/` (rows: `VaultStore.folderRows`, `FolderTreeMapper`, `FolderTreeItem`), `Shell/` (`SidebarView`, `SidebarFoot`, `SidebarOpenFolder` for the dot of the open note, `MainMenuBuilder`, `MenuTarget`, `MainMenuKeeper`, `AppWindows`) |

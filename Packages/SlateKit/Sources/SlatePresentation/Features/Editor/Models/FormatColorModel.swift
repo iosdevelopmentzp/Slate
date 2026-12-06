@@ -7,6 +7,7 @@ struct FormatColorModel: Identifiable, Equatable {
     let swatch: NSColor?
     let command: EditorCommand
     let isCurrent: Bool
+    let key: Character?
 
-    static let preview = FormatColorModel(id: "highlight-yellow", title: "Yellow", swatch: HighlightColor.yellow.swatch, command: .highlight(.yellow), isCurrent: true)
+    static let preview = FormatColorModel(id: "highlight-yellow", title: "Yellow", swatch: HighlightColor.yellow.swatch, command: .highlight(.yellow), isCurrent: true, key: "e")
 }

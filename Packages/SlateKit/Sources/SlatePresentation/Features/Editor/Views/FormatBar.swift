@@ -4,93 +4,81 @@ import SlateUI
 
 struct FormatBar: View {
     let commands: EditorCommands
-
-    static let height: CGFloat = 36
+    let fold: FormatBarFold
 
     var body: some View {
         let state = commands.state
-        ViewThatFits(in: .horizontal) {
-            buttons(for: state, showsMore: true)
-            buttons(for: state, showsMore: false)
-        }
-        .padding(.horizontal, 6)
-        .frame(height: Self.height)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.border.opacity(0.6)))
-        .shadow(color: Theme.shadow, radius: 4, y: 1)
-    }
-
-    private func buttons(for state: EditorStyleState, showsMore: Bool) -> some View {
-        HStack(spacing: 2) {
-            styleMenu(for: state)
-            gap
-            group(FormatBarMapper.textButtons(for: state))
-            FormatColorMenu(state: state) { commands.perform($0) }
-            gap
-            group(FormatBarMapper.blockButtons(for: state))
-            if showsMore {
-                gap
-                group(FormatBarMapper.moreButtons(for: state))
-            } else {
-                moreMenu(for: state)
-            }
-        }
-        .fixedSize()
-    }
-
-    private func group(_ models: [FormatButtonModel]) -> some View {
-        ForEach(models) { model in
-            FormatButton(model: model) { commands.perform(model.command) }
-        }
-    }
-
-    private func moreMenu(for state: EditorStyleState) -> some View {
-        Menu {
-            ForEach(FormatBarMapper.moreButtons(for: state)) { model in
-                Button(model.hint) { commands.perform(model.command) }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .foregroundStyle(.secondary)
-        .frame(width: 28, height: 26)
-        .hint("More")
-        .accessibilityLabel("More")
-    }
-
-    private func styleMenu(for state: EditorStyleState) -> some View {
-        Menu {
-            ForEach(FormatBarMapper.styles(for: state)) { style in
-                Toggle(isOn: Binding(get: { style.isCurrent }, set: { _ in commands.perform(.style(style.id)) })) {
-                    Text("\(style.title)  \(style.shortcut)")
+        HStack(spacing: TokenSpacing.l) {
+            FormatStyleMenu(styles: FormatBarMapper.styles(for: state), name: FormatBarMapper.styleName(for: state), isEnabled: state.canFormatText || state.kind == .monospaced, commands: commands)
+            if fold.showsText {
+                group {
+                    buttons(FormatBarMapper.textButtons(for: state))
+                    FormatColorMenu(highlights: FormatBarMapper.highlightChoices(for: state), textColors: FormatBarMapper.textColorChoices(for: state), barTint: FormatBarMapper.colorBarTint(for: state), isActive: state.highlight != nil || state.textColor != nil, isEnabled: state.canFormatInline, commands: commands)
+                    if fold == .lists { more(for: state) }
                 }
             }
-        } label: {
-            Text(FormatBarMapper.styleName(for: state))
-                .font(.system(size: 13, weight: .medium))
-                .frame(minWidth: 96, alignment: .leading)
+            if fold.showsLists {
+                group {
+                    buttons(FormatBarMapper.listButtons(for: state))
+                    if fold == .inserts { more(for: state) }
+                }
+            }
+            if fold.showsInserts {
+                group {
+                    buttons(FormatBarMapper.insertButtons(for: state))
+                    if fold == .more { more(for: state) }
+                }
+            }
+            if fold.showsMore {
+                group {
+                    buttons(FormatBarMapper.moreButtons(for: state))
+                }
+            }
+            if fold == .text {
+                more(for: state)
+            }
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .padding(.horizontal, 8)
-        .frame(height: 26)
-        .background(Theme.hover, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .disabled(state.canFormatText == false && state.kind != .monospaced)
-        .hint("Paragraph style")
-        .accessibilityLabel("Paragraph style")
+        .frame(height: TokenLayout.barHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var gap: some View {
-        Divider()
-            .frame(height: 16)
-            .padding(.horizontal, 6)
+    private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: TokenSpacing.xs) {
+            content()
+        }
+    }
+
+    private func buttons(_ models: [FormatButtonModel]) -> some View {
+        ForEach(models) { model in
+            FormatButton(model: model, commands: commands)
+        }
+    }
+
+    private func more(for state: EditorStyleState) -> some View {
+        FormatMoreMenu(
+            groups: FormatBarMapper.foldedGroups(fold, for: state),
+            colors: fold.showsText ? nil : FormatColorChoices(highlights: FormatBarMapper.highlightChoices(for: state), textColors: FormatBarMapper.textColorChoices(for: state), isEnabled: state.canFormatInline),
+            commands: commands
+        )
     }
 }
 
-#Preview {
-    FormatBar(commands: EditorCommands())
+#Preview("Light") {
+    VStack(alignment: .leading) {
+        ForEach(FormatBarFold.allCases, id: \.self) { fold in
+            FormatBar(commands: EditorCommands(), fold: fold)
+        }
+    }
+    .padding()
+    .frame(width: 720)
+    .background(TokenColor.page)
+    .preferredColorScheme(.light)
+}
+
+#Preview("Dark") {
+    FormatBar(commands: EditorCommands(), fold: .inserts)
         .padding()
+        .frame(width: 520)
+        .background(TokenColor.page)
+        .preferredColorScheme(.dark)
 }

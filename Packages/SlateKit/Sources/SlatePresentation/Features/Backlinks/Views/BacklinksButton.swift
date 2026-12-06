@@ -4,43 +4,29 @@ import SlateUI
 
 struct BacklinksButton: View {
     let path: VaultPath
+    let page: EditorPageState
 
     @Environment(BacklinksStore.self) private var store
-    @State private var showsList = false
 
     var body: some View {
         let count = store.path == path ? store.backlinks.count : 0
-        Group {
-            if count > 0 {
-                Button {
-                    showsList.toggle()
-                } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "arrow.uturn.backward")
-                        Text(BacklinkRowMapper.buttonTitle(count: count))
-                            .monospacedDigit()
-                    }
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
-                    .frame(height: 22)
-                    .background(Theme.hover, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .hint(BacklinkRowMapper.hint(count: count))
-                .accessibilityLabel(BacklinkRowMapper.hint(count: count))
-                .popover(isPresented: $showsList, arrowEdge: .bottom) {
-                    BacklinksView()
-                }
-            }
+        BlockIconButton(systemImage: "link", hint: EditorToolbarLabels.links(count: count)) {
+            page.showsLinks.toggle()
         }
-        .task(id: path) {
-            await store.show(path)
-        }
+        .accessibilityValue(BacklinkRowMapper.buttonTitle(count: count))
     }
 }
 
-#Preview {
-    BacklinksButton(path: VaultPath(rawValue: "Notes/A.md"))
+#Preview("Light") {
+    BacklinksButton(path: VaultPath(rawValue: "Notes/A.md"), page: EditorPageState())
         .previewEnvironment()
+        .padding()
+        .preferredColorScheme(.light)
+}
+
+#Preview("Dark") {
+    BacklinksButton(path: VaultPath(rawValue: "Notes/A.md"), page: EditorPageState())
+        .previewEnvironment()
+        .padding()
+        .preferredColorScheme(.dark)
 }
