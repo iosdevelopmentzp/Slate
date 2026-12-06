@@ -13,6 +13,7 @@ Slate is built from source on the owner's Mac (ADR 0003). The hooks installed a 
 3. Update Now starts `Scripts/update.sh` of the clone detached (`nohup`), so it lives on when the app quits. It resets the clone to `origin/main` and runs `install.sh` from it. Each step goes to `status.json`; the app shows the step and the time since the start. The app is closed only for the copy into `/Applications`, then opened again, and says "Updated to <hash>".
 4. A failed step leaves the old app running; the sidebar shows "Update failed" with the end of `update.log` and Try Again.
 5. The hooks and `auto-install.sh` are removed.
+6. `install.sh` also installs the skills of `Skills/` through `Scripts/install-skills.sh` (ADR 0033 point 9), after the app is copied. A failure there never fails the install.
 
 ## Consequences
 

@@ -36,6 +36,7 @@ cp -R "$APP" "$TARGET"
 sign "$TARGET"
 
 /System/Library/CoreServices/pbs -update || true
+/bin/zsh "$ROOT/Scripts/install-skills.sh" || echo "Could not install the skills; Slate itself is installed."
 
 COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
 if [[ "$ROOT" != "$SOURCE" && ! -d "$SOURCE/.git" ]]; then
