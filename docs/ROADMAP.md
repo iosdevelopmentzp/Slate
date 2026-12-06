@@ -61,6 +61,22 @@ Starts from `main` after the second round of tables. Same rules as Phase 2. The 
 | S9 | **Agents and projects** | `slate mcp` finds the project of its working directory (path, worktree, remote) and says so in its instructions; tools `project_context`, `start_task`, `set_task_status`, `log_progress`, `add_file`, `list_files`, `save_version`; `slate project` and `slate task`; registration with `-s user` | A real Claude Code session in a repository starts a task, logs progress, and a second session reads the log |
 | S10 | **Versions** (ADR 0015) | A history repository per project; preview and diff of a version; versions of files; the Changes list of a project; Save Version with a name; Clear History | Manual checks of the versions section pass |
 
+## Phase 5: the new UI (ADR 0031)
+
+Starts from `main` on the owner's command. The concept is ADR 0031; the phases, their files and their briefs are in `docs/ui-redesign-plan.md`. Each phase is one branch and one squashed commit with tests, pictures before and after, and documents. A wave holds phases that share no file. The bench switch and deep tuning are not part of it; they come after, with their own plan.
+
+| Wave | Phases | Done when |
+|---|---|---|
+| 0 | `P0` tools: the Debug build of its own, the sample notes folder, the picture script | A Debug run cannot touch the installed Slate; the picture script takes all 61 pictures |
+| 1 | `P1` foundation: tokens and shared blocks in `SlateUI` | Every block has previews; the pictures did not move |
+| 2 | `P2` shell, `P3` popovers, `P4` richtext | Three planes and one 44 pt toolbar line; one popover frame; the blocks in the text use the same numbers |
+| 3 | `P5` sidebar, `P6` list, `P7` search, `P8` editor, `P9` place | Each column follows `UX.md` revision 3; search keeps its place; a note opens where you left it |
+| 4 | `P10` keys, `P11` calm | The window can be used with Tab and arrows; the calm page is ready for the owner's trial |
+| 5 | `P12` windows, `P13` previews | Quick note, first launch and Settings follow the new look; no Markdown marks in previews |
+| 6 | `P14` menus | Menus mirror each other; one rule for words |
+| 7 | `P15` cleanup | No old block and no typed look number is left; `UX.md` is revision 3 |
+
+Before `P14`: the fix for the dead menu commands, on its own `fix/` branch (plan section 3.1).
 
 ## Future ideas
 

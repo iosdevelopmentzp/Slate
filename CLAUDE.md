@@ -47,7 +47,7 @@ Modules, one direction: `Composition → Presentation → Domain ← Data`; Pres
 | `…/SlateCLI/` | the `slate` command |
 | `Packages/SlateKit/Tests/` | six test targets (`SlateCLITests` runs the commands over a temporary folder), folders mirror `Sources/` |
 | `Scripts/` | `build.sh`, `test.sh`, `check-layers.sh`, `check-deps.sh`, `layer-exceptions.txt`, `run.sh`, `install.sh`, `generate-vault.sh` |
-| `docs/` | `SPEC.md`, `STORAGE-FORMAT.md`, `ARCHITECTURE.md`, `UX.md`, `ROADMAP.md`, `PLAYBOOK.md`, `BOOTSTRAP.md`, `STATUS.md`, `adr/` |
+| `docs/` | `SPEC.md`, `STORAGE-FORMAT.md`, `ARCHITECTURE.md`, `UX.md`, `ROADMAP.md`, `PLAYBOOK.md`, `BOOTSTRAP.md`, `STATUS.md`, `ui-redesign-plan.md` (the phases of the new UI, ADR 0031), `adr/` |
 | `.claude/rules/` | `layers.md` (always), `domain.md`, `data.md`, `presentation.md`, `testing.md` (by path) |
 | `Skills/slate-task/` | The skill for agents in other repositories: keep task documentation in Slate through `slate mcp`. Linked into `~/.claude/skills/`, so a change here is live at once |
 | `.claude/skills/` | `slate-map` (where to look for a topic; load it first), `add-feature`, `add-use-case`, `build-and-run`, `panel-window`, `testing`, `ui-components`, `update-docs` (copied from DevHub; examples still name DevHub features) |

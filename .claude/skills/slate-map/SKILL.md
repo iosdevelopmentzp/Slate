@@ -17,6 +17,7 @@ This skill says where to look. It does not repeat the rules: the documents and t
 | Modules, types, data flows | `docs/ARCHITECTURE.md` (section 2 is the folder map, section 6 the editor) |
 | File format of the notes folder | `docs/STORAGE-FORMAT.md` (section 11 is the editor's Markdown subset) |
 | Look, words on screen, keys | `docs/UX.md` (section 4 components, 7 words, 8 keyboard) |
+| The new UI: concept, phases, briefs, tokens, shared blocks | ADR 0031, `docs/ui-redesign-plan.md` |
 | Problems already solved | `docs/PLAYBOOK.md`, one section per topic |
 | Why something is the way it is | `docs/adr/` (one file per decision) |
 | What changed recently | `CHANGELOG.md` under `[Unreleased]`, then `git log --oneline -20` |
