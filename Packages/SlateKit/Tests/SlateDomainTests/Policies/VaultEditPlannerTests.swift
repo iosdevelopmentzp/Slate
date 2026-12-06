@@ -273,4 +273,39 @@ import Testing
 
         #expect(VaultEditPlanner.movedNotes(by: plan, in: tree) == [Self.path("Work/Clients/A.md"), Self.path("Work/Clients/Old/B.md"), Self.path("Drafts/Idea.md")])
     }
+
+    @Test func undoingMakesTheFolderAMoveBackNeedsAndTakesAnyIcon() {
+        let result = VaultEditPlanner.preview(
+            VaultEditPlan(steps: [
+                .noteMove(Self.path("Drafts/Idea.md"), to: Self.folder("Work/Gone")),
+                .folderLook(Self.folder("Work"), color: nil, icon: "tray"),
+            ]),
+            tree: tree,
+            undoing: true
+        )
+
+        #expect(result.steps.map(\.edit.kind) == ["folder.new", "note.move", "folder.look"])
+        #expect(result.canRun)
+        #expect(refusal(.folderLook(Self.folder("Work"), color: nil, icon: "tray")) == VaultEditError.unknownIcon("tray").localizedDescription)
+    }
+
+    @Test func undoingDeletesAFolderOnlyWhenItIsEmpty() {
+        let result = VaultEditPlanner.preview(VaultEditPlan(.folderDelete(Self.folder("Work/Clients"))), tree: tree, undoing: true)
+
+        #expect(result.steps.first?.refusal == VaultEditError.notEmpty("Work/Clients").localizedDescription)
+    }
+
+    @Test func aMoveOfATopLevelFolderIntoAnotherGivesItsLookBack() {
+        let step = preview(.folderMove(Self.folder("Work"), into: Self.folder("Drafts"))).steps.first
+
+        #expect(step?.reverse == [
+            .folderMove(Self.folder("Drafts/Work"), into: nil),
+            .folderLook(Self.folder("Work"), color: .green, icon: "briefcase.fill"),
+            .folderOrder(Self.folder("Work"), place: .before(SpaceName(rawValue: "Daily"))),
+        ])
+    }
+
+    @Test func aDeletedProjectWarnsThatItsSettingsStay() {
+        #expect(preview(.folderDelete(Self.folder("App"))).steps.first?.warning == VaultEditError.projectStays.localizedDescription)
+    }
 }

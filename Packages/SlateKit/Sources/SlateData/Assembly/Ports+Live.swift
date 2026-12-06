@@ -32,7 +32,8 @@ extension Ports {
             agentChanges: FileAgentChangeLog(url: support.appendingPathComponent(FileAgentChangeLog.fileName)),
             repositories: GitRepositoryInspector(shell: shell),
             updater: GitAppUpdater(shell: shell, folder: GitAppUpdater.defaultFolder),
-            assistant: ClaudeAssistant(shell: shell)
+            assistant: ClaudeAssistant(shell: shell),
+            appliedPlans: FileAppliedPlanLog(url: support.appendingPathComponent(FileAppliedPlanLog.fileName))
         )
     }
 }

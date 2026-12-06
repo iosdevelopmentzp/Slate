@@ -36,6 +36,7 @@ extension SlateGuide {
         - Folders: `create_folder`, `move_folder` (also a top-level folder, and a rename), `delete_folder` (needs the permission to move notes to the Trash), `set_folder_look` (the colour and the icon of a top-level folder). `list_folders` also gives the colour, the icon, the place in the sidebar, and whether a folder is a project or the default folder.
         - Projects and tasks: `project_context`, `start_task`, `set_task_status`, `set_plan_item`, `log_progress`.
         - Files that are not notes: `add_file`, `list_files`, `read_file`, `replace_in_file`, `update_file`, `move_file` (a move, a rename or both), `trash_file`.
+        - Plans: `apply_plan` runs many changes to folders, notes and files as one plan, with `dryRun` to check it first (the steps are in topic `cli`). Every step must be in folders agents may change, or nothing runs. `undo_plan` puts back the last plan, or the one with the id; a change by one tool, like `move_folder`, is a plan too.
         - The app and this guide: `open_in_slate`, `slate_guide`.
 
         The resource `slate://note/<id>` gives the text of a note.
@@ -50,7 +51,7 @@ extension SlateGuide {
 
         ## The skills
 
-        - `slate`, for Claude Code and Copilot: the agent answers a question about Slate from `slate docs`, not from memory, and changes folders, notes and files only with the `slate` command, never with `mv` or `rm`. It looks first with `slate folder list` and `slate list`. For more than three items it shows you what it will do and waits for your yes. It always asks before `slate folder delete`, `slate note trash` and `slate file trash`.
+        - `slate`, for Claude Code and Copilot: the agent answers a question about Slate from `slate docs`, not from memory, and changes folders, notes and files only with the `slate` command, never with `mv` or `rm`. It looks first with `slate folder list` and `slate list`. For more than three items it writes a plan, shows you the result of `slate plan check`, and runs `slate plan apply` only after your yes; `slate plan undo` puts it back. It always asks before `slate folder delete`, `slate note trash` and `slate file trash`.
         - `slate-task`, for Claude Code: keeps the documentation of a code task in Slate. It needs `slate mcp`.
 
         The skill `slate` changes where things are, not the text of a note: for the text an agent needs `slate mcp`.

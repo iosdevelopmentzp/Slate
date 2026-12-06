@@ -33,7 +33,8 @@ struct IndexPerformanceTests {
             actions: spyPorts.actions,
             exporter: spyPorts.exporter,
             secrets: spyPorts.secrets,
-            tracker: spyPorts.tracker, agentChanges: spyPorts.agentChanges, repositories: spyPorts.repositories, updater: spyPorts.updater, assistant: spyPorts.assistant
+            tracker: spyPorts.tracker, agentChanges: spyPorts.agentChanges, repositories: spyPorts.repositories, updater: spyPorts.updater, assistant: spyPorts.assistant,
+            appliedPlans: spyPorts.appliedPlans
         )
         let reindex = UseCases(ports: ports).reindex
         let clock = ContinuousClock()

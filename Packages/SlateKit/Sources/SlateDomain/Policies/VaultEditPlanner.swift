@@ -3,20 +3,38 @@ import Foundation
 package enum VaultEditPlanner {
     typealias Step = VaultEditPreview.Step
 
-    package static func preview(_ plan: VaultEditPlan, tree start: VaultTree) -> VaultEditPreview {
+    package static func preview(_ plan: VaultEditPlan, tree start: VaultTree, undoing: Bool = false) -> VaultEditPreview {
         var tree = start
         var steps: [Step] = []
         for edit in plan.steps {
-            do {
-                steps.append(try check(edit, in: &tree))
-            } catch {
-                steps.append(Step(edit: edit, refusal: error.localizedDescription, from: edit.subject))
+            if undoing, let folder = missingDestination(of: edit, in: tree) {
+                steps.append(step(for: .folderNew(folder), in: &tree, undoing: true))
             }
+            steps.append(step(for: edit, in: &tree, undoing: undoing))
         }
         return VaultEditPreview(steps: steps, tree: tree)
     }
 
-    private static func check(_ edit: VaultEdit, in tree: inout VaultTree) throws -> Step {
+    private static func step(for edit: VaultEdit, in tree: inout VaultTree, undoing: Bool) -> Step {
+        do {
+            return try check(edit, in: &tree, undoing: undoing)
+        } catch {
+            return Step(edit: edit, refusal: error.localizedDescription, from: edit.subject)
+        }
+    }
+
+    private static func missingDestination(of edit: VaultEdit, in tree: VaultTree) -> FolderPath? {
+        switch edit {
+        case .noteMove(let path, let folder):
+            tree.note(matching: path) != nil && tree.folder(matching: folder) == nil ? folder : nil
+        case .fileMove(let path, let folder):
+            tree.file(matching: path) != nil && tree.folder(matching: folder) == nil ? folder : nil
+        default:
+            nil
+        }
+    }
+
+    private static func check(_ edit: VaultEdit, in tree: inout VaultTree, undoing: Bool) throws -> Step {
         var copy = tree
         let step: Step
         switch edit {
@@ -27,9 +45,10 @@ package enum VaultEditPlanner {
         case .folderMove(let folder, let parent):
             step = try moveFolder(folder, into: parent, in: &copy)
         case .folderDelete(let folder):
+            if undoing { try requireEmpty(folder, in: copy) }
             step = try deleteFolder(folder, in: &copy)
         case .folderLook(let folder, let color, let icon):
-            step = try look(folder, color: color, icon: icon, in: &copy)
+            step = try look(folder, color: color, icon: icon, anyIcon: undoing, in: &copy)
         case .folderOrder(let folder, let place):
             step = try order(folder, place: place, in: &copy)
         case .noteMove(let path, let folder):
@@ -69,6 +88,11 @@ package enum VaultEditPlanner {
               let valid = SpaceNamePolicy.validated(name)
         else { throw VaultError.invalidName(name) }
         return valid.rawValue
+    }
+
+    static func requireEmpty(_ folder: FolderPath, in tree: VaultTree) throws {
+        let found = try existing(folder, in: tree)
+        guard tree.noteCount(in: found) == 0, tree.fileCount(in: found) == 0 else { throw VaultEditError.notEmpty(found.rawValue) }
     }
 
     static func place(_ parent: FolderPath?) -> String {

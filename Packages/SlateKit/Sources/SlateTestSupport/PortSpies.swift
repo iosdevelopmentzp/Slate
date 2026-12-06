@@ -24,6 +24,7 @@ package struct PortSpies: Sendable {
     package let repositories = SpyRepositoryInspector()
     package let updater = SpyAppUpdater()
     package let assistant = SpyAssistant()
+    package let appliedPlans = SpyAppliedPlanLog()
 
     package init() {
         trash = SpyTrashRepository(files: files)

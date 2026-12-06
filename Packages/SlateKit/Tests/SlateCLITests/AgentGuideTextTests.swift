@@ -17,7 +17,7 @@ import Testing
     }
 
     @Test func theGuideNamesEveryCommandGroup() {
-        for group in ["slate folder", "slate note", "slate file", "slate trash", "slate docs"] {
+        for group in ["slate folder", "slate note", "slate file", "slate trash", "slate plan", "slate docs"] {
             #expect(AgentGuide.block.contains("`\(group) "), "\(group)")
         }
     }

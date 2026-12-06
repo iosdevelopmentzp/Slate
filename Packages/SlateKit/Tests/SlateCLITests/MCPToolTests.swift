@@ -69,6 +69,7 @@ import Testing
             "project_context", "start_task", "set_task_status", "list_questions", "answer_question", "set_plan_item", "log_progress", "add_file", "list_files",
             "read_file", "replace_in_file", "update_file", "trash_file", "save_version",
             "create_folder", "delete_folder", "set_folder_look", "move_file",
+            "apply_plan", "undo_plan",
             "slate_guide",
         ])
         #expect(MCPToolCatalog.tools.allSatisfy { ($0.description ?? "").isEmpty == false })

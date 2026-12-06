@@ -12,6 +12,13 @@ extension VaultEditPlanner {
         return result
     }
 
+    package static func pinnedNotes(by plan: VaultEditPlan, in tree: VaultTree) -> [VaultPath] {
+        plan.steps.compactMap { edit in
+            guard case .notePin(let path, _) = edit else { return nil }
+            return tree.note(matching: path)
+        }
+    }
+
     static func followLinks(_ moves: NoteMoveMap, renaming renamed: NoteMoveMap.Move? = nil, in tree: inout VaultTree) -> [VaultPath] {
         guard moves.isEmpty == false, tree.noteTexts.isEmpty == false else { return [] }
         var texts: [VaultPath: String] = [:]

@@ -6,6 +6,7 @@ package struct VaultEditReport: Hashable, Sendable {
         case wouldRun = "would run"
         case refused
         case notRun = "not run"
+        case skipped
     }
 
     package enum Versions: String, Hashable, Sendable {
@@ -22,8 +23,19 @@ package struct VaultEditReport: Hashable, Sendable {
         package var notes: Int?
         package var files: Int?
         package var linksChanged: [VaultPath]
+        package var warning: String?
 
-        package init(kind: String, from: String, to: String? = nil, result: Result, reason: String? = nil, notes: Int? = nil, files: Int? = nil, linksChanged: [VaultPath] = []) {
+        package init(
+            kind: String,
+            from: String,
+            to: String? = nil,
+            result: Result,
+            reason: String? = nil,
+            notes: Int? = nil,
+            files: Int? = nil,
+            linksChanged: [VaultPath] = [],
+            warning: String? = nil
+        ) {
             self.kind = kind
             self.from = from
             self.to = to
@@ -32,6 +44,7 @@ package struct VaultEditReport: Hashable, Sendable {
             self.notes = notes
             self.files = files
             self.linksChanged = linksChanged
+            self.warning = warning
         }
 
         package init(_ preview: VaultEditPreview.Step, result: Result, reason: String? = nil) {
@@ -43,7 +56,8 @@ package struct VaultEditReport: Hashable, Sendable {
                 reason: reason ?? preview.refusal,
                 notes: preview.notes,
                 files: preview.files,
-                linksChanged: preview.linksChanged
+                linksChanged: preview.linksChanged,
+                warning: preview.warning
             )
         }
     }
@@ -51,15 +65,19 @@ package struct VaultEditReport: Hashable, Sendable {
     package var dryRun: Bool
     package var steps: [Step]
     package var versions: Versions?
+    package var undo: String?
+    package var undone: String?
 
-    package init(dryRun: Bool, steps: [Step], versions: Versions? = nil) {
+    package init(dryRun: Bool, steps: [Step], versions: Versions? = nil, undo: String? = nil, undone: String? = nil) {
         self.dryRun = dryRun
         self.steps = steps
         self.versions = versions
+        self.undo = undo
+        self.undone = undone
     }
 
     package var ok: Bool {
-        steps.allSatisfy { $0.result == .done || $0.result == .wouldRun }
+        steps.allSatisfy { $0.result == .done || $0.result == .wouldRun || $0.result == .skipped }
     }
 
     package var reason: String? {

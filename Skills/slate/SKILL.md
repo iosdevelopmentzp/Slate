@@ -52,7 +52,7 @@ Notes and files:
 - `slate note restore Drafts/Groceries.md`: bring a note back, by the path it had.
 - `slate file move Work/report.pdf --to Work/Archive`, `slate file rename Work/report.pdf summary`, `slate file trash Work/old.log`: files that are not notes. A trashed file goes to the macOS Trash.
 
-Every one of these commands takes `--dry-run`: it changes nothing and says what would happen. A refused change prints one sentence, changes nothing and ends with exit code 1. Tell the owner that sentence; do not try to get around it.
+Every one of these commands takes `--dry-run`: it changes nothing and says what would happen. A refused change prints one sentence, changes nothing and ends with exit code 1. Tell the owner that sentence; do not try to get around it. Every change answers with an `undo` id, and `slate plan undo` puts back the last change.
 
 Only top-level folders have a colour and an icon. The default folder cannot be deleted or moved into a folder, and a project cannot be moved into a folder. `slate docs limits` has the rest.
 
@@ -60,12 +60,13 @@ Only top-level folders have a colour and an icon. The default folder cannot be d
 
 1. Look first (section 3), so that you use paths and titles that exist.
 2. One to three changes: run the commands. When you are not sure what a command will do, run it with `--dry-run` first.
-3. More than three items, or a reorganisation of folders: do not start at once.
-   - Write the list of commands you plan to run.
-   - Run each of them with `--dry-run --json`, and check that no step is refused.
-   - Show the owner the result in a few lines: what moves where, what is made, what is renamed.
-   - Wait for a clear yes. Then run the commands, in the same order, without `--dry-run`.
-   - When a command fails, stop, and tell the owner which commands ran and which did not.
+3. More than three items, or a reorganisation of folders: make one plan, and do not start at once.
+   - Write the steps into a plan file outside the notes folder, like `/tmp/slate-plan.json`: `{"version": 1, "steps": [{"do": "note.move", "note": "Drafts/Idea.md", "to": "Work"}]}`. `slate docs cli` lists every step and its keys.
+   - Run `slate plan check /tmp/slate-plan.json --json`. When a step is refused, fix the plan and check it again. Nothing changes during a check.
+   - Show the owner the result in a few lines: what moves where, what is made, what is renamed, and every warning, like files that undo cannot bring back.
+   - Wait for a clear yes. Then run `slate plan apply /tmp/slate-plan.json --json`. When one step is refused, nothing runs.
+   - Tell the owner that `slate plan undo` puts it all back, and give the `undo` id from the answer, like `slate plan undo 20261206-101502`.
+   - When a step fails on disk, the run stops: tell the owner which steps ran and which did not.
 4. Always ask the owner before `slate folder delete`, `slate note trash` and `slate file trash`, even for one item. Name the folder, the note or the file in the question.
 5. After the change, say in one or two lines what changed. When the answer says `"versions": "off"`, tell the owner that Slate kept no version, because versions are off in Settings.
 

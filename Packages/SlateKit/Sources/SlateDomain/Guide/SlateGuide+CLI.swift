@@ -11,7 +11,7 @@ extension SlateGuide {
         ## Options of every command
 
         - `--vault <folder>`: another notes folder. Without it, `slate` uses `SLATE_VAULT`, or the notes folder of the installed Slate.
-        - `--json`: print JSON instead of lines. A changing command prints one object: `ok`, `dryRun`, the `steps` with their `result` (`done`, `would run`, `refused` or `not run`), and `versions` (`kept` or `off`).
+        - `--json`: print JSON instead of lines. A changing command prints one object: `ok`, `dryRun`, the `steps` with their `result` (`done`, `would run`, `refused`, `not run` or `skipped`), `versions` (`kept` or `off`), and `undo`, the id that `slate plan undo` takes. A step can have a `warning`, like a file that undo cannot bring back.
         - `--help`: the help of a command, like `slate task new --help`.
 
         ## Notes
@@ -26,7 +26,7 @@ extension SlateGuide {
 
         ## Folders
 
-        Every command that changes something has `--dry-run`, which changes nothing and prints what would happen. Slate keeps a version before and after each change, when versions are on. A refused change prints one sentence and changes nothing.
+        Every command that changes something has `--dry-run`, which changes nothing and prints what would happen. Slate keeps a version before and after each change, when versions are on. A refused change prints one sentence and changes nothing. Each change prints the line `slate plan undo <id>` that puts it back.
 
         - `slate folder`: work with folders.
         - `slate folder list`: every folder with its colour, icon, place and number of notes, and whether it is a project or the default folder. `slate folder list --json`.
@@ -46,7 +46,7 @@ extension SlateGuide {
 
         - `slate note`: move, rename, trash, restore and pin notes.
         - `slate note move`: move a note into a folder that exists. `slate note move "Groceries" --to Work`.
-        - `slate note rename`: a new title; the file name and the `[[links]]` in other notes follow. A daily note keeps its file name. `slate note rename "Groceries" "Shopping"`.
+        - `slate note rename`: a new title; the file name, the `[[links]]` and the Markdown links to its file in other notes follow. A daily note keeps its file name. `slate note rename "Groceries" "Shopping"`.
         - `slate note trash`: move a note to the Trash of Slate, where it stays 30 days. `slate note trash "Groceries"`.
         - `slate note restore`: bring a note back from the Trash, by the path it had. `slate note restore Drafts/Groceries.md`.
         - `slate note pin`: pin a note, or unpin it with `--off`. `slate note pin "Groceries" --off`.
@@ -56,6 +56,55 @@ extension SlateGuide {
         - `slate file trash`: move a file to the macOS Trash. `slate file trash Work/old.log`.
         - `slate trash`: the Trash of Slate.
         - `slate trash list`: the notes in the Trash, newest first, with the path they had. `slate trash list --json`.
+
+        ## Plans: many changes in one step
+
+        A plan is a JSON file with a list of steps. Use it for a reorganisation of more than a few items. `<file>` can be `-` for standard input.
+
+        - `slate plan`: check, apply and undo plans.
+        - `slate plan check`: check every step and print what it would do. Changes nothing. `slate plan check reorganise.json`.
+        - `slate plan apply`: run the plan. Slate first checks every step; when one step is refused, nothing runs. When a step fails on disk, the run stops and the answer says which steps ran. `slate plan apply reorganise.json`.
+        - `slate plan undo`: put back the last applied plan, or the plan with the id. `slate plan undo 20261206-101502`.
+
+        The steps run in order, and a later step sees the result of an earlier one. Each step has `do` and its keys:
+
+        | Step | Keys |
+        |---|---|
+        | `folder.new` | `path` |
+        | `folder.rename` | `folder`, `name` |
+        | `folder.move` | `folder`, and `into` or `"top": true` |
+        | `folder.delete` | `folder` |
+        | `folder.look` | `folder`, `color`, `icon` |
+        | `folder.order` | `folder`, and `before`, `after`, `"first": true` or `"last": true` |
+        | `note.move` | `note`, `to` |
+        | `note.rename` | `note`, `title` |
+        | `note.trash` | `note` |
+        | `note.restore` | `note`: the path it had |
+        | `note.pin` | `note`, `pinned` (true by default) |
+        | `file.move` | `file`, `to` |
+        | `file.rename` | `file`, `name` |
+        | `file.trash` | `file` |
+
+        ```json
+        {
+          "version": 1,
+          "steps": [
+            { "do": "folder.new", "path": "Work/Archive" },
+            { "do": "folder.move", "folder": "Old", "into": "Work/Archive" },
+            { "do": "note.move", "note": "Drafts/Idea.md", "to": "Work" },
+            { "do": "folder.look", "folder": "Work", "color": "green", "icon": "briefcase.fill" }
+          ]
+        }
+        ```
+
+        Undo:
+
+        - Slate keeps the last 20 applied plans in its own support folder, not in the notes folder. A single change, like `slate folder move`, is a plan with one step, so `slate plan undo` puts it back too.
+        - Undo runs the reverse steps: a move back, the old name, the old colour, a restore from the Trash of Slate, the notes of a deleted folder back in a new folder with the same name.
+        - A step whose item is no longer where the plan left it is skipped, and the answer says so. A folder the plan made is deleted only when it is empty.
+        - Files that went to the macOS Trash do not come back. The check says so before the run.
+        - When a name was taken, a moved note got a number, like `Idea 2`; after undo it keeps that name.
+        - Undo works when versions are off.
 
         ## Projects and tasks
 

@@ -150,4 +150,95 @@ import Testing
         #expect(done.steps.first?.linksChanged == [reader])
         #expect(spies.files.text(at: reader)?.contains("[a](A.md)") == true)
     }
+
+    @Test func anAppliedPlanIsKeptWithItsReverseSteps() async throws {
+        let archive = FolderPath(rawValue: "Notes/Archive")
+        let report = try await useCase.execute(VaultEditPlan(steps: [
+            .folderNew(FolderPath(rawValue: "Notes/Archive/2026")),
+            .folderMove(clients, into: FolderPath(rawValue: "Notes/Archive/2026")),
+            .folderLook(FolderPath(rawValue: "Notes"), color: .green, icon: "star.fill"),
+        ]))
+
+        let kept = try #require(spies.appliedPlans.kept.last)
+        #expect(report.undo == "20270115-110000")
+        #expect(kept.id == report.undo)
+        #expect(kept.done.count == 3)
+        #expect(kept.reverse == [
+            .folderLook(FolderPath(rawValue: "Notes"), color: .blue, icon: "note.text"),
+            .folderMove(FolderPath(rawValue: "Notes/Archive/2026/Clients"), into: FolderPath(rawValue: "Notes")),
+            .folderDelete(archive),
+        ])
+    }
+
+    @Test func eachStepKindHasItsReverse() async throws {
+        spies.files.seed(VaultPath(rawValue: "Notes/report.pdf"), "pdf")
+        spies.files.seed(VaultPath(rawValue: "Notes/B.md"), NoteText.make(id: "b", title: "B", body: ""))
+
+        let report = try await useCase.execute(VaultEditPlan(steps: [
+            .folderNew(FolderPath(rawValue: "Work")),
+            .folderOrder(FolderPath(rawValue: "Work"), place: .first),
+            .noteMove(note, to: FolderPath(rawValue: "Work")),
+            .noteRename(VaultPath(rawValue: "Work/A.md"), title: "Alpha"),
+            .notePin(VaultPath(rawValue: "Work/Alpha.md"), pinned: true),
+            .noteTrash(VaultPath(rawValue: "Notes/B.md")),
+            .noteRestore(VaultPath(rawValue: "Notes/B.md")),
+            .fileRename(VaultPath(rawValue: "Notes/report.pdf"), name: "summary"),
+            .fileMove(VaultPath(rawValue: "Notes/summary.pdf"), to: FolderPath(rawValue: "Work")),
+            .fileTrash(VaultPath(rawValue: "Work/summary.pdf")),
+            .folderRename(clients, name: "People"),
+            .folderDelete(FolderPath(rawValue: "Notes/People")),
+        ]))
+
+        #expect(report.ok, "\(report.reason ?? "")")
+        #expect(report.steps[9].warning == VaultEditError.trashedFileStays.localizedDescription)
+        #expect(spies.appliedPlans.kept.last?.reverse == [
+            .folderNew(FolderPath(rawValue: "Notes/People")),
+            .folderRename(FolderPath(rawValue: "Notes/People"), name: "Clients"),
+            .fileMove(VaultPath(rawValue: "Work/summary.pdf"), to: FolderPath(rawValue: "Notes")),
+            .fileRename(VaultPath(rawValue: "Notes/summary.pdf"), name: "report.pdf"),
+            .noteTrash(VaultPath(rawValue: "Notes/B.md")),
+            .noteRestore(VaultPath(rawValue: "Notes/B.md")),
+            .notePin(VaultPath(rawValue: "Work/Alpha.md"), pinned: false),
+            .noteRename(VaultPath(rawValue: "Work/Alpha.md"), title: "A"),
+            .noteMove(VaultPath(rawValue: "Work/A.md"), to: clients),
+            .folderOrder(FolderPath(rawValue: "Work"), place: .last),
+            .folderDelete(FolderPath(rawValue: "Work")),
+        ])
+    }
+
+    @Test func theReverseOfARenameAndAPinComesFromTheNote() async throws {
+        spies.files.seed(note, NoteText.make(id: "a", title: "First title", pinned: true, body: "Text\n"))
+
+        _ = try await useCase.execute(VaultEditPlan(steps: [.notePin(note, pinned: false), .noteRename(note, title: "Alpha")]))
+
+        #expect(spies.appliedPlans.kept.last?.reverse == [
+            .noteRename(VaultPath(rawValue: "Notes/Clients/Alpha.md"), title: "First title"),
+            .notePin(note, pinned: true),
+        ])
+    }
+
+    @Test func aDeletedTopLevelFolderComesBackWithItsSubFoldersLookAndNotes() async throws {
+        spies.files.seed(VaultPath(rawValue: "Tasks/T.md"), NoteText.make(id: "t", title: "T", body: ""))
+        spies.files.seed(VaultPath(rawValue: "Tasks/Sub/S.md"), NoteText.make(id: "s", title: "S", body: ""))
+        spies.files.seed(VaultPath(rawValue: "Tasks/log.txt"), "log")
+
+        let report = try await useCase.execute(VaultEditPlan(.folderDelete(FolderPath(rawValue: "Tasks"))))
+
+        #expect(report.steps.first?.warning == VaultEditError.trashedFilesStay(1).localizedDescription)
+        #expect(spies.appliedPlans.kept.last?.reverse == [
+            .folderNew(FolderPath(rawValue: "Tasks")),
+            .folderNew(FolderPath(rawValue: "Tasks/Sub")),
+            .folderLook(FolderPath(rawValue: "Tasks"), color: .blue, icon: "checkmark.circle"),
+            .folderOrder(FolderPath(rawValue: "Tasks"), place: .before(SpaceName(rawValue: "Notes"))),
+            .noteMove(VaultPath(rawValue: "Inbox/S.md"), to: FolderPath(rawValue: "Tasks/Sub")),
+            .noteMove(VaultPath(rawValue: "Inbox/T.md"), to: FolderPath(rawValue: "Tasks")),
+        ])
+    }
+
+    @Test func aDryRunOrARefusedPlanIsNotKept() async throws {
+        _ = try await useCase.execute(VaultEditPlan(.folderMove(clients, into: nil)), dryRun: true)
+        _ = try await useCase.execute(VaultEditPlan(.folderDelete(FolderPath(rawValue: "Inbox"))))
+
+        #expect(spies.appliedPlans.kept.isEmpty)
+    }
 }

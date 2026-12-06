@@ -12,6 +12,10 @@ extension CLIContainer {
             try await refreshIndex()
         }
         let report = try await useCases.applyEdits.execute(plan, dryRun: edit.dryRun)
+        try show(report, json: json)
+    }
+
+    func show(_ report: VaultEditReport, json: Bool) throws {
         if json {
             Swift.print(EditOutput.json(EditOutput.object(report)))
         } else {

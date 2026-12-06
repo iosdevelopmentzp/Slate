@@ -19,6 +19,10 @@ package enum VaultEditError: LocalizedError, Hashable, Sendable {
     case notANote(String)
     case emptyTitle
     case badFileName(String)
+    case notEmpty(String)
+    case trashedFileStays
+    case trashedFilesStay(Int)
+    case projectStays
 
     package var errorDescription: String? {
         switch self {
@@ -58,6 +62,14 @@ package enum VaultEditError: LocalizedError, Hashable, Sendable {
             "A title cannot be empty."
         case .badFileName(let name):
             "\"\(name)\" cannot be a file name. It cannot be empty or start with a dot."
+        case .notEmpty(let folder):
+            "\(folder) holds notes or files now, so it stays."
+        case .trashedFileStays:
+            "Undo cannot bring it back from the macOS Trash."
+        case .trashedFilesStay(let count):
+            count == 1 ? "Undo cannot bring back its file from the macOS Trash." : "Undo cannot bring back its \(count) files from the macOS Trash."
+        case .projectStays:
+            "Undo brings back the folder and its notes, not its project settings."
         }
     }
 }

@@ -19,9 +19,10 @@ package struct ReadVaultTreeUseCase: Sendable {
     package func execute(for plan: VaultEditPlan) async throws -> VaultTree {
         var tree = try await execute()
         let moved = VaultEditPlanner.movedNotes(by: plan, in: tree)
-        guard moved.isEmpty == false else { return tree }
-        let linking = (try? await links.linkingNotes(to: moved)) ?? []
-        for path in moved + linking {
+        let pinned = VaultEditPlanner.pinnedNotes(by: plan, in: tree)
+        guard moved.isEmpty == false || pinned.isEmpty == false else { return tree }
+        let linking = moved.isEmpty ? [] : (try? await links.linkingNotes(to: moved)) ?? []
+        for path in moved + linking + pinned where tree.noteTexts[path] == nil {
             guard let contents = try? await files.read(path) else { continue }
             tree.noteTexts[path] = String(decoding: contents.data, as: UTF8.self)
         }

@@ -53,6 +53,7 @@ package struct UseCases: Sendable {
     package let reorderSpace: ReorderSpaceUseCase
     package let moveFile: MoveFileUseCase
     package let applyEdits: ApplyVaultEditsUseCase
+    package let undoPlan: UndoPlanUseCase
 
     package init(ports: Ports) {
         create = CreateNoteUseCase(files: ports.files, index: ports.index, builder: ports.builder, templates: ports.templates, config: ports.config, keyValues: ports.keyValues, clock: ports.clock)
@@ -129,7 +130,10 @@ package struct UseCases: Sendable {
                 updateHeader: updateHeader,
                 moveFile: moveFile
             ),
-            snapshot: snapshot
+            snapshot: snapshot,
+            log: ports.appliedPlans,
+            clock: ports.clock
         )
+        undoPlan = UndoPlanUseCase(log: ports.appliedPlans, readTree: readTree, apply: applyEdits, snapshot: snapshot)
     }
 }

@@ -9,6 +9,8 @@ enum EditOutput {
             "steps": report.steps.map(step),
         ]
         object["versions"] = report.versions?.rawValue
+        object["undo"] = report.undo
+        object["undone"] = report.undone
         return object
     }
 
@@ -23,6 +25,7 @@ enum EditOutput {
         object["reason"] = step.reason
         object["notes"] = step.notes
         object["files"] = step.files
+        object["warning"] = step.warning
         return object
     }
 
@@ -43,6 +46,12 @@ enum EditOutput {
         case .off: lines.append("Versions are off in Settings, so no version was kept.")
         case nil: break
         }
+        if let undo = report.undo {
+            lines.append("To put it back: slate plan undo \(undo)")
+        }
+        if let undone = report.undone, report.dryRun == false {
+            lines.append(report.ok ? "Put back the plan \(undone)." : "Some steps of the plan \(undone) did not run. Run slate plan undo \(undone) again to try them.")
+        }
         return lines
     }
 
@@ -52,6 +61,7 @@ enum EditOutput {
         let counts = [step.notes.map { $0 == 1 ? "1 note" : "\($0) notes" }, step.files.map { $0 == 1 ? "1 file" : "\($0) files" }].compactMap { $0 }
         if counts.isEmpty == false { text += " (\(counts.joined(separator: ", ")))" }
         if let reason = step.reason { text += ". \(reason)" }
+        if let warning = step.warning { text += ". \(warning)" }
         return text
     }
 }

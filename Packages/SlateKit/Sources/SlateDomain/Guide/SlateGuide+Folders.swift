@@ -54,6 +54,8 @@ extension SlateGuide {
 
         `slate folder` does all of this from a terminal or for an agent: `list`, `new`, `rename`, `move`, `delete`, `color`, `icon` and `order` (topic `cli`). A running Slate shows the change within about a second.
 
+        A larger reorganisation, like ten folders and their notes, is one plan: a JSON file with the steps. `slate plan check` shows what each step would do and changes nothing, `slate plan apply` runs it, and `slate plan undo` puts it all back (topic `cli`).
+
         ## The list of a folder
 
         A click on a folder shows it in the list. The list shows its sub-folders first, then its own notes, then its files. A click on a sub-folder opens it. A note card dropped on a folder, in the sidebar or in the list, moves the note there.

@@ -27,7 +27,8 @@ package extension Ports {
             agentChanges: spies.agentChanges,
             repositories: spies.repositories,
             updater: spies.updater,
-            assistant: spies.assistant
+            assistant: spies.assistant,
+            appliedPlans: spies.appliedPlans
         )
         return (ports, spies)
     }

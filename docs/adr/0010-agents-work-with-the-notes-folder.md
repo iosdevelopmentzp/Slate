@@ -62,6 +62,8 @@ Three layers, each useful on its own.
 | `trash_file` | `path` | ADR 0020: a file that is not a note to the macOS Trash; needs `allowTrash`. Since ADR 0033 a step of `ApplyVaultEditsUseCase` |
 | `move_file` | `path`, `folder?`, `name?` | ADR 0033: moves a file that is not a note to another folder, renames it, or both, as steps of `ApplyVaultEditsUseCase` (`MoveFileUseCase`); a missing folder is made when agents may write there (`createdFolder`); both places must be writable |
 | `update_file` | `path`, `text`, `expectedHash` | ADR 0020: the whole text of a text file; refused when the file changed since `read_file` |
+| `apply_plan` | `plan`, `dryRun?` | ADR 0033 C6: a plan of steps (`VaultEditPlanCodec`, as an object or JSON text) through `ApplyVaultEditsUseCase`; every step is checked against the permissions first, one step outside refuses the whole plan; `dryRun` checks and changes nothing. The answer has `undo` |
+| `undo_plan` | `id?`, `dryRun?` | ADR 0033 C6: puts back the last applied plan or the named one (`UndoPlanUseCase`); a step whose item moved is skipped. The steps that run are checked against the permissions; a delete of an empty folder the plan made needs only the folder permission |
 | `slate_guide` | `topic?` | ADR 0033: the guide to Slate (`SlateGuide`): the list of topics, or one topic as Markdown. Reads no note and needs no permission |
 
 - `replace_in_note` and `update_section` read the note again and retry when the file changed between the read and the write. With `expectedHash` they refuse instead. They keep a version before the change, like every other write (amendment, 2026-10-19).
