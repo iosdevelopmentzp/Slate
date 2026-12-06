@@ -103,7 +103,8 @@ package final class PresentationAssembly {
             create: useCases.create,
             journal: ports.journal,
             sectionFolds: SectionFolds(store: ports.keyValues),
-            wideNotes: WideNotes(store: ports.keyValues)
+            wideNotes: WideNotes(store: ports.keyValues),
+            notePlaces: NotePlaces(store: ports.keyValues)
         )
         settings = SettingsStore(
             store: ports.keyValues,
@@ -178,11 +179,13 @@ package final class PresentationAssembly {
     }
 
     package func flush() async {
+        editor.savePlace()
         await editor.flush()
         await fileViewer.flush()
     }
 
     package func pendingSave() -> (@Sendable () async -> Void)? {
+        editor.savePlace()
         let save = editor.pendingSave()
         let fileSave = fileViewer.pendingSave()
         let snapshot = history.quitJob()

@@ -253,7 +253,10 @@ package final class AppWindows: NSObject, NSWindowDelegate {
             Task { await assembly.noteList.create(draft) }
         case .open(let target):
             showWindow()
-            Task { await assembly.noteList.open(target) }
+            Task {
+                await assembly.noteList.open(target)
+                assembly.editor.startAtTop(assembly.navigator.selectedNote)
+            }
         case .openFolder(let folder):
             showWindow()
             assembly.vault.open(folder: folder)

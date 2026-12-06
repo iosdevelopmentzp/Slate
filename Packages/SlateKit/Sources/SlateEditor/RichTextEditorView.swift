@@ -51,6 +51,7 @@ package struct RichTextEditorView: NSViewRepresentable {
         controller.setMarkdown(markdown)
         if let insertion { controller.handleInsertion(token: insertion.token) }
         controller.apply(collapsedSections: collapsedSections)
+        link(controller, context: context)
         return controller.scrollView
     }
 
@@ -64,10 +65,18 @@ package struct RichTextEditorView: NSViewRepresentable {
         controller.apply(collapsedSections: collapsedSections)
         controller.apply(insertion: insertion)
         controller.apply(focus: focus)
+        link(controller, context: context)
         if context.coordinator.imageRevision != imageRevision {
             context.coordinator.imageRevision = imageRevision
             controller.reloadImages()
         }
+    }
+
+    private func link(_ controller: RichTextController, context: Context) {
+        guard let link = context.environment.editorPlaceLink else { return }
+        link.controller = controller
+        guard link.pendingPlace != nil else { return }
+        controller.takePlace(from: link)
     }
 
     package final class Coordinator {

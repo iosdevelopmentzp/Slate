@@ -1,4 +1,5 @@
 import SwiftUI
+import SlateEditor
 import SlateUI
 
 extension View {
@@ -23,6 +24,7 @@ extension View {
             .environment(assembly.backlinks)
             .environment(assembly.updates)
             .environment(assembly.assistant)
+            .environment(\.editorPlaceLink, assembly.editor.placeLink)
             .environment(\.hintCenter, assembly.hints)
             .environment(\.copyToPasteboard, { value, label in assembly.toaster.copy(value, label: label) })
     }

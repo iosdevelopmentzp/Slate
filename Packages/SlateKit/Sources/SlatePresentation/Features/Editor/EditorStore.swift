@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SlateDomain
+import SlateEditor
 
 @MainActor
 @Observable
@@ -47,6 +48,10 @@ final class EditorStore {
     @ObservationIgnored let journal: any JournalStore
     @ObservationIgnored let sectionFolds: SectionFolds
     @ObservationIgnored let wideNotes: WideNotes
+    @ObservationIgnored let notePlaces: NotePlaces
+    @ObservationIgnored let placeLink = EditorPlaceLink()
+    @ObservationIgnored var readPlace: () -> EditorPlace? = { nil }
+    @ObservationIgnored var startsAtTop: NoteID?
     @ObservationIgnored var journalTask: Task<Void, Never>?
     @ObservationIgnored var followsNavigator = true
     @ObservationIgnored var insertionCounter = 0
@@ -83,7 +88,8 @@ final class EditorStore {
         create: CreateNoteUseCase,
         journal: any JournalStore,
         sectionFolds: SectionFolds,
-        wideNotes: WideNotes
+        wideNotes: WideNotes,
+        notePlaces: NotePlaces
     ) {
         self.files = files
         self.index = index
@@ -105,6 +111,8 @@ final class EditorStore {
         self.journal = journal
         self.sectionFolds = sectionFolds
         self.wideNotes = wideNotes
+        self.notePlaces = notePlaces
+        readPlace = { [placeLink] in placeLink.place }
         subscription = events.subscribe { [weak self] event in
             guard let self else { return }
             handle(event)
@@ -148,6 +156,8 @@ final class EditorStore {
 
     func open(_ id: NoteID?) async {
         if let id, id == document?.id { return }
+        savePlace()
+        placeLink.cancel()
         await flush()
         guard let id else {
             close()
@@ -159,23 +169,37 @@ final class EditorStore {
             guard followsNavigator == false || navigator.selectedNote == id else { return }
             show(loaded)
             await checkJournal(for: loaded)
-            if let match = pendingMatch, match.id == id {
-                pendingMatch = nil
-                revealMatch(of: match.words)
-            }
-            if let target = pendingHeading, target.id == id {
-                pendingHeading = nil
-                revealHeading(target.heading)
-            }
-            if let creation = pendingCreation, creation.id == id {
-                pendingCreation = nil
-                followsBody = loaded.title == StemPolicy.untitled
-                bodyCaret = creation.caret
-                titleFocusToken += 1
+            if revealTarget(of: loaded) == false {
+                restorePlace()
             }
         } catch {
             activity.log("Cannot open the note", detail: error.localizedDescription, outcome: .failure)
         }
+    }
+
+    private func revealTarget(of loaded: NoteDocument) -> Bool {
+        var revealed = false
+        if let match = pendingMatch, match.id == loaded.id {
+            pendingMatch = nil
+            revealed = revealMatch(of: match.words)
+        }
+        if let target = pendingHeading, target.id == loaded.id {
+            pendingHeading = nil
+            revealHeading(target.heading)
+            revealed = true
+        }
+        if let creation = pendingCreation, creation.id == loaded.id {
+            pendingCreation = nil
+            followsBody = loaded.title == StemPolicy.untitled
+            bodyCaret = creation.caret
+            titleFocusToken += 1
+            revealed = true
+        }
+        if startsAtTop == loaded.id {
+            startsAtTop = nil
+            revealed = true
+        }
+        return revealed
     }
 
     func show(_ loaded: NoteDocument) {
@@ -363,9 +387,11 @@ final class EditorStore {
         return trimmed.isEmpty ? StemPolicy.untitled : title
     }
 
-    private func revealMatch(of words: [String]) {
-        guard SearchHighlightPolicy.ranges(of: words, in: text).isEmpty == false else { return }
+    @discardableResult
+    private func revealMatch(of words: [String]) -> Bool {
+        guard SearchHighlightPolicy.ranges(of: words, in: text).isEmpty == false else { return false }
         requestBodyFocus(atStart: false, words: words)
+        return true
     }
 
     func revealHeading(_ heading: String) {
