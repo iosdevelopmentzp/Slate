@@ -167,8 +167,8 @@ Packages/SlateKit/
       Features/Assistant/        AssistantStore, AssistantState, Views/ (AssistantMenuItems, AssistantQuestionField, AssistantCard, AssistantCardSlot) (ADR 0027)
     SlateComposition/            AppContainer, URLCommandParser, URLCommandHandler, ServicesProvider, LoginItem
     SlateTestSupport/            Spy<Port> per port, PortSpies, Ports+Spies, TemporaryDirectory, WaitUntil, TestError, VaultFixture (writes a sample vault into a temporary folder)
-    SlateCLI/                    SlateCommand (root), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer;
-                                 MCPCommand (relay by default, `--worker` runs the server), MCPRelay, MCPWorker, ProcessMCPWorker, LineReader, JSONRPCLine, ExecutableStamp, MCPServerFactory, MCPToolCatalog (34 tools), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects), MCPArguments, MCPArgumentCheck
+    SlateCLI/                    SlateCommand (root, sub-commands from CommandGroups: +Notes, +System, and +Folders, +Items, +Plans, +Guide, empty until ADR 0033 fills them), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer;
+                                 MCPCommand (relay by default, `--worker` runs the server), MCPRelay, MCPWorker, ProcessMCPWorker, LineReader, JSONRPCLine, ExecutableStamp, MCPServerFactory, MCPToolCatalog (34 tools: coreTools, then +Folders, +Items, +Plans, +Guide, empty for now), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects; a tool not in its switch goes to +FolderTools, +ItemTools, +PlanTools, +GuideTools, each returns nil for a tool that is not its own), MCPArguments, MCPArgumentCheck
   Tests/
     SlateDomainTests/ SlateDataTests/ (+ Integration/) SlateEditorTests/ SlateUITests/ SlatePresentationTests/
 Scripts/
@@ -529,8 +529,8 @@ Keystroke → `SearchStore` → title matches from the in-memory summaries at on
 | A paste kind | `PasteKindPolicy`, `PasteHandler`, a handler closure |
 | A code language | one file in `SlateEditor/Highlighting/languages/` and a fixture test |
 | A new source of data (another tracker, a web clipper) | a port in Domain, a live type in Data, a mock, a spy, a use case when two ports meet, a store or an action |
-| A CLI command | one file in `SlateCLI`, reuse a use case; never new file logic in the CLI |
-| An MCP tool | a schema in `MCPToolCatalog`, a method in `MCPToolRunner+Read`, `+Write` or `+Files` (files that are not notes, ADR 0020); every write checks `AgentPermissions`, goes through a use case, and ends with `afterWrite` (an `AgentChange` and a snapshot `agent: <tool> <title>`); a test in `MCPToolTests` over a temporary notes folder |
+| A CLI command | one file in `SlateCLI` and a line in the `CommandGroups+<Area>` list, reuse a use case; never new file logic in the CLI |
+| An MCP tool | a schema in `MCPToolCatalog` or its `+<Area>` list, a case in the area's `MCPToolRunner+<Area>Tools` function or a method in `MCPToolRunner+Read`, `+Write` or `+Files` (files that are not notes, ADR 0020); every write checks `AgentPermissions`, goes through a use case, and ends with `afterWrite` (an `AgentChange` and a snapshot `agent: <tool> <title>`); a test in `MCPToolTests` over a temporary notes folder |
 | A URL route | `URLCommandParser`, `URLCommandHandler`, tests |
 | A screen | `/add-feature` skill (copied from DevHub): store, models, views, assembly line, tests |
 

@@ -18,6 +18,7 @@ This skill says where to look. It does not repeat the rules: the documents and t
 | File format of the notes folder | `docs/STORAGE-FORMAT.md` (section 11 is the editor's Markdown subset) |
 | Look, words on screen, keys | `docs/UX.md` revision 3 (section 2 layout, 3 tokens, 4 components, 7 words, 8 keyboard) |
 | The UI of ADR 0031: concept, the phases that built it, audit findings, picture scenes | ADR 0031, `docs/ui-redesign-plan.md` (done) |
+| One CLI and one skill for agents: folder, note and file commands, plans, `slate docs`, the skill install; phases `C0` to `C7` and who owns which file | ADR 0033, `docs/cli-skill-plan.md` |
 | Problems already solved | `docs/PLAYBOOK.md`, one section per topic |
 | Why something is the way it is | `docs/adr/` (one file per decision) |
 | What changed recently | `CHANGELOG.md` under `[Unreleased]`, then `git log --oneline -20` |
@@ -56,7 +57,7 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | Pictures of every screen (scenes, the sample notes folder) | `Scripts/ui-shots.sh`, `Scripts/ui-scenes/`, `Scripts/ui-vault.sh`, `PLAYBOOK.md` section 15 |
 | The look rules of the layer check | `Scripts/check-layers.sh` (`look_rules`), `Scripts/layer-exceptions.txt` |
 | Building the object graph | `SlatePresentation/Shared/PresentationAssembly.swift`, `SlateComposition/` |
-| `slate` CLI and `slate mcp` tools | `SlateCLI/` (`MCPToolCatalog` lists tools, `MCPToolRunner+<Area>` runs them) |
+| `slate` CLI and `slate mcp` tools | `SlateCLI/` (`CommandGroups+<Area>` lists the commands, `MCPToolCatalog+<Area>` lists the tools, `MCPToolRunner+<Area>` runs them) |
 | The guide agents read in the notes folder | `SlateDomain` `AgentGuide` (written into the notes folder `CLAUDE.md`) |
 | Spies and test helpers | `SlateTestSupport/` |
 

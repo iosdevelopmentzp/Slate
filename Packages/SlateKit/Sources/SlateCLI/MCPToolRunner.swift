@@ -60,8 +60,16 @@ struct MCPToolRunner: Sendable {
         case "update_file": try await updateFile(arguments)
         case "trash_file": try await trashFile(arguments)
         case "save_version": try await saveVersion(arguments)
-        default: throw AgentError.unknownTool(name)
+        default: try await runAreaTool(name, arguments)
         }
+    }
+
+    private func runAreaTool(_ name: String, _ arguments: MCPArguments) async throws -> String {
+        if let answer = try await runFolderTool(name, arguments) { return answer }
+        if let answer = try await runItemTool(name, arguments) { return answer }
+        if let answer = try await runPlanTool(name, arguments) { return answer }
+        if let answer = try await runGuideTool(name, arguments) { return answer }
+        throw AgentError.unknownTool(name)
     }
 
     func resources() async throws -> [Resource] {

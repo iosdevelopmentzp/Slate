@@ -2,7 +2,9 @@ import Foundation
 import MCP
 
 enum MCPToolCatalog {
-    static let tools: [Tool] = [
+    static let tools: [Tool] = coreTools + folderTools + itemTools + planTools + guideTools
+
+    static let coreTools: [Tool] = [
         tool("list_folders", "List the folders of the notes folder with the number of notes in each. writable says if agents may change notes there.", [:], required: [], readOnly: true),
         tool("list_notes", "List notes, newest first: id, title, folder, path, updated, pinned, the start of the text, and type, status and ticket for task notes. plainFile: true marks a Markdown file without a Slate header, like a copied README or a report kept as a resource.", [
             "folder": text("Only notes in this folder and its sub-folders, like Notes or Work/Clients."),
@@ -154,7 +156,7 @@ enum MCPToolCatalog {
         ], required: ["name"]),
     ]
 
-    private static func tool(_ name: String, _ description: String, _ properties: [String: Value], required: [String], readOnly: Bool = false, destructive: Bool = false) -> Tool {
+    static func tool(_ name: String, _ description: String, _ properties: [String: Value], required: [String], readOnly: Bool = false, destructive: Bool = false) -> Tool {
         Tool(
             name: name,
             description: description,
@@ -168,13 +170,13 @@ enum MCPToolCatalog {
         )
     }
 
-    private static let note = text("The note: its id, its path like Notes/Groceries.md (an absolute path works too), its slate:// link, or its exact title.")
+    static let note = text("The note: its id, its path like Notes/Groceries.md (an absolute path works too), its slate:// link, or its exact title.")
 
-    private static func text(_ description: String) -> Value {
+    static func text(_ description: String) -> Value {
         ["type": "string", "description": .string(description)]
     }
 
-    private static func flag(_ description: String) -> Value {
+    static func flag(_ description: String) -> Value {
         ["type": "boolean", "description": .string(description)]
     }
 
@@ -206,7 +208,7 @@ enum MCPToolCatalog {
         ]
     }
 
-    private static func number(_ description: String) -> Value {
+    static func number(_ description: String) -> Value {
         ["type": "integer", "description": .string(description)]
     }
 }
