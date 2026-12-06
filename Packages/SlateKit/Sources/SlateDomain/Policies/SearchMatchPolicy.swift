@@ -57,7 +57,7 @@ package enum SearchMatchPolicy {
     }
 
     package static func excerpt(of body: String, words: [String], radius: Int = 60) -> String {
-        let flat = body.replacingOccurrences(of: "\n", with: " ")
+        let flat = oneLine(body)
         guard let first = SearchHighlightPolicy.ranges(of: words, in: flat).first else {
             return String(flat.prefix(radius * 2)).trimmingCharacters(in: .whitespaces)
         }
@@ -66,6 +66,14 @@ package enum SearchMatchPolicy {
         let end = min(ns.length, first.upperBound + radius)
         let piece = ns.substring(with: NSRange(location: start, length: end - start)).trimmingCharacters(in: .whitespaces)
         return (start > 0 ? "…" : "") + piece + (end < ns.length ? "…" : "")
+    }
+
+    package static func oneLine(_ text: String) -> String {
+        guard text.contains(where: \.isNewline) else { return text }
+        return text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.isEmpty == false }
+            .joined(separator: PreviewPolicy.separator)
     }
 
     package static func sorted(_ hits: [SearchHit], words: [String]) -> [SearchHit] {

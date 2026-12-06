@@ -125,7 +125,7 @@ struct GRDBSearchIndex: SearchIndex {
                 """
             let arguments: [DatabaseValue] = [match.databaseValue] + filters.arguments + [max(limit * 2, 100).databaseValue]
             return try Row.fetchAll(db, sql: sql, arguments: StatementArguments(arguments)).map { row in
-                SearchHit(summary: Self.summary(row), excerpt: row["snippet"] ?? "", rank: row["rank"] ?? 0)
+                SearchHit(summary: Self.summary(row), excerpt: SearchMatchPolicy.oneLine(row["snippet"] ?? ""), rank: row["rank"] ?? 0)
             }
         }
         return Array(SearchMatchPolicy.sorted(hits, words: query.words).prefix(limit))
@@ -233,7 +233,7 @@ struct GRDBSearchIndex: SearchIndex {
         return try await writer.read { db in
             try Row.fetchAll(db, sql: sql, arguments: values).map { row in
                 let text: String = row["excerpt"] ?? ""
-                return FileHit(path: VaultPath(rawValue: row["path"]), excerpt: match.isEmpty ? SearchMatchPolicy.excerpt(of: text, words: words) : text, rank: row["rank"] ?? 0)
+                return FileHit(path: VaultPath(rawValue: row["path"]), excerpt: match.isEmpty ? SearchMatchPolicy.excerpt(of: text, words: words) : SearchMatchPolicy.oneLine(text), rank: row["rank"] ?? 0)
             }
         }
     }

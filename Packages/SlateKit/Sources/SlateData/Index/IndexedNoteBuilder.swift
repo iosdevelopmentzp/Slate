@@ -10,6 +10,7 @@ struct IndexedNoteBuilder: IndexedNoteBuilding {
         var walker = BodyFacts()
         walker.visit(Document(parsing: document.body))
         var note = IndexFactsPolicy.note(for: document, attachmentCount: walker.attachments.count)
+        note.body = PreviewPolicy.searchText(of: document.body)
         note.links += walker.urls.sorted().map { IndexedLink(kind: .url, target: $0) }
         note.attachments = walker.attachments.sorted()
         note.hasCode = walker.hasCode

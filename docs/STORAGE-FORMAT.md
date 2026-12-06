@@ -428,7 +428,7 @@ CREATE TABLE notes (
   pinned INTEGER NOT NULL DEFAULT 0,
   created REAL NOT NULL, updated REAL NOT NULL,   -- unix seconds
   mtime REAL NOT NULL, size INTEGER NOT NULL, hash TEXT NOT NULL,
-  preview TEXT NOT NULL,          -- first 200 characters of the body without Markdown marks
+  preview TEXT NOT NULL,          -- first 200 characters of the plain text of the body, blocks joined by " · ", no code (ADR 0032)
   open_todos INTEGER NOT NULL DEFAULT 0,
   attachment_count INTEGER NOT NULL DEFAULT 0,
   has_code INTEGER NOT NULL DEFAULT 0,
@@ -450,7 +450,7 @@ CREATE TABLE todos (note_id TEXT NOT NULL, line INTEGER NOT NULL, text TEXT NOT 
 CREATE TABLE attachments (note_id TEXT NOT NULL, file TEXT NOT NULL);
 
 CREATE VIRTUAL TABLE notes_fts USING fts5(
-  note_id UNINDEXED, title, body, tags, ticket,
+  note_id UNINDEXED, title, body, tags, ticket,   -- body: the plain text of the note, one block per line (ADR 0032)
   tokenize = "trigram remove_diacritics 1"
 );
 
@@ -466,10 +466,10 @@ Rules:
 
 - Full scan: enumerate the vault, skip ignored names, for every `.md` compare `(mtime, size)` with the row; on a difference read the file, compute the hash; on a different hash parse and replace the row, its tags, links, todos, attachments and FTS row (delete then insert, in one transaction per file). Rows whose path no longer exists are deleted. A full scan runs at launch in the background and on "Rebuild index" (which first deletes the file).
 - Incremental: the watcher delivers paths; each path goes through the same compare-and-replace.
-- Parsing for the index uses `swift-markdown` on the body: headings, task list items (`todos`), links and images (`links`, `attachments`, `has_*`), code blocks (`has_code`), inline `#tags` from text nodes, and the preview text from the first paragraphs.
-- Search: `notes_fts MATCH ?` with a MATCH string built by the app, never raw user input: each word and each quoted phrase of three or more characters becomes `"text"` (quotes doubled inside), joined with spaces (AND); with the trigram tokenizer that matches the text anywhere, also inside a word (ADR 0028). A word of one or two characters becomes `LIKE '%text%' ESCAPE '\'` on the FTS columns. Rank: `bm25(notes_fts, 0, 10.0, 1.0, 4.0, 8.0)`. Snippet: `snippet(notes_fts, 2, '', '', '…', 64)` with the match range recomputed in the app for highlighting. Filters from `SPEC.md` 6.1 become `WHERE` clauses on `notes`, `tags`, `todos`.
+- Parsing for the index uses `swift-markdown` on the body: headings, task list items (`todos`), links and images (`links`, `attachments`, `has_*`), code blocks (`has_code`), inline `#tags` from text nodes. The plain text (ADR 0032) comes from `PreviewPolicy`: no Markdown marks (headings, quotes, callout heads, list and task marks, rules, table pipes, emphasis, highlights, inline code backticks, link addresses, wikilink targets with a label, images and embeds, footnote marks, colour tags); a block is a paragraph, a heading, a list item, a table row, a callout head or a code block. The preview is the blocks without code joined by ` · `, cut to 200 characters; `notes_fts.body` is every block, code included, one per line.
+- Search: `notes_fts MATCH ?` with a MATCH string built by the app, never raw user input: each word and each quoted phrase of three or more characters becomes `"text"` (quotes doubled inside), joined with spaces (AND); with the trigram tokenizer that matches the text anywhere, also inside a word (ADR 0028). A word of one or two characters becomes `LIKE '%text%' ESCAPE '\'` on the FTS columns. Rank: `bm25(notes_fts, 0, 10.0, 1.0, 4.0, 8.0)`. Snippet: `snippet(notes_fts, 2, '', '', '…', 64)` with the match range recomputed in the app for highlighting; its lines are joined by ` · ` into one line (also for files). A note found only by its title gets the start of its text. Filters from `SPEC.md` 6.1 become `WHERE` clauses on `notes`, `tags`, `todos`.
 - Files (ADR 0020): every file that is not a note, at any depth inside a top-level folder, not hidden and not in `_attachments/`, `.slate/` or `.trash/`, has a `files` row and a `files_fts` row. `(mtime, size)` decides whether it is read again. `body` is the UTF-8 text of a text file (at most 4 MB, no zero byte, not a document or media extension) or the text of a PDF (at most 50 MB), cut to 1,000,000 characters; for every other file it is empty, so it is found by its name only. Rank: `bm25(files_fts, 0, 10.0, 1.0)`. A query with a filter other than the folder finds no files.
-- `schema_version` differs from the app's constant → delete the index file and rebuild. Version 3 added the files tables. Version 4 (ADR 0028) uses the `trigram` tokenizer, so a search finds any part of the text: `792` finds `BACK-7929`.
+- `schema_version` differs from the app's constant → delete the index file and rebuild. Version 3 added the files tables. Version 4 (ADR 0028) uses the `trigram` tokenizer, so a search finds any part of the text: `792` finds `BACK-7929`. Version 5 (ADR 0032) stores the plain text in `notes_fts.body` and the new preview.
 
 ---
 

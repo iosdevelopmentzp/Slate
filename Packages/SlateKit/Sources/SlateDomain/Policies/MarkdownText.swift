@@ -11,11 +11,31 @@ package enum MarkdownText {
         }
     }
 
+    package enum LineKind: Sendable {
+        case prose
+        case fence
+        case code
+    }
+
     package static func proseLines(of body: String) -> [ProseLine] {
         var result: [ProseLine] = []
+        var index = 0
+        walkLines(of: body) { kind, line in
+            if kind == .prose {
+                result.append(ProseLine(index: index, text: line, codeSpans: codeSpans(in: line)))
+            }
+            index += 1
+            return true
+        }
+        return result
+    }
+
+    package static func walkLines(of body: String, _ visit: (LineKind, String) -> Bool) {
         var fence: (marker: Character, count: Int)?
-        for (index, line) in body.components(separatedBy: "\n").enumerated() {
+        for line in body.components(separatedBy: "\n") {
+            let kind: LineKind
             if let delimiter = fenceDelimiter(line) {
+                kind = .fence
                 if let open = fence {
                     if delimiter.marker == open.marker, delimiter.count >= open.count, delimiter.hasInfo == false {
                         fence = nil
@@ -23,12 +43,11 @@ package enum MarkdownText {
                 } else {
                     fence = (delimiter.marker, delimiter.count)
                 }
-                continue
+            } else {
+                kind = fence == nil ? .prose : .code
             }
-            guard fence == nil else { continue }
-            result.append(ProseLine(index: index, text: line, codeSpans: codeSpans(in: line)))
+            guard visit(kind, line) else { return }
         }
-        return result
     }
 
     package static func codeSpans(in line: String) -> [NSRange] {

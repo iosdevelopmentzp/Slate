@@ -125,6 +125,37 @@ import Testing
         #expect(hit.excerpt.contains("…"))
     }
 
+    @Test func excerptOfAnIndexHitHasNoMarks() async throws {
+        let body = "## Context\nThe **retain** cycle in [[Engine|the engine]], see [log](https://example.com/log)\n\n| a | b |"
+        try await index.upsert(note("Notes/A.md", id: "a", body: body))
+
+        let hit = try #require(try await index.search(SearchQuery(terms: ["retain"]), limit: 5).first)
+        #expect(hit.excerpt == "Context · The retain cycle in the engine, see log · a b")
+    }
+
+    @Test func aWordNextToAMarkIsFound() async throws {
+        try await index.upsert(note("Notes/A.md", id: "a", body: "**retain**cycle and ==audio== engine\n> [!NOTE] Watch out"))
+
+        #expect(try await search(#""audio engine""#) == ["A"])
+        #expect(try await search("retaincycle") == ["A"])
+        #expect(try await search("NOTE").isEmpty)
+        #expect(try await search("Watch") == ["A"])
+    }
+
+    @Test func excerptOfANoteFoundByItsTitleIsTheStartOfItsText() async throws {
+        try await index.upsert(note("Notes/A.md", id: "a", title: "Retain cycle", body: "# Steps\nOpen the **profile** screen"))
+
+        let hit = try #require(try await index.search(SearchQuery(terms: ["retain"]), limit: 5).first)
+        #expect(hit.excerpt == "Steps · Open the profile screen")
+    }
+
+    @Test func aFileExcerptIsOneLine() async throws {
+        try await index.upsert(files: [file("Work/report.txt", "Release\nchecklist is open")])
+
+        let hit = try #require(try await index.searchFiles(SearchQuery(terms: ["checklist"]), limit: 5).first)
+        #expect(hit.excerpt == "Release · checklist is open")
+    }
+
     @Test func phrasesAndExclusions() async throws {
         try await index.upsert(note("Notes/A.md", id: "a", body: "audio engine delegate"))
         try await index.upsert(note("Notes/B.md", id: "b", body: "engine audio draft"))

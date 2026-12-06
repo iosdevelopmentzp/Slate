@@ -275,7 +275,7 @@ The code has twenty-four ports: `keyValues`, `files`, `index`, `builder`, `watch
 | `ConflictPolicy` | `decide(loadedHash, diskHash, isDirty, ownWrites) -> .ignore | .reload | .conflict` |
 | `AttachmentPolicy` | attachment file names, unique names, relative links, Markdown for an image or a file, link → vault path |
 | `LinkPatternPolicy` | `matches(body, patterns, excluding code ranges) -> [Link]`, `shortForm(for url, patterns)` |
-| `PreviewPolicy` | strip Markdown marks, first 200 characters |
+| `PreviewPolicy` | the plain text of a note body (ADR 0032): blocks without Markdown marks; the preview (no code, joined by ` · `, first 200 characters) and the search text for `notes_fts.body` (one block per line) |
 | `TrashRetentionPolicy` | which items are due for purge |
 | `HeaderDefaultsPolicy` | header defaults per type and space |
 | `SlackFormatPolicy` | Markdown → Slack text (F6) |

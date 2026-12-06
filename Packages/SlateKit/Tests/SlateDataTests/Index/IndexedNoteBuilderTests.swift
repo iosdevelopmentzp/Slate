@@ -78,7 +78,7 @@ import Testing
         #expect(summary.attachmentCount == 2)
         #expect(summary.updated == Date(timeIntervalSince1970: 30))
         #expect(summary.created == Date(timeIntervalSince1970: 10))
-        #expect(summary.preview.hasPrefix("Plan Reproduce Fix Test"))
+        #expect(summary.preview.hasPrefix("Plan · Reproduce · Fix · Test"))
         #expect(note.state == IndexedFileState(modified: Date(timeIntervalSince1970: 20), size: 42, hash: ContentHash(rawValue: "h")))
     }
 
@@ -89,5 +89,28 @@ import Testing
         #expect(note.summary.title == "ABC-1 Fix")
         #expect(note.summary.updated == Date(timeIntervalSince1970: 20))
         #expect(note.summary.status == nil)
+    }
+
+    @Test func theSearchTextIsThePlainTextOfTheBody() {
+        let body = """
+        # Plan
+
+        > [!TIP] Short **bold** and _soft_ words
+        See [[Other|the other note]] and [the site](https://example.com).
+
+        | Step | Owner |
+        | --- | --- |
+        | Fix | ==me== |
+
+        ```swift
+        let x = 1
+        ```
+        """
+
+        let note = IndexedNoteBuilder().build(document(header: NoteHeader(), body: body))
+
+        #expect(note.body == "Plan\nShort bold and soft words\nSee the other note and the site.\nStep Owner\nFix me\nlet x = 1")
+        #expect(note.summary.preview == "Plan · Short bold and soft words · See the other note and the site. · Step Owner · Fix me")
+        #expect(note.links.contains(IndexedLink(kind: .url, target: "https://example.com")))
     }
 }

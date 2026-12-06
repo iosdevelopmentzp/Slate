@@ -36,4 +36,21 @@ import Testing
         #expect(excerpt.hasPrefix("…"))
         #expect(excerpt.contains("retain cycle"))
     }
+
+    @Test func excerptPutsASeparatorBetweenBlocks() {
+        #expect(SearchMatchPolicy.excerpt(of: "Plan\nShip on Friday", words: ["ship"]) == "Plan · Ship on Friday")
+    }
+
+    @Test func oneLineJoinsLinesWithTheSeparatorAndDropsEmptyOnes() {
+        #expect(SearchMatchPolicy.oneLine("…the end\n\nNext block…") == "…the end · Next block…")
+        #expect(SearchMatchPolicy.oneLine("one line") == "one line")
+    }
+
+    @Test func matchesTheTextBetweenMarks() {
+        var built = note("A", body: "")
+        built.body = PreviewPolicy.searchText(of: "**retain** cycle in [[Engine|the engine]]")
+
+        #expect(SearchMatchPolicy.matches(built, SearchQuery(phrases: ["retain cycle"])))
+        #expect(SearchMatchPolicy.matches(built, SearchQuery(phrases: ["in the engine"])))
+    }
 }
