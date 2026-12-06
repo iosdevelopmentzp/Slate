@@ -34,7 +34,7 @@ extension SlateGuide {
         - Move and delete: `move_note`, `rename_note`, `trash_note`, `list_trash`, `restore_note`.
         - Folders: `create_folder`, `move_folder` (also a top-level folder, and a rename), `delete_folder` (needs the permission to move notes to the Trash), `set_folder_look` (the colour and the icon of a top-level folder). `list_folders` also gives the colour, the icon, the place in the sidebar, and whether a folder is a project or the default folder.
         - Projects and tasks: `project_context`, `start_task`, `set_task_status`, `set_plan_item`, `log_progress`.
-        - Files that are not notes: `add_file`, `list_files`, `read_file`, `replace_in_file`, `update_file`, `trash_file`.
+        - Files that are not notes: `add_file`, `list_files`, `read_file`, `replace_in_file`, `update_file`, `move_file` (a move, a rename or both), `trash_file`.
         - The app and this guide: `open_in_slate`, `slate_guide`.
 
         The resource `slate://note/<id>` gives the text of a note.

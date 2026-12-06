@@ -40,6 +40,23 @@ extension SlateGuide {
 
         A folder can be a path inside the notes folder (`Work/Clients`), an absolute path, or a `slate://folder` link.
 
+        ## Moving notes and files
+
+        These commands also have `--dry-run`. A note can be its id, its path, its `slate://` link or its exact title; when two notes have the title, the command names both paths and changes nothing. A file is its path inside the notes folder.
+
+        - `slate note`: move, rename, trash, restore and pin notes.
+        - `slate note move`: move a note into a folder that exists. `slate note move "Groceries" --to Work`.
+        - `slate note rename`: a new title; the file name and the `[[links]]` in other notes follow. A daily note keeps its file name. `slate note rename "Groceries" "Shopping"`.
+        - `slate note trash`: move a note to the Trash of Slate, where it stays 30 days. `slate note trash "Groceries"`.
+        - `slate note restore`: bring a note back from the Trash, by the path it had. `slate note restore Drafts/Groceries.md`.
+        - `slate note pin`: pin a note, or unpin it with `--off`. `slate note pin "Groceries" --off`.
+        - `slate file`: move, rename and trash files that are not notes.
+        - `slate file move`: move a file into a folder that exists. `slate file move Work/report.pdf --to Work/Archive`.
+        - `slate file rename`: a new name; a name without an extension keeps the old one. `slate file rename Work/report.pdf summary`.
+        - `slate file trash`: move a file to the macOS Trash. `slate file trash Work/old.log`.
+        - `slate trash`: the Trash of Slate.
+        - `slate trash list`: the notes in the Trash, newest first, with the path they had. `slate trash list --json`.
+
         ## Projects and tasks
 
         - `slate project`: the project of the current repository and its tasks. The same as `slate project show`. `slate project show --repo ~/dev/myapp`.

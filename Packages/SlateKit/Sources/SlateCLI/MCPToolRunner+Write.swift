@@ -54,53 +54,6 @@ extension MCPToolRunner {
         return json(["id": saved.id.rawValue, "path": saved.path.rawValue, "hash": saved.hash.rawValue, "lines": Self.lineCount(saved.body)])
     }
 
-    func moveNote(_ arguments: MCPArguments) async throws -> String {
-        let id = try arguments.required("id")
-        let folderName = try arguments.required("folder")
-        let path = try await notePath(id: id)
-        let (folder, exists) = try await resolvedFolder(folderName)
-        let permissions = try await permissions()
-        try permissions.checkWrite(path)
-        guard permissions.canWrite(in: folder) else { throw AgentError.folderNotAllowed(folder.rawValue, allowed: permissions.writableFolders) }
-        await beforeWrite()
-        if exists == false {
-            try await ports.files.createFolder(folder)
-        }
-        let target = try await useCases.move.execute(path, toFolder: folder)
-        let removed = await removeIfEmpty(path.folderPath)
-        let document = try await document(at: target)
-        await afterWrite("move_note", title: document.title, path: target)
-        var answer: [String: Any] = ["id": document.id.rawValue, "path": target.rawValue, "hash": document.hash.rawValue]
-        if exists == false {
-            answer["createdFolder"] = folder.rawValue
-        }
-        answer["removedFolder"] = removed?.rawValue
-        return json(answer)
-    }
-
-    func renameNote(_ arguments: MCPArguments) async throws -> String {
-        let path = try await notePath(id: try arguments.required("id"))
-        let title = try arguments.required("title").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard title.isEmpty == false else { throw AgentError.missingArgument("title") }
-        try await permissions().checkWrite(path)
-        let current = try await document(at: path)
-        await beforeWrite()
-        let report = try await useCases.rename.execute(current, title: title, body: current.body)
-        guard let saved = report.result.document else { throw AgentError.staleNote }
-        await afterWrite("rename_note", title: saved.title, path: saved.path)
-        return json(["id": saved.id.rawValue, "title": saved.title, "path": saved.path.rawValue, "hash": saved.hash.rawValue, "changedLinks": report.rewritten.map(\.rawValue)])
-    }
-
-    func trashNote(_ arguments: MCPArguments) async throws -> String {
-        let path = try await notePath(id: try arguments.required("id"))
-        try await permissions().checkTrash(path)
-        let title = try await document(at: path).title
-        await beforeWrite()
-        _ = try await useCases.trash.execute(path)
-        await afterWrite("trash_note", title: title, path: path)
-        return "Moved \(title) to the Trash. The owner can restore it in Slate for 30 days."
-    }
-
     func attachImage(_ arguments: MCPArguments) async throws -> String {
         let path = try await notePath(id: try arguments.required("id"))
         try await permissions().checkWrite(path)
@@ -130,15 +83,6 @@ extension MCPToolRunner {
             "placedAt": after.map { "under the line with \($0)" } ?? section.map { "the end of the section \($0)" } ?? "the end of the note",
             "hash": document.hash.rawValue,
         ])
-    }
-
-    private func removeIfEmpty(_ folder: FolderPath?) async -> FolderPath? {
-        guard let folder, folder.isSpace == false,
-              (try? await ports.files.fileNames(inFolder: folder.rawValue).isEmpty) == true,
-              (try? await ports.files.folders().contains { $0.parent == folder }) == false
-        else { return nil }
-        guard (try? await ports.files.removeFolder(folder)) != nil else { return nil }
-        return folder
     }
 
     private func imageData(_ arguments: MCPArguments) async throws -> Data {

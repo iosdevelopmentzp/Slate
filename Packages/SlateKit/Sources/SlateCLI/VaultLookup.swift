@@ -16,7 +16,8 @@ struct VaultLookup: Sendable {
             return try AgentPathPolicy.notePath(from: reference, root: root)
         }
         let titled = try await ports.index.summaries(space: nil).filter { $0.title.caseInsensitiveCompare(reference) == .orderedSame }
-        guard titled.count == 1, let summary = titled.first else { throw AgentError.noteNotFound(raw) }
+        guard titled.count < 2 else { throw CLIError.sameTitle(reference, titled.map(\.path.rawValue).sorted()) }
+        guard let summary = titled.first else { throw AgentError.noteNotFound(raw) }
         return summary.path
     }
 

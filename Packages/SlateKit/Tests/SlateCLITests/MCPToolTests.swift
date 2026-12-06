@@ -68,7 +68,7 @@ import Testing
             "move_folder", "attach_image", "open_in_slate",
             "project_context", "start_task", "set_task_status", "list_questions", "answer_question", "set_plan_item", "log_progress", "add_file", "list_files",
             "read_file", "replace_in_file", "update_file", "trash_file", "save_version",
-            "create_folder", "delete_folder", "set_folder_look",
+            "create_folder", "delete_folder", "set_folder_look", "move_file",
             "slate_guide",
         ])
         #expect(MCPToolCatalog.tools.allSatisfy { ($0.description ?? "").isEmpty == false })
@@ -216,6 +216,7 @@ import Testing
         #expect(answer.isError == false, "\(answer.text)")
         #expect(try object(answer.text)["path"] as? String == "Notes/Design to code.md")
         #expect(try file("Notes/Index.md").contains("[[Design to code]]"))
+        #expect(try object(answer.text)["changedLinks"] as? [String] == ["Notes/Index.md"])
         #expect(FileManager.default.fileExists(atPath: vault.url.appendingPathComponent("Notes/Figma to UI.md").path) == false)
     }
 
@@ -229,6 +230,37 @@ import Testing
         #expect(refused.isError)
         #expect(note.isError)
         #expect(FileManager.default.fileExists(atPath: vault.url.appendingPathComponent("Notes/extra.swift").path))
+    }
+
+    @Test func moveFileMovesAndRenamesAFileWhereAgentsMayWrite() async throws {
+        try put("x", at: "Notes/report.pdf")
+        try put("y", at: "Notes/other.pdf")
+
+        let moved = await call("move_file", ["path": "Notes/report.pdf", "folder": "Notes/Archive", "name": "summary"])
+        let renamed = await call("move_file", ["path": "Notes/other.pdf", "name": "kept.pdf"])
+        let locked = await call("move_file", ["path": "Notes/kept.pdf", "folder": "Work"])
+        let nothing = await call("move_file", ["path": "Notes/kept.pdf"])
+
+        #expect(moved.isError == false, "\(moved.text)")
+        let answer = try object(moved.text)
+        #expect(answer["path"] as? String == "Notes/Archive/summary.pdf")
+        #expect(answer["from"] as? String == "Notes/report.pdf")
+        #expect(answer["createdFolder"] as? String == "Notes/Archive")
+        #expect((answer["steps"] as? [[String: Any]])?.map { $0["do"] as? String } == ["folder.new", "file.move", "file.rename"])
+        #expect(try file("Notes/Archive/summary.pdf") == "x")
+        #expect(try object(renamed.text)["path"] as? String == "Notes/kept.pdf")
+        #expect(locked.isError)
+        #expect(nothing.isError)
+        #expect(FileManager.default.fileExists(atPath: vault.path("Notes/kept.pdf")))
+    }
+
+    @Test func moveNoteIntoItsOwnFolderChangesNothing() async throws {
+        let id = try await create("Groceries")
+
+        let answer = await call("move_note", ["id": .string(id), "folder": "notes"])
+
+        #expect(answer.isError == false, "\(answer.text)")
+        #expect(try object(answer.text)["path"] as? String == "Notes/Groceries.md")
     }
 
     @Test func listFoldersCountsNotesAndSaysWhereAgentsMayWrite() async throws {

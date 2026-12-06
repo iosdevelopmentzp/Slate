@@ -20,7 +20,7 @@ package struct VaultEditSteps: Sendable {
     let updateHeader: UpdateHeaderUseCase
     let moveFile: MoveFileUseCase
 
-    func run(_ edit: VaultEdit) async throws {
+    func run(_ edit: VaultEdit) async throws -> [VaultPath]? {
         switch edit {
         case .folderNew(let folder):
             try await makeFolder(folder)
@@ -46,7 +46,7 @@ package struct VaultEditSteps: Sendable {
             _ = try await moveNote.execute(path, toFolder: folder)
         case .noteRename(let path, let title):
             let document = try NoteCodec.decode(try await files.read(path))
-            _ = try await renameNote.execute(document, title: title, body: document.body)
+            return try await renameNote.execute(document, title: title, body: document.body).rewritten
         case .noteTrash(let path):
             _ = try await trashNote.execute(path)
         case .noteRestore(let path):
@@ -60,6 +60,7 @@ package struct VaultEditSteps: Sendable {
         case .fileTrash(let path):
             _ = try await files.trashFile(path)
         }
+        return nil
     }
 
     private func makeFolder(_ folder: FolderPath) async throws {

@@ -123,4 +123,16 @@ import Testing
         #expect(spies.files.calls.contains(.trashFile(VaultPath(rawValue: "Work/summary.pdf"))))
         #expect(spies.files.calls.contains(.removeFolder(FolderPath(rawValue: "Notes/People"))))
     }
+
+    @Test func aDoneRenameListsTheNotesWhoseLinksChanged() async throws {
+        let index = VaultPath(rawValue: "Notes/Index.md")
+        spies.files.seed(index, NoteText.make(id: "i", title: "Index", body: "See [[A]]."))
+        _ = try await UseCases(ports: ports).reindex.execute(.all)
+
+        let report = try await useCase.execute(VaultEditPlan(.noteRename(note, title: "Alpha")))
+
+        #expect(report.ok, "\(report.reason ?? "")")
+        #expect(report.steps.first?.linksChanged == [index])
+        #expect(spies.files.text(at: index)?.contains("[[Alpha]]") == true)
+    }
 }

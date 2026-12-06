@@ -27,8 +27,11 @@ package struct ApplyVaultEditsUseCase: Sendable {
                 continue
             }
             do {
-                try await steps.run(step.edit)
-                report.steps.append(VaultEditReport.Step(step, result: .done))
+                var done = VaultEditReport.Step(step, result: .done)
+                if let linksChanged = try await steps.run(step.edit) {
+                    done.linksChanged = linksChanged
+                }
+                report.steps.append(done)
             } catch {
                 failed = true
                 report.steps.append(VaultEditReport.Step(step, result: .refused, reason: error.localizedDescription))

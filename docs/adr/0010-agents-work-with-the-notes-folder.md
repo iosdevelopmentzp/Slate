@@ -44,9 +44,11 @@ Three layers, each useful on its own.
 | `update_section` | `id`, `heading`, `text`, `expectedHash?` | replaces the text under one heading and keeps the rest (`NoteSectionPolicy.replacing`); a missing section is added at the end |
 | `update_note` | `id`, `body`, `expectedHash` | replaces the body through `SaveNoteUseCase`; refuses with "the note changed since you read it, read it again" when the hash differs |
 | `batch_edit` | `operations` | up to 50 operations of `replace_in_note`, `update_section`, `append_to_note` and `set_plan_item`, each with its own arguments. All are checked in memory first; one failure writes nothing. Each note is written once, and one version is kept for the batch |
-| `move_note` | `id`, `folder` | through `MoveNoteUseCase`. A missing folder is made when agents may write there (`createdFolder`); a folder that the move leaves empty is removed (`removedFolder`, ADR 0019) |
-| `rename_note` | `id`, `title` | through `RenameNoteUseCase`: the title, the file name and the `[[links]]` in other notes; the folder keeps its name |
-| `trash_note` | `id` | through `TrashNoteUseCase`; off by default (permissions below) |
+| `move_note` | `id`, `folder` | through `MoveNoteUseCase`, since ADR 0033 as steps of `ApplyVaultEditsUseCase` (a missing folder, the move). A missing folder is made when agents may write there (`createdFolder`); a folder that the move leaves empty is removed (`removedFolder`, ADR 0019); a move into the folder the note is in changes nothing |
+| `rename_note` | `id`, `title` | through `RenameNoteUseCase`, since ADR 0033 as a step of `ApplyVaultEditsUseCase`: the title, the file name and the `[[links]]` in other notes (`changedLinks`); the folder keeps its name |
+| `trash_note` | `id` | through `TrashNoteUseCase`, since ADR 0033 as a step of `ApplyVaultEditsUseCase`; off by default (permissions below) |
+| `list_trash` | — | the notes in the Slate Trash, newest first: the path they had, the title, when they were trashed |
+| `restore_note` | `path` | brings the newest trashed note with that path back (`RestoreNoteUseCase`), since ADR 0033 as a step of `ApplyVaultEditsUseCase`; the place must be writable |
 | `move_folder` | `folder`, `to` | ADR 0033: moves or renames a folder, a top-level folder too, through `ApplyVaultEditsUseCase` (a missing parent, the move, the rename as steps). The default folder and a project stay at the top level. Both places must be writable |
 | `create_folder` | `folder` | ADR 0033: makes a folder and its missing parents where agents may write |
 | `delete_folder` | `folder` | ADR 0033: as in the app, the notes go to the parent or to the default folder, other files to the macOS Trash; needs `allowTrash` and both places writable |
@@ -56,7 +58,8 @@ Three layers, each useful on its own.
 | `open_in_slate` | `id` | opens the note in the app through `slate://open` |
 | `read_file` | `path` | ADR 0020: a file that is not a note: the text and `hash` of a text file, the text of a PDF, or only name, size and date |
 | `replace_in_file` | `path`, `old`, `new`, `expectedHash?` | ADR 0020: one exact piece of a text file (`TextReplacePolicy`, `WriteTextFileUseCase`) |
-| `trash_file` | `path` | ADR 0020: a file that is not a note to the macOS Trash; needs `allowTrash` |
+| `trash_file` | `path` | ADR 0020: a file that is not a note to the macOS Trash; needs `allowTrash`. Since ADR 0033 a step of `ApplyVaultEditsUseCase` |
+| `move_file` | `path`, `folder?`, `name?` | ADR 0033: moves a file that is not a note to another folder, renames it, or both, as steps of `ApplyVaultEditsUseCase` (`MoveFileUseCase`); a missing folder is made when agents may write there (`createdFolder`); both places must be writable |
 | `update_file` | `path`, `text`, `expectedHash` | ADR 0020: the whole text of a text file; refused when the file changed since `read_file` |
 | `slate_guide` | `topic?` | ADR 0033: the guide to Slate (`SlateGuide`): the list of topics, or one topic as Markdown. Reads no note and needs no permission |
 
