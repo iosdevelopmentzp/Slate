@@ -17,6 +17,35 @@ enum UpdateBadgeMapper {
         }
     }
 
+    static func mark(for state: UpdateStore.State) -> UpdateBadgeMark {
+        switch state {
+        case .idle: .none
+        case .available: .dot
+        case .running: .progress
+        case .failed: .warning
+        }
+    }
+
+    static func ticks(_ state: UpdateStore.State) -> Bool {
+        mark(for: state) == .progress
+    }
+
+    static func opensDetails(_ state: UpdateStore.State) -> Bool {
+        switch state {
+        case .available, .failed: true
+        case .idle, .running: false
+        }
+    }
+
+    static func hint(for state: UpdateStore.State) -> String {
+        switch state {
+        case .available: "See the changes and update Slate"
+        case .running: "Slate opens again when the update is installed"
+        case .failed: "See what went wrong"
+        case .idle: ""
+        }
+    }
+
     static func detailsTitle(for state: UpdateStore.State) -> String? {
         switch state {
         case .available: "New in Slate"

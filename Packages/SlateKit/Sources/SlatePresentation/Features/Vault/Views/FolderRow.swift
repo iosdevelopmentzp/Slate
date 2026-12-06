@@ -3,94 +3,69 @@ import SlateDomain
 import SlateUI
 
 struct FolderRow: View {
-    enum Disclosure {
-        case none
-        case empty
-        case collapsed
-        case expanded
-    }
-
     let title: String
     let icon: String
     let tint: Color
-    let count: Int?
-    let isSelected: Bool
-    let isDropTarget: Bool
-    var level: Int = 0
-    var disclosure: Disclosure = .none
+    var level = 0
+    var disclosure = FolderDisclosure.empty
+    var count: Int?
+    var showsDot = false
     var onToggle: () -> Void = {}
 
-    @State private var isHovered = false
-
     var body: some View {
-        HStack(spacing: 6) {
-            if disclosure != .none {
-                disclosureButton
-            }
+        HStack(spacing: TokenSpacing.xs) {
+            FolderDisclosureSlot(disclosure: disclosure, onToggle: onToggle)
             Image(systemName: icon)
-                .font(.system(size: 14))
+                .font(TokenFont.iconColumn)
                 .foregroundStyle(tint)
-                .frame(width: 18)
+                .frame(width: TokenLayout.iconColumn)
                 .accessibilityHidden(true)
             Text(title)
+                .font(TokenFont.body)
+                .foregroundStyle(TokenColor.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .hintWhenTruncated(title)
-            Spacer(minLength: 4)
+            Spacer(minLength: TokenSpacing.xs)
+            if showsDot {
+                Circle()
+                    .fill(TokenColor.accent)
+                    .frame(width: FolderRowLayout.dot, height: FolderRowLayout.dot)
+                    .hint("The open note is in this folder")
+                    .accessibilityLabel("Holds the open note")
+            }
             if let count {
-                Text("\(count)")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Text(count, format: .number)
+                    .font(TokenFont.meta)
+                    .foregroundStyle(TokenColor.textSecondary)
                     .monospacedDigit()
             }
         }
-        .padding(.leading, 8 + CGFloat(level) * 14)
-        .padding(.trailing, 8)
-        .frame(height: 30)
-        .softPill(isSelected: isSelected || isDropTarget, isHovered: isHovered)
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-
-    @ViewBuilder
-    private var disclosureButton: some View {
-        if disclosure == .empty {
-            Color.clear.frame(width: 12, height: 12)
-        } else {
-            Button(action: onToggle) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(disclosure == .expanded ? 90 : 0))
-                    .frame(width: 12, height: 12)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .animation(Theme.hoverAnimation, value: disclosure)
-            .accessibilityLabel(disclosure == .expanded ? "Hide sub-folders" : "Show sub-folders")
-        }
+        .padding(.leading, FolderRowLayout.leadingInset(level: level))
     }
 }
 
 #Preview("Light") {
-    VStack(spacing: 2) {
-        FolderRow(title: "Notes", icon: "folder.fill", tint: .blue, count: 12, isSelected: true, isDropTarget: false)
-        FolderRow(title: "Ideas", icon: "lightbulb.fill", tint: .yellow, count: 4, isSelected: false, isDropTarget: false)
-        FolderRow(title: "Trash", icon: "trash", tint: .secondary, count: nil, isSelected: false, isDropTarget: false)
-    }
-    .padding(8)
-    .frame(width: 200)
-    .preferredColorScheme(.light)
+    FolderRowPreview()
+        .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    VStack(spacing: 2) {
-        FolderRow(title: "Notes", icon: "folder.fill", tint: .blue, count: 12, isSelected: true, isDropTarget: false)
-        FolderRow(title: "Ideas", icon: "lightbulb.fill", tint: .yellow, count: 4, isSelected: false, isDropTarget: true)
+    FolderRowPreview()
+        .preferredColorScheme(.dark)
+}
+
+private struct FolderRowPreview: View {
+    var body: some View {
+        VStack(spacing: TokenSpacing.xxs) {
+            BlockRow { FolderRow(title: "All notes", icon: "tray.full", tint: TokenColor.textSecondary, count: 59) }
+            BlockRow(isSelected: true) { FolderRow(title: "Notes", icon: "folder.fill", tint: .blue, disclosure: .expanded, count: 12) }
+            BlockRow { FolderRow(title: "Meetings", icon: "folder", tint: .blue, level: 1, disclosure: .collapsed, count: 3, showsDot: true) }
+            BlockRow(isDropTarget: true) { FolderRow(title: "Ideas", icon: "lightbulb.fill", tint: .yellow, count: 4) }
+            BlockRow { FolderRow(title: "Trash", icon: "trash", tint: TokenColor.textSecondary) }
+        }
+        .padding(TokenSpacing.m)
+        .frame(width: 220)
+        .background(TokenColor.planeSidebar)
     }
-    .padding(8)
-    .frame(width: 200)
-    .preferredColorScheme(.dark)
 }

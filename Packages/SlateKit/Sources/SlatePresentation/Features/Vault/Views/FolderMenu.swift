@@ -4,7 +4,7 @@ import SlateDomain
 import SlateUI
 
 struct FolderMenu: View {
-    let model: FolderRowModel
+    let model: FolderTreeRow
     let canMoveUp: Bool
     let canMoveDown: Bool
     let onNewInside: () -> Void
@@ -24,17 +24,17 @@ struct FolderMenu: View {
         if model.isProject {
             Button("New Task", systemImage: "checkmark.circle", action: onNewTask)
         }
-        Button("New folder inside", systemImage: "folder.badge.plus", action: onNewInside)
+        Button("New Folder Inside", systemImage: "folder.badge.plus", action: onNewInside)
         Button("Rename", systemImage: "pencil", action: onRename)
         if model.isSpace {
             spaceItems
         }
         Divider()
-        Button("Show in Finder", systemImage: "folder", action: onReveal)
+        Button("Show in Finder", systemImage: "arrow.up.forward.square", action: onReveal)
         Button("Copy Path", systemImage: "doc.on.doc", action: onCopyPath)
         Button("Copy Link", systemImage: "link", action: onCopyLink)
         Divider()
-        Button("Delete folder", systemImage: "trash", role: .destructive, action: onDelete)
+        Button("Delete Folder…", systemImage: "trash", role: .destructive, action: onDelete)
             .disabled(model.canDelete == false)
     }
 
@@ -61,9 +61,9 @@ struct FolderMenu: View {
             }
         }
         Divider()
-        Button("Move up", systemImage: "arrow.up") { onMove(-1) }
+        Button("Move Up", systemImage: "arrow.up") { onMove(-1) }
             .disabled(canMoveUp == false)
-        Button("Move down", systemImage: "arrow.down") { onMove(1) }
+        Button("Move Down", systemImage: "arrow.down") { onMove(1) }
             .disabled(canMoveDown == false)
         Divider()
         if model.isProject {

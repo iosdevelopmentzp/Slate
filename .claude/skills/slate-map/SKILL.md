@@ -44,7 +44,7 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | Note screen, format bar, banners | `SlatePresentation/Features/Editor/` |
 | Notes list, Back and Forward | `SlatePresentation/Features/NoteList/`, `Shared/Navigator.swift`, `Shared/NavigationHistory.swift` |
 | The folders of the open note over the title, Show in Folder (`⌥⌘R`) | `SlatePresentation/Features/Location/`, `VaultStore.reveal`, `Navigator.reveal` |
-| Folders, sidebar, menus, window | `SlatePresentation/Features/Vault/`, `Shell/` (`SidebarView`, `MainMenuBuilder`, `MenuTarget`, `MainMenuKeeper`, `AppWindows`) |
+| Folders, sidebar, menus, window | `SlatePresentation/Features/Vault/` (rows: `VaultStore.folderRows`, `FolderTreeMapper`, `FolderTreeItem`), `Shell/` (`SidebarView`, `SidebarFoot`, `SidebarOpenFolder` for the dot of the open note, `MainMenuBuilder`, `MenuTarget`, `MainMenuKeeper`, `AppWindows`) |
 | Versions and folder changes | `SlatePresentation/Features/History/`, `SlateData/History/` |
 | Search | `SlatePresentation/Features/Search/`, `SlateData/Index/` |
 | Ask Claude (prompts, the answer card, `claude -p`) | `SlatePresentation/Features/Assistant/`, `SlateData/Assistant/`, `AssistantPromptPolicy`, ADR 0027 |

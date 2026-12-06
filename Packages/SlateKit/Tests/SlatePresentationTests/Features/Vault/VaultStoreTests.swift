@@ -1,4 +1,6 @@
 import Foundation
+import Observation
+import Synchronization
 import SlateDomain
 import SlateMocks
 import SlateTestSupport
@@ -333,5 +335,52 @@ import Testing
 
         try await waitUntil { harness.spies.files.text(at: VaultPath(rawValue: "Notes/Swift/A.md")) != nil }
         try await waitUntil { harness.navigator.source == .folder(FolderPath(rawValue: "Notes/Swift")) }
+    }
+
+    @Test func theSidebarRowsFollowTheFoldersAndWhatIsOpen() async {
+        harness.spies.files.seedFolder(FolderPath(rawValue: "Tasks/Clients"))
+        await vault.refresh()
+
+        #expect(vault.folderRows.map(\.title) == ["Inbox", "Tasks", "Notes", "Daily", "Snippets", "Archive"])
+        #expect(vault.folderRows[1].disclosure == .collapsed)
+
+        vault.setExpanded(FolderPath(rawValue: "Tasks"), true)
+
+        #expect(vault.folderRows.map(\.title) == ["Inbox", "Tasks", "Clients", "Notes", "Daily", "Snippets", "Archive"])
+        #expect(vault.folderRows[2].level == 1)
+        #expect(vault.projectRows.isEmpty)
+    }
+
+    @Test func aProjectMovesItsRowToTheProjects() async {
+        await vault.refresh()
+
+        await vault.setProject(true, for: SpaceName(rawValue: "Archive"))
+
+        #expect(vault.projectRows.map(\.title) == ["Archive"])
+        #expect(vault.projectRows.first?.isProject == true)
+        #expect(vault.folderRows.map(\.title).contains("Archive") == false)
+    }
+
+    @Test func theSidebarRowsAreNotBuiltAgainWhenNothingTheyShowChanged() async {
+        await vault.refresh()
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = vault.folderRows
+            _ = vault.projectRows
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+
+        harness.navigator.show(.space(SpaceName(rawValue: "Notes")))
+        harness.navigator.select(NoteID(rawValue: "a"))
+        vault.requestDelete(folder: FolderPath(rawValue: "Daily"))
+        vault.cancelDelete()
+        vault.startNewFolder()
+        vault.cancelEdit()
+        vault.setExpanded(FolderPath(rawValue: "Inbox"), false)
+        vault.config = vault.config
+        await vault.refresh()
+
+        #expect(changed.withLock { $0 } == false)
     }
 }

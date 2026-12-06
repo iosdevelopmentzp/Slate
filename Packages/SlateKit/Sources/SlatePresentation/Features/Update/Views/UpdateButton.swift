@@ -8,65 +8,73 @@ struct UpdateButton: View {
 
     var body: some View {
         if store.state != .idle {
+            row
+                .popover(isPresented: $showsDetails, arrowEdge: .trailing) {
+                    UpdateDetails(state: store.state, log: store.log) {
+                        showsDetails = false
+                        Task { await store.update() }
+                    }
+                    .task { await store.loadLog() }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var row: some View {
+        if UpdateBadgeMapper.ticks(store.state) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                Button {
-                    guard store.isRunning == false else { return }
-                    showsDetails = true
-                } label: {
-                    label(now: context.date)
-                }
-                .buttonStyle(.plain)
+                label(now: context.date)
             }
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
-            .popover(isPresented: $showsDetails, arrowEdge: .trailing) {
-                UpdateDetails(state: store.state, log: store.log) {
-                    showsDetails = false
-                    Task { await store.update() }
-                }
-                .task { await store.loadLog() }
-            }
+        } else {
+            label(now: .now)
         }
     }
 
     private func label(now: Date) -> some View {
-        HStack(spacing: 8) {
-            if store.isRunning {
-                ProgressView().controlSize(.small)
-            } else {
-                Image(systemName: icon)
+        let title = UpdateBadgeMapper.title(for: store.state, now: now) ?? ""
+        return BlockRow {
+            HStack(spacing: TokenSpacing.xs) {
+                FolderDisclosureSlot(disclosure: .empty, onToggle: {})
+                mark
+                    .frame(width: TokenLayout.iconColumn)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(TokenFont.body)
+                    .foregroundStyle(TokenColor.textPrimary)
+                    .lineLimit(1)
+                    .hintWhenTruncated(title)
             }
-            Text(UpdateBadgeMapper.title(for: store.state, now: now) ?? "")
-                .lineLimit(1)
-            Spacer(minLength: 0)
         }
-        .font(.callout.weight(.medium))
-        .foregroundStyle(tint)
-        .padding(.horizontal, 10)
-        .frame(height: 30)
-        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: Theme.pillRadius, style: .continuous))
-        .contentShape(Rectangle())
-        .hint(hint)
-        .accessibilityLabel(UpdateBadgeMapper.title(for: store.state, now: now) ?? "Update")
+        .onTapGesture { openDetails() }
+        .hint(UpdateBadgeMapper.hint(for: store.state))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { openDetails() }
     }
 
-    private var icon: String {
-        if case .failed = store.state { return "exclamationmark.triangle.fill" }
-        return "arrow.down.circle.fill"
-    }
-
-    private var tint: Color {
-        if case .failed = store.state { return Tint.orange.color }
-        return Theme.selection
-    }
-
-    private var hint: String {
-        switch store.state {
-        case .available: "See the changes and update Slate"
-        case .running: "Slate opens again when the update is installed"
-        case .failed: "See what went wrong"
-        case .idle: ""
+    @ViewBuilder
+    private var mark: some View {
+        switch UpdateBadgeMapper.mark(for: store.state) {
+        case .none:
+            EmptyView()
+        case .dot:
+            Circle()
+                .fill(TokenColor.accent)
+                .frame(width: FolderRowLayout.dot, height: FolderRowLayout.dot)
+        case .progress:
+            ProgressView()
+                .controlSize(.mini)
+        case .warning:
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(TokenFont.iconSmall)
+                .foregroundStyle(TokenColor.warning)
         }
+    }
+
+    private func openDetails() {
+        guard UpdateBadgeMapper.opensDetails(store.state) else { return }
+        showsDetails = true
     }
 }
 

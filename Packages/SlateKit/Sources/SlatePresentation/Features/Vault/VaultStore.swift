@@ -20,7 +20,14 @@ final class VaultStore {
     }
     private(set) var tree = FolderTree([])
     private(set) var moveTargets: [MoveTargetModel] = []
-    private(set) var expanded: Set<FolderPath>
+    private(set) var folderRows: [FolderTreeRow] = []
+    private(set) var projectRows: [FolderTreeRow] = []
+    private(set) var expanded: Set<FolderPath> {
+        didSet {
+            guard expanded != oldValue else { return }
+            rebuildRows()
+        }
+    }
 
     @ObservationIgnored private let repository: any VaultConfigRepository
     @ObservationIgnored private let createSpace: CreateSpaceUseCase
@@ -186,6 +193,14 @@ final class VaultStore {
     private func rebuildTree() {
         tree = FolderTree(subfolders)
         moveTargets = NoteRowMapper.moveTargets(spaces: config.spaces, tree: tree)
+        rebuildRows()
+    }
+
+    private func rebuildRows() {
+        let folders = FolderTreeMapper.rows(for: folderSpaces, tree: tree, expanded: expanded, defaultFolder: defaultFolder)
+        if folders != folderRows { folderRows = folders }
+        let projects = FolderTreeMapper.rows(for: self.projects, tree: tree, expanded: expanded, defaultFolder: defaultFolder)
+        if projects != projectRows { projectRows = projects }
     }
 
     func open(folder: FolderPath) {

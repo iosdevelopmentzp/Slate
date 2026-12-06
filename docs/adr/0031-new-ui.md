@@ -235,3 +235,4 @@ The orchestrator adds one line per squashed phase: the date, the phase, the comm
 - 2026-12-06, P9 place, this commit: each note opens where it was left, with its caret and its first line on screen; a search hit, a heading link, a new note and a slate:// link still win.
 - 2026-12-06, P3 popovers, this commit: the six popovers share one frame, shared rows and a quiet empty state; Clear History asks in a red banner; a popover grows with rows that arrive after it opens.
 - 2026-12-06, P6 list, this commit: the list is in groups with quiet cards and plain dates, a folder counts only its own notes, cards move to their new place, and a click no longer sorts the list again.
+- 2026-12-06, P5 sidebar, this commit: the sidebar has groups with a "+" in each header, one straight icon column, a fixed foot with Trash and Settings, and a dot on the folder of the open note.

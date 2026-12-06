@@ -44,6 +44,57 @@ enum FolderRowMapper {
         return model
     }
 
+    static func row(for space: Space, defaultFolder: SpaceName, disclosure: FolderDisclosure) -> FolderTreeRow {
+        FolderTreeRow(
+            id: FolderPath(space: space.folder),
+            title: space.folder.rawValue,
+            icon: icon(for: space),
+            tint: FolderTint.tint(space.color),
+            level: 0,
+            disclosure: disclosure,
+            isProject: space.isProject,
+            repository: space.project?.repositories.first,
+            canDelete: space.folder != defaultFolder,
+            deleteTarget: defaultFolder.rawValue
+        )
+    }
+
+    static func row(for node: FolderNode, space: Space?) -> FolderTreeRow {
+        FolderTreeRow(
+            id: node.id,
+            title: node.id.name,
+            icon: "folder",
+            tint: FolderTint.tint(space?.color ?? .blue),
+            level: node.level,
+            disclosure: disclosure(hasChildren: node.hasChildren, isExpanded: node.isExpanded),
+            isProject: false,
+            repository: nil,
+            canDelete: true,
+            deleteTarget: node.id.parent?.name ?? node.id.space.rawValue
+        )
+    }
+
+    static func disclosure(hasChildren: Bool, isExpanded: Bool) -> FolderDisclosure {
+        guard hasChildren else { return .empty }
+        return isExpanded ? .expanded : .collapsed
+    }
+
+    static func look(isSelected: Bool, isDropTarget: Bool, isDotFolder: Bool) -> FolderRowLook {
+        FolderRowLook(
+            isSelected: isSelected && isDropTarget == false,
+            isDropTarget: isDropTarget,
+            showsDot: isDotFolder && isSelected == false && isDropTarget == false
+        )
+    }
+
+    static func deleteQuestion(for row: FolderTreeRow, count: Int) -> String {
+        question(for: row.title, count: count, target: row.deleteTarget)
+    }
+
+    static func shortDeleteQuestion(for row: FolderTreeRow) -> String {
+        "Delete \u{201C}\(row.title)\u{201D}?"
+    }
+
     static func icon(for space: Space) -> String {
         guard let icon = space.icon, icon.isEmpty == false, icon != "folder" else { return "folder.fill" }
         return icon

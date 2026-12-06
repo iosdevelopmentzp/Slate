@@ -38,4 +38,31 @@ import Testing
         #expect(lines.count == 11)
         #expect(lines.last == "and 2 more")
     }
+
+    @Test func theRowShowsAQuietMarkAndTicksOnlyWhileAnUpdateRuns() {
+        let start = Date(timeIntervalSince1970: 0)
+        let available = UpdateStore.State.available([UpdateCommit(hash: "a", subject: "x")])
+        let running = UpdateStore.State.running(.building, startedAt: start)
+
+        #expect(UpdateBadgeMapper.mark(for: .idle) == .none)
+        #expect(UpdateBadgeMapper.mark(for: available) == .dot)
+        #expect(UpdateBadgeMapper.mark(for: running) == .progress)
+        #expect(UpdateBadgeMapper.mark(for: .failed("x")) == .warning)
+        #expect(UpdateBadgeMapper.ticks(running))
+        #expect(UpdateBadgeMapper.ticks(available) == false)
+        #expect(UpdateBadgeMapper.ticks(.failed("x")) == false)
+    }
+
+    @Test func detailsOpenOnlyWhenThereIsSomethingToRead() {
+        #expect(UpdateBadgeMapper.opensDetails(.available([])))
+        #expect(UpdateBadgeMapper.opensDetails(.failed("x")))
+        #expect(UpdateBadgeMapper.opensDetails(.running(.fetching, startedAt: Date(timeIntervalSince1970: 0))) == false)
+        #expect(UpdateBadgeMapper.opensDetails(.idle) == false)
+    }
+
+    @Test func theHintSaysWhatHappens() {
+        #expect(UpdateBadgeMapper.hint(for: .available([])) == "See the changes and update Slate")
+        #expect(UpdateBadgeMapper.hint(for: .failed("x")) == "See what went wrong")
+        #expect(UpdateBadgeMapper.hint(for: .idle).isEmpty)
+    }
 }
