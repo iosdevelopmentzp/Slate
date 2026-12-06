@@ -216,4 +216,61 @@ import Testing
 
         #expect(result.steps.first?.refusal == "Work already has report.pdf. Choose another name.")
     }
+
+    private func previewWithTexts(_ steps: VaultEdit...) -> VaultEditPreview {
+        var withTexts = tree
+        withTexts.noteTexts = [
+            Self.path("Drafts/Idea.md"): "See [plan](../Work/Plan.md) and [[Work/A]].",
+            Self.path("Work/Plan.md"): "Client [a](Clients/A.md).",
+            Self.path("Work/Clients/A.md"): "Nothing.",
+        ]
+        return VaultEditPlanner.preview(VaultEditPlan(steps: steps), tree: withTexts)
+    }
+
+    @Test func aNoteMoveListsTheNotesWhoseLinksChange() {
+        let result = previewWithTexts(.noteMove(Self.path("Work/Plan.md"), to: Self.folder("Drafts")))
+
+        #expect(result.steps[0].linksChanged == [Self.path("Drafts/Idea.md"), Self.path("Drafts/Plan 2.md")])
+        #expect(result.tree.noteTexts[Self.path("Drafts/Plan 2.md")] == "Client [a](../Work/Clients/A.md).")
+    }
+
+    @Test func aFolderMoveListsLinksIntoTheFolder() {
+        let result = previewWithTexts(.folderMove(Self.folder("Work/Clients"), into: nil))
+
+        #expect(result.steps[0].linksChanged == [Self.path("Drafts/Idea.md"), Self.path("Work/Plan.md")])
+    }
+
+    @Test func aRenameListsWikilinksAndMarkdownLinks() {
+        let result = previewWithTexts(.noteRename(Self.path("Work/Clients/A.md"), title: "Acme"))
+
+        #expect(result.steps[0].linksChanged == [Self.path("Drafts/Idea.md"), Self.path("Work/Plan.md")])
+        #expect(result.tree.noteTexts[Self.path("Drafts/Idea.md")] == "See [plan](../Work/Plan.md) and [[Work/Acme]].")
+    }
+
+    @Test func aLaterStepSeesTheLinksOfAnEarlierOne() {
+        let result = previewWithTexts(
+            .noteMove(Self.path("Work/Plan.md"), to: Self.folder("Work/Clients")),
+            .noteMove(Self.path("Work/Clients/Plan.md"), to: Self.folder("Work"))
+        )
+
+        #expect(result.steps[1].linksChanged == [Self.path("Drafts/Idea.md"), Self.path("Work/Plan.md")])
+        #expect(result.tree.noteTexts[Self.path("Drafts/Idea.md")] == "See [plan](../Work/Plan.md) and [[Work/A]].")
+        #expect(result.tree.noteTexts[Self.path("Work/Plan.md")] == "Client [a](Clients/A.md).")
+    }
+
+    @Test func aDeletedFolderListsTheLinksToItsNotes() {
+        let result = previewWithTexts(.folderDelete(Self.folder("Work/Clients")))
+
+        #expect(result.steps[0].linksChanged == [Self.path("Work/Plan.md")])
+    }
+
+    @Test func aMoveWithoutTextsListsNothing() {
+        #expect(preview(.noteMove(Self.path("Work/Plan.md"), to: Self.folder("Drafts"))).steps[0].linksChanged.isEmpty)
+    }
+
+    @Test func movedNotesComeFromNoteAndFolderSteps() {
+        let plan = VaultEditPlan(steps: [.folderMove(Self.folder("Work/Clients"), into: nil), .noteRename(Self.path("drafts/idea.md"), title: "X"), .folderLook(Self.folder("Work"), color: .red, icon: nil)])
+
+        #expect(VaultEditPlanner.movedNotes(by: plan, in: tree) == [Self.path("Work/Clients/A.md"), Self.path("Work/Clients/Old/B.md"), Self.path("Drafts/Idea.md")])
+    }
 }

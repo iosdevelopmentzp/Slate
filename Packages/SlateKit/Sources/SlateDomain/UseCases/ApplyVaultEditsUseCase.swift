@@ -6,7 +6,7 @@ package struct ApplyVaultEditsUseCase: Sendable {
     let snapshot: SnapshotHistoryUseCase
 
     package func preview(_ plan: VaultEditPlan) async throws -> VaultEditPreview {
-        VaultEditPlanner.preview(plan, tree: try await readTree.execute())
+        VaultEditPlanner.preview(plan, tree: try await readTree.execute(for: plan))
     }
 
     package func execute(_ plan: VaultEditPlan, dryRun: Bool = false, message: String? = nil) async throws -> VaultEditReport {

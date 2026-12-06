@@ -19,10 +19,11 @@ extension SlateGuide {
 
         ## Links
 
-        - A rename of a note changes `[[Old name]]` links in other notes. It does not change Markdown links to its file, like `[the plan](Plan.md)`.
-        - A move of a note or a folder keeps `[[Name]]` links working, because they find a note by its name. `[[Folder/Name]]` links and relative Markdown links to a moved note break.
-        - A rename of a top-level folder changes no note.
-        - Links to images and files in `_attachments/` always follow a move.
+        - A move or a rename of a note or a folder no longer breaks `[[Folder/Name]]` links or relative Markdown links: Slate changes them in the notes that link to the moved note. The folder in `[[Folder/Name]]` is always the top-level folder.
+        - A move that gives a note a number, because the new folder has a note of that name, does not change `[[Name]]` links. They may then open the other note.
+        - Slate finds the notes that link to a moved note in its search index. A link in a note that the index does not know yet does not change.
+        - Links inside code, links to web addresses and links to files that are not notes do not change. Links to images and files in `_attachments/` always follow a move.
+        - A note that Slate cannot write, for example because it changed at that moment, keeps its old link. The move is not undone.
 
         ## Notes
 

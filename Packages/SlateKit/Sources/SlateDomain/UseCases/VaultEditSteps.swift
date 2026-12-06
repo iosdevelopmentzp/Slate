@@ -26,12 +26,11 @@ package struct VaultEditSteps: Sendable {
             try await makeFolder(folder)
         case .folderRename(let folder, let name):
             if folder.isSpace {
-                _ = try await renameSpace.execute(folder.space, to: name)
-            } else {
-                _ = try await renameFolder.execute(folder, to: name)
+                return try await renameSpace.executeWithLinks(folder.space, to: name).links.rewritten
             }
+            return try await renameFolder.executeWithLinks(folder, to: name).links.rewritten
         case .folderMove(let folder, let parent):
-            _ = try await moveFolder.execute(folder, into: parent)
+            return try await moveFolder.executeWithLinks(folder, into: parent)?.links.rewritten
         case .folderDelete(let folder):
             if folder.isSpace {
                 _ = try await deleteSpace.execute(folder.space)
@@ -43,7 +42,7 @@ package struct VaultEditSteps: Sendable {
         case .folderOrder(let folder, let place):
             _ = try await reorder.execute(folder.space, to: place)
         case .noteMove(let path, let folder):
-            _ = try await moveNote.execute(path, toFolder: folder)
+            return try await moveNote.executeWithLinks(path, toFolder: folder).links.rewritten
         case .noteRename(let path, let title):
             let document = try NoteCodec.decode(try await files.read(path))
             return try await renameNote.execute(document, title: title, body: document.body).rewritten

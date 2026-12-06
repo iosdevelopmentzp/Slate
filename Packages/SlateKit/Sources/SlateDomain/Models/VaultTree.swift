@@ -6,13 +6,15 @@ package struct VaultTree: Hashable, Sendable {
     package var notes: [VaultPath]
     package var files: [VaultPath]
     package var trashed: [VaultPath]
+    package var noteTexts: [VaultPath: String]
 
-    package init(spaces: SpacesConfig, subfolders: [FolderPath] = [], notes: [VaultPath] = [], files: [VaultPath] = [], trashed: [VaultPath] = []) {
+    package init(spaces: SpacesConfig, subfolders: [FolderPath] = [], notes: [VaultPath] = [], files: [VaultPath] = [], trashed: [VaultPath] = [], noteTexts: [VaultPath: String] = [:]) {
         self.spaces = spaces
         self.subfolders = subfolders
         self.notes = notes
         self.files = files
         self.trashed = trashed
+        self.noteTexts = noteTexts
     }
 
     package var folders: [FolderPath] {

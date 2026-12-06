@@ -47,9 +47,12 @@ extension SlateGuide {
         - A note card dragged into the text of another note adds a link to it.
         - Links here (the link button in the top line, or "3 links here" under the title) lists the notes that link to the open note.
 
-        ## Rename a note
+        ## Rename or move a note
 
-        A new title renames the file. Links like `[[Old name]]` in other notes change to the new name. Other links do not change: see topic `limits`.
+        - A new title renames the file. Links like `[[Old name]]` and Markdown links like `[the plan](Old%20name.md)` in other notes change to the new name.
+        - A move of a note or a folder, and a rename of a folder, keep the links between notes working. `[[Folder/Name]]` links get the new top-level folder, and relative Markdown links get the new path. In the moved note, its own relative links to other notes get the new path too.
+        - Before Slate changes the links in a note, it keeps a version of the notes folder when Versions are on (topic `versions`).
+        - `[[Name]]` links find a note by its name, so a move does not need to change them.
 
         ## The page of a note
 

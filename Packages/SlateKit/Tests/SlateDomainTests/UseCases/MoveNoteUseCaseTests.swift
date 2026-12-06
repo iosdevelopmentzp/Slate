@@ -60,4 +60,32 @@ import Testing
         #expect(target == source)
         #expect(spies.files.calls.isEmpty)
     }
+
+    @Test func linksFollowTheMovedNoteInBothDirections() async throws {
+        let source = VaultPath(rawValue: "Work/Plan.md")
+        let reader = VaultPath(rawValue: "Home/Index.md")
+        spies.files.seed(source, NoteText.make(id: "p", title: "Plan", body: "Back to [home](../Home/Index.md)."))
+        spies.files.seed(reader, NoteText.make(id: "i", title: "Index", body: "See [the plan](../Work/Plan.md) and [[Work/Plan]]."))
+        _ = try await UseCases(ports: ports).reindex.execute(.all)
+
+        let outcome = try await UseCases(ports: ports).move.executeWithLinks(source, toFolder: FolderPath(rawValue: "Archive/Old"))
+
+        let target = VaultPath(rawValue: "Archive/Old/Plan.md")
+        #expect(outcome.value == target)
+        #expect(Set(outcome.links.rewritten) == [target, reader])
+        #expect(spies.files.text(at: reader)?.contains("See [the plan](../Archive/Old/Plan.md) and [[Archive/Plan]].") == true)
+        #expect(spies.files.text(at: target)?.contains("Back to [home](../../Home/Index.md).") == true)
+        #expect(spies.index.indexed[reader]?.preview.contains("Archive") == true)
+        #expect(spies.history.calls.contains(.snapshot(nil)))
+    }
+
+    @Test func aMoveWithoutLinksKeepsNoVersion() async throws {
+        let source = VaultPath(rawValue: "Work/Plan.md")
+        spies.files.seed(source, NoteText.make(id: "p", title: "Plan", body: "No links."))
+
+        let outcome = try await UseCases(ports: ports).move.executeWithLinks(source, toFolder: FolderPath(rawValue: "Archive"))
+
+        #expect(outcome.links == LinkRewriteReport())
+        #expect(spies.history.calls.isEmpty)
+    }
 }

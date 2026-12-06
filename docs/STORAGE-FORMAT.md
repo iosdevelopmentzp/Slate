@@ -118,7 +118,7 @@ CommonMark plus GitHub extensions as understood by Apple's `swift-markdown`: tas
 - Link patterns from `.slate/links.json` (section 7.2) apply to plain text outside code.
 - Highlights and text colours (ADR 0017): `==text==` is a yellow highlight, `<mark style="background: #RRGGBBAA;">text</mark>` a highlight in another colour, `<span style="color: #RRGGBB;">text</span>` a text colour. Only the colours of the palettes in ADR 0017 are read; any other inline HTML keeps the paragraph a raw block.
 
-The app never rewrites body text it did not type, except: checkbox toggles (`[ ]` ↔ `[x]` in place), wikilink rewrites on a rename (section 3.3), appends (section 4), and template insertion.
+The app never rewrites body text it did not type, except: checkbox toggles (`[ ]` ↔ `[x]` in place), link rewrites on a rename (section 3.3) and on a move (section 3.5), appends (section 4), and template insertion. Before a link rewrite changes a note, Slate keeps a version of the notes folder when Versions are on (ADR 0033 section 6).
 
 ---
 
@@ -149,7 +149,7 @@ Runs when the title field commits: focus leaves it, Enter, or 1.5 s without typi
 
 1. `newStem = stem(forTitle: newTitle)`. If `newStem` equals the current stem (case-insensitively), only `title:` changes.
 2. Otherwise `newStem = unique(newStem)`, the file is moved (coordinated move, same folder), `title:` is written.
-3. Every note that the index lists as linking to the old stem gets its wikilinks rewritten: `[[Old]]` → `[[New]]`, `[[Old|alias]]` → `[[New|alias]]`, `[[Old#H]]` → `[[New#H]]`, `[[Space/Old]]` → `[[Space/New]]`. Each file is rewritten through the normal coordinated save. A file that cannot be rewritten (conflict, missing) is reported in the activity log with its path; the rename is not rolled back.
+3. Every note that the index lists as linking to the old stem gets its wikilinks rewritten: `[[Old]]` → `[[New]]`, `[[Old|alias]]` → `[[New|alias]]`, `[[Old#H]]` → `[[New#H]]`, `[[Space/Old]]` → `[[Space/New]]`. Its relative Markdown links to the old file get the new file name: `[x](Old.md#H)` → `[x](New.md#H)` (section 3.5 says how the path is written). Before the first of these notes changes, Slate keeps a version when Versions are on. Each file is rewritten through the normal coordinated save. A file that cannot be rewritten (conflict, missing) is reported with its path; the rename is not rolled back.
 4. The index updates the stem, the title and the links.
 
 Daily notes do not rename: their stem is the date.
@@ -163,6 +163,19 @@ Target text `T` (before `|` and `#`):
 3. Several candidates: prefer the same space as the linking note, then the most recently updated.
 4. No candidate: the link is unresolved. A click creates `<current space>/<stem(forTitle: T)>.md` with `title: T`.
 
+
+### 3.5 On a move (ADR 0033 section 6)
+
+Runs after a note moves to another folder, after a folder moves (into another folder or to the top level), after a folder is renamed, and for each note that a deleted folder gives to its parent.
+
+1. Before the move, the index gives the notes that link to the stem of each moved note (`[[…]]` or a Markdown link to `<stem>.md`).
+2. After the move, Slate reads the moved notes and those notes. In each one, outside code spans and fences:
+   - A relative Markdown link to a `.md` file (`[x](../Work/Plan.md)`, `[x](<../Work/My Plan.md>)`, with an optional `#heading` and title) that pointed at a moved note, or that the move of its own note would break, gets the relative path from the note's new place to the target's new place. An image, a web address, an absolute path and a link with a `:` are left alone. Links into `_attachments/` follow section 5.
+   - `[[Space/Stem]]`, `[[Space/Stem#H]]` and `[[Space/Stem|alias]]` that named a moved note get its new top-level folder and its new stem. The heading and the alias stay.
+   - `[[Stem]]` stays: it finds the note by its name (section 3.4). When the move gave the note a number (`Plan 2`), `[[Plan]]` is not changed.
+3. A new path keeps the `<…>` form when the old link had it. Otherwise a space, `%`, `(`, `)`, `<`, `>` and `#` in the path are percent-encoded; other characters stay as they are.
+4. When at least one note changes, Slate keeps a version first (Versions on). Each note is written only when its bytes on disk are still the ones Slate read. A note that cannot be written keeps its old links; the move is not rolled back.
+5. A link that already points at the right place is never rewritten, so its spelling stays as the author wrote it.
 ---
 
 ## 4. Appending to a section

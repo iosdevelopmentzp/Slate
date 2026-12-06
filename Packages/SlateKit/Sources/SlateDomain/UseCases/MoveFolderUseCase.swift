@@ -4,8 +4,13 @@ package struct MoveFolderUseCase: Sendable {
     let files: any VaultFileStore
     let config: any VaultConfigRepository
     let reindex: ReindexVaultUseCase
+    let links: RewriteNoteLinksUseCase
 
     package func execute(_ folder: FolderPath, into parent: FolderPath?) async throws -> FolderMove? {
+        try await move(folder, into: parent, restoring: nil)?.value
+    }
+
+    package func executeWithLinks(_ folder: FolderPath, into parent: FolderPath?) async throws -> MoveOutcome<FolderMove>? {
         try await move(folder, into: parent, restoring: nil)
     }
 
@@ -14,7 +19,7 @@ package struct MoveFolderUseCase: Sendable {
         _ = try await move(done.to, into: done.from.parent, restoring: restoring)
     }
 
-    private func move(_ folder: FolderPath, into parent: FolderPath?, restoring: (Space, Int)?) async throws -> FolderMove? {
+    private func move(_ folder: FolderPath, into parent: FolderPath?, restoring: (Space, Int)?) async throws -> MoveOutcome<FolderMove>? {
         guard let target = FolderMovePolicy.target(of: folder, into: parent) else { return nil }
         var spaces = try await config.spaces()
         var removed: (space: Space, position: Int)?
@@ -37,8 +42,10 @@ package struct MoveFolderUseCase: Sendable {
                 throw VaultError.alreadyExists(target.name)
             }
         }
+        let notes = try await links.notes(in: folder)
+        let linking = (try? await links.linkingNotes(to: notes)) ?? []
         try await files.moveFolder(from: folder, to: target)
-        try await rewriteLinks(below: target, movedFrom: folder)
+        let report = await links.execute(NoteMoveMap(notes: notes, movedFrom: folder, to: target), linking: linking)
         if let removed {
             spaces.spaces.remove(at: removed.position)
             if spaces.archiveSpace == removed.space.folder { spaces.archiveSpace = spaces.captureSpace }
@@ -51,19 +58,7 @@ package struct MoveFolderUseCase: Sendable {
             try await config.saveSpaces(spaces)
         }
         _ = try await reindex.execute(.all)
-        return FolderMove(from: folder, to: target, space: removed?.space, position: removed?.position)
-    }
-
-    private func rewriteLinks(below target: FolderPath, movedFrom folder: FolderPath) async throws {
-        guard target.depth != folder.depth else { return }
-        let notes = try await files.enumerate().map(\.path).filter { $0.isNote && target.contains($0) }
-        for path in notes {
-            let old = VaultPath(rawValue: folder.rawValue + path.rawValue.dropFirst(target.rawValue.count))
-            let contents = try await files.read(path)
-            let text = String(decoding: contents.data, as: UTF8.self)
-            let rewritten = AttachmentPolicy.rewriteLinks(in: text, from: old, to: path)
-            guard rewritten != text else { continue }
-            _ = try await files.write(path, data: Data(rewritten.utf8), expected: contents.hash)
-        }
+        let done = FolderMove(from: folder, to: target, space: removed?.space, position: removed?.position)
+        return MoveOutcome(value: done, links: report)
     }
 }

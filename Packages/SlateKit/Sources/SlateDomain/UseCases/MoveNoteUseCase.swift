@@ -4,28 +4,33 @@ package struct MoveNoteUseCase: Sendable {
     let files: any VaultFileStore
     let index: any SearchIndex
     let builder: any IndexedNoteBuilding
+    let links: RewriteNoteLinksUseCase
 
     package func execute(_ path: VaultPath, to space: SpaceName) async throws -> VaultPath {
         try await execute(path, toFolder: FolderPath(space: space))
     }
 
     package func execute(_ path: VaultPath, toFolder folder: FolderPath, stem: String? = nil) async throws -> VaultPath {
-        guard path.folder != folder.rawValue else { return path }
+        try await executeWithLinks(path, toFolder: folder, stem: stem).value
+    }
+
+    package func executeWithLinks(_ path: VaultPath, toFolder folder: FolderPath, stem: String? = nil) async throws -> MoveOutcome<VaultPath> {
+        guard path.folder != folder.rawValue else { return MoveOutcome(value: path) }
         let stems = try await NoteStems.stems(inFolder: folder.rawValue, files: files)
         let target = VaultPath(folder: folder, stem: StemPolicy.unique(stem ?? path.stem, among: stems))
+        let linking = (try? await links.linkingNotes(to: [path])) ?? []
         try await files.move(from: path, to: target)
         try await index.remove(path: path)
-        var contents = try await files.read(target)
-        if path.depth != target.depth {
-            let text = String(decoding: contents.data, as: UTF8.self)
-            let rewritten = AttachmentPolicy.rewriteLinks(in: text, from: path, to: target)
-            if rewritten != text {
-                _ = try await files.write(target, data: Data(rewritten.utf8), expected: contents.hash)
-                contents = try await files.read(target)
-            }
+        let report = await links.execute(NoteMoveMap(from: path, to: target), linking: linking)
+        try await reindex(target)
+        for other in report.rewritten where other != target {
+            try? await reindex(other)
         }
-        let document = try NoteCodec.decode(contents)
+        return MoveOutcome(value: target, links: report)
+    }
+
+    private func reindex(_ path: VaultPath) async throws {
+        let document = try NoteCodec.decode(try await files.read(path))
         try await index.upsert(builder.build(document))
-        return target
     }
 }

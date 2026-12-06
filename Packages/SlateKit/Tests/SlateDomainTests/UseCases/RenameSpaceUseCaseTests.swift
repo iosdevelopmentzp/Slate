@@ -24,4 +24,17 @@ import Testing
             try await UseCases(ports: ports).renameSpace.execute(SpaceName(rawValue: "Archive"), to: "Inbox")
         }
     }
+
+    @Test func spaceLinksAndRelativeLinksFollowTheNewName() async throws {
+        let (ports, spies) = Ports.spies()
+        spies.files.seed(VaultPath(rawValue: "Archive/Old.md"), NoteText.make(id: "o", title: "Old", body: ""))
+        let reader = VaultPath(rawValue: "Notes/Reader.md")
+        spies.files.seed(reader, NoteText.make(id: "r", title: "Reader", body: "[[Archive/Old]] [old](../Archive/Old.md) [[Old]]"))
+        _ = try await UseCases(ports: ports).reindex.execute(.all)
+
+        let outcome = try await UseCases(ports: ports).renameSpace.executeWithLinks(SpaceName(rawValue: "Archive"), to: "Done")
+
+        #expect(outcome.links.rewritten == [reader])
+        #expect(spies.files.text(at: reader)?.contains("[[Done/Old]] [old](../Done/Old.md) [[Old]]") == true)
+    }
 }

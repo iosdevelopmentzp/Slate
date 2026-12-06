@@ -63,6 +63,13 @@ A reorganisation is a JSON file with steps. `slate plan check` shows the result 
 
 Today a rename of a note rewrites `[[Name]]` links, and nothing else follows. After `C5` Slate also rewrites `[[Folder/Name]]` links and relative Markdown links to `.md` files when a note or a folder moves or a top-level folder is renamed, and Markdown links to `.md` files when a note is renamed. `--dry-run` lists the notes whose links change. This is a change of the storage contract, so `C5` updates `STORAGE-FORMAT.md` sections 2.4 and 3.3.
 
+Built in `C5`, 2026-12-06. The rule is in `STORAGE-FORMAT.md` 2.4, 3.3 and the new 3.5.
+
+- It runs for a move of a note, a move or a rename of any folder (top-level or sub-folder), and for the notes a deleted folder gives to its parent. It runs in the app, in `slate` and in `slate mcp`, because all three use the same use cases.
+- Before the first note changes, Slate keeps a version of the notes folder when Versions are on.
+- The notes that link to a moved note come from the search index, as for a rename. A link is rewritten only when it no longer points at the right note. `[[Stem]]` links are not changed by a move.
+- A note that cannot be written keeps its old links; the move is not rolled back.
+
 ### 7. `slate docs` is the guide for the owner
 
 - The guide is text in the Domain: `SlateGuide`, one topic per file, in plain English. It is inside the `slate` binary, so it always has the version of the installed Slate.

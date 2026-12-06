@@ -16,8 +16,10 @@ extension VaultEditPlanner {
         guard taken.contains(where: { StemPolicy.isSame($0.name, valid) }) == false else {
             throw VaultEditError.nameTaken(valid, in: place(found.parent))
         }
-        let step = Step(edit: .folderRename(found, name: valid), from: found.rawValue, to: target.rawValue, notes: tree.noteCount(in: found), files: tree.fileCount(in: found))
+        var step = Step(edit: .folderRename(found, name: valid), from: found.rawValue, to: target.rawValue, notes: tree.noteCount(in: found), files: tree.fileCount(in: found))
+        let before = tree.notes
         relocate(found, to: target, in: &tree)
+        step.linksChanged = followLinks(moves(from: before, to: tree.notes), in: &tree)
         return step
     }
 
@@ -36,8 +38,10 @@ extension VaultEditPlanner {
         guard tree.children(of: into).contains(where: { StemPolicy.isSame($0.name, target.name) }) == false else {
             throw VaultEditError.nameTaken(target.name, in: place(into))
         }
-        let step = Step(edit: .folderMove(found, into: into), from: found.rawValue, to: target.rawValue, notes: tree.noteCount(in: found), files: tree.fileCount(in: found))
+        var step = Step(edit: .folderMove(found, into: into), from: found.rawValue, to: target.rawValue, notes: tree.noteCount(in: found), files: tree.fileCount(in: found))
+        let before = tree.notes
         relocate(found, to: target, in: &tree)
+        step.linksChanged = followLinks(moves(from: before, to: tree.notes), in: &tree)
         return step
     }
 
@@ -53,12 +57,16 @@ extension VaultEditPlanner {
             throw VaultEditError.noFolder(found.rawValue)
         }
         let notes = tree.notes.filter { found.contains($0) }.sorted { $0.rawValue < $1.rawValue }
-        let step = Step(edit: .folderDelete(found), from: found.rawValue, to: target.rawValue, notes: notes.count, files: tree.fileCount(in: found))
+        var step = Step(edit: .folderDelete(found), from: found.rawValue, to: target.rawValue, notes: notes.count, files: tree.fileCount(in: found))
+        var moved: [NoteMoveMap.Move] = []
         for note in notes {
             let stem = StemPolicy.unique(note.stem, among: tree.stems(in: target))
+            let destination = VaultPath(folder: target, stem: stem)
             tree.notes.removeAll { $0 == note }
-            tree.notes.append(VaultPath(folder: target, stem: stem))
+            tree.notes.append(destination)
+            moved.append(NoteMoveMap.Move(old: note, new: destination))
         }
+        step.linksChanged = followLinks(NoteMoveMap(moved), in: &tree)
         tree.files.removeAll { found.contains($0) }
         tree.subfolders.removeAll { $0 == found || found.contains($0) }
         if found.isSpace {

@@ -92,4 +92,17 @@ import Testing
         #expect(report.rewritten.isEmpty)
         #expect(try await load(neighbour).body == "See [[Old]].")
     }
+
+    @Test func markdownLinksToTheFileGetTheNewNameAfterAVersion() async throws {
+        spies.files.seed(path, NoteText.make(id: "a", title: "Old", body: "Body"))
+        let reader = VaultPath(rawValue: "Notes/Reader.md")
+        spies.files.seed(reader, NoteText.make(id: "r", title: "Reader", body: "[old](../Inbox/Old.md#Plan) [other](../Notes/Old.md)"))
+        _ = try await UseCases(ports: ports).reindex.execute(.all)
+
+        let report = try await UseCases(ports: ports).rename.execute(try await load(path), title: "New name", body: "Body")
+
+        #expect(report.rewritten == [reader])
+        #expect(try await load(reader).body == "[old](../Inbox/New%20name.md#Plan) [other](../Notes/Old.md)")
+        #expect(spies.history.calls.contains(.snapshot(nil)))
+    }
 }

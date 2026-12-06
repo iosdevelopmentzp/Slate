@@ -5,6 +5,7 @@ package struct RenameNoteUseCase: Sendable {
     let index: any SearchIndex
     let builder: any IndexedNoteBuilding
     let save: SaveNoteUseCase
+    let snapshot: SnapshotHistoryUseCase
 
     package func execute(_ document: NoteDocument, title: String, body: String) async throws -> RenameReport {
         var header = document.header
@@ -35,6 +36,8 @@ package struct RenameNoteUseCase: Sendable {
     private func rewriteLinks(from oldPath: VaultPath, to newPath: VaultPath, id: NoteID, into report: inout RenameReport) async throws {
         let renamed = NoteSummary(id: id, path: oldPath, title: oldPath.stem, updated: .distantFuture, preview: "")
         let sameName = try await index.notes(named: oldPath.stem).filter { $0.id != id }
+        let moves = NoteMoveMap(from: oldPath, to: newPath)
+        var pending: [(source: NoteDocument, body: String)] = []
         for linking in try await index.notesLinking(to: oldPath.stem) where linking.id != id {
             do {
                 let source = try NoteCodec.decode(try await files.read(linking.path))
@@ -42,17 +45,26 @@ package struct RenameNoteUseCase: Sendable {
                     WikilinkPolicy.parse(target).stem.lowercased() == oldPath.stem.lowercased()
                         && WikilinkPolicy.resolve(target, candidates: sameName + [renamed], from: source.path)?.id == id
                 }
-                guard resolvesHere else { continue }
-                let body = WikilinkPolicy.rewrite(source.body, from: oldPath.stem, to: newPath.stem)
+                let wikilinks = resolvesHere ? WikilinkPolicy.rewrite(source.body, from: oldPath.stem, to: newPath.stem) : source.body
+                let body = NoteLinkRewritePolicy.rewrite(wikilinks, at: source.path, now: source.path, moves: moves)
                 guard body != source.body else { continue }
-                switch try await save.execute(source, header: source.header, body: body) {
-                case .saved, .unchanged:
-                    report.rewritten.append(source.path)
-                case .conflict:
-                    report.failed.append(source.path)
-                }
+                pending.append((source, body))
             } catch {
                 report.failed.append(linking.path)
+            }
+        }
+        guard pending.isEmpty == false else { return }
+        _ = try? await snapshot.execute(push: false)
+        for item in pending {
+            do {
+                switch try await save.execute(item.source, header: item.source.header, body: item.body) {
+                case .saved, .unchanged:
+                    report.rewritten.append(item.source.path)
+                case .conflict:
+                    report.failed.append(item.source.path)
+                }
+            } catch {
+                report.failed.append(item.source.path)
             }
         }
     }

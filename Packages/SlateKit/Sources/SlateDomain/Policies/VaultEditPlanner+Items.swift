@@ -20,7 +20,8 @@ extension VaultEditPlanner {
         guard note.folder != into.rawValue else { throw VaultEditError.alreadyThere(note.rawValue) }
         let target = VaultPath(folder: into, stem: StemPolicy.unique(note.stem, among: tree.stems(in: into)))
         tree.notes = tree.notes.map { $0 == note ? target : $0 }
-        return Step(edit: .noteMove(note, to: into), from: note.rawValue, to: target.rawValue)
+        let links = followLinks(NoteMoveMap(from: note, to: target), in: &tree)
+        return Step(edit: .noteMove(note, to: into), from: note.rawValue, to: target.rawValue, linksChanged: links)
     }
 
     static func renameNote(_ path: VaultPath, title: String, in tree: inout VaultTree) throws -> Step {
@@ -34,7 +35,9 @@ extension VaultEditPlanner {
             target = note.replacingStem(with: StemPolicy.unique(stem, among: taken))
         }
         tree.notes = tree.notes.map { $0 == note ? target : $0 }
-        return Step(edit: .noteRename(note, title: trimmed), from: note.rawValue, to: target.rawValue)
+        let move = NoteMoveMap.Move(old: note, new: target)
+        let links = target == note ? [] : followLinks(NoteMoveMap([move]), renaming: move, in: &tree)
+        return Step(edit: .noteRename(note, title: trimmed), from: note.rawValue, to: target.rawValue, linksChanged: links)
     }
 
     static func trashNote(_ path: VaultPath, in tree: inout VaultTree) throws -> Step {

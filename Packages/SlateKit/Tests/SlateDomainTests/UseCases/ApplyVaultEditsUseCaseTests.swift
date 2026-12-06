@@ -135,4 +135,19 @@ import Testing
         #expect(report.steps.first?.linksChanged == [index])
         #expect(spies.files.text(at: index)?.contains("[[Alpha]]") == true)
     }
+
+    @Test func theDryRunAndTheDoneStepListTheNotesWhoseLinksChange() async throws {
+        let reader = VaultPath(rawValue: "Tasks/Reader.md")
+        spies.files.seed(reader, NoteText.make(id: "r", title: "Reader", body: "[a](../Notes/Clients/A.md)\n"))
+        _ = try await UseCases(ports: ports).reindex.execute(.all)
+        let plan = VaultEditPlan(steps: [.noteMove(note, to: FolderPath(rawValue: "Tasks"))])
+
+        let dryRun = try await useCase.execute(plan, dryRun: true)
+        #expect(dryRun.steps.first?.linksChanged == [reader])
+        #expect(spies.files.text(at: reader)?.contains("[a](../Notes/Clients/A.md)") == true)
+
+        let done = try await useCase.execute(plan)
+        #expect(done.steps.first?.linksChanged == [reader])
+        #expect(spies.files.text(at: reader)?.contains("[a](A.md)") == true)
+    }
 }

@@ -88,4 +88,21 @@ import Testing
 
         #expect(done == nil)
     }
+
+    @Test func linksIntoAndOutOfAMovedFolderFollow() async throws {
+        spies.files.seedFolder(clients)
+        let inside = VaultPath(rawValue: "Notes/Clients/Acme.md")
+        let outside = VaultPath(rawValue: "Tasks/Todo.md")
+        spies.files.seed(inside, NoteText.make(id: "a", title: "Acme", body: "[todo](../../Tasks/Todo.md)"))
+        spies.files.seed(outside, NoteText.make(id: "t", title: "Todo", body: "[acme](../Notes/Clients/Acme.md) [[Notes/Acme]]"))
+        _ = try await UseCases(ports: ports).reindex.execute(.all)
+
+        let outcome = try #require(try await UseCases(ports: ports).moveFolder.executeWithLinks(clients, into: nil))
+
+        let moved = VaultPath(rawValue: "Clients/Acme.md")
+        #expect(outcome.value.to == FolderPath(rawValue: "Clients"))
+        #expect(Set(outcome.links.rewritten) == [moved, outside])
+        #expect(spies.files.text(at: moved)?.contains("[todo](../Tasks/Todo.md)") == true)
+        #expect(spies.files.text(at: outside)?.contains("[acme](../Clients/Acme.md) [[Clients/Acme]]") == true)
+    }
 }

@@ -220,7 +220,8 @@ Same as DevHub:
 | `SpaceIcon` | ADR 0033: the 16 icons a person can pick for a top-level folder, `symbol` (the SF Symbol name kept in `spaces.json`) and `name` (`star`); `named(_:)` takes either. `FolderIcon` in Presentation keeps the titles |
 | `SpacePlace` | ADR 0033: `.before(SpaceName)`, `.after(SpaceName)`, `.first`, `.last` |
 | `VaultEdit`, `VaultEditPlan` | ADR 0033: one change of the notes folder (`folder.new`, `folder.rename`, `folder.move`, `folder.delete`, `folder.look`, `folder.order`, `note.move`, `note.rename`, `note.trash`, `note.restore`, `note.pin`, `file.move`, `file.rename`, `file.trash`; `kind` is the name of the step) and a list of them |
-| `VaultTree` | ADR 0033: a picture of the notes folder for the planner: the spaces config (look, order, projects, the default folder), the sub-folders, the notes, the other files, the original paths of the trashed notes |
+| `VaultTree` | ADR 0033: a picture of the notes folder for the planner: the spaces config (look, order, projects, the default folder), the sub-folders, the notes, the other files, the original paths of the trashed notes, and `noteTexts`: the text of the notes a plan moves and of the notes that link to them (C5) |
+| `NoteMoveMap`, `LinkRewriteReport`, `MoveOutcome<Value>` | ADR 0033 C5: the old and new path of each moved note (lookup by path and by top-level folder and stem, without regard to case); the notes whose links changed and those that could not be written; a move result with its `LinkRewriteReport` |
 | `VaultEditPreview`, `VaultEditReport` | ADR 0033: per step the resolved step, the refusal or the result, `from`, `to`, the numbers of notes and files and `linksChanged`; the report adds `result` (`done`, `would run`, `refused`, `not run`) and `versions` (`kept`, `off`) |
 
 Models hold no `Color`, no SF Symbol chosen by the app (an icon name read from a config file is data and stays), no display strings.
@@ -281,6 +282,7 @@ The code has twenty-four ports: `keyValues`, `files`, `index`, `builder`, `watch
 | `SearchQueryParser` | text → `SearchQuery` |
 | `ConflictPolicy` | `decide(loadedHash, diskHash, isDirty, ownWrites) -> .ignore | .reload | .conflict` |
 | `AttachmentPolicy` | attachment file names, unique names, relative links, Markdown for an image or a file, link → vault path |
+| `NoteLinkRewritePolicy` | ADR 0033 C5, `STORAGE-FORMAT.md` 3.5: `rewrite(text, at:, now:, moves:)` gives relative Markdown links to `.md` files and `[[Space/Stem]]` links the new path, in the moved note and in the notes that link to it, outside code; a link that still points right is left as written. `relativePath(from:to:)` |
 | `LinkPatternPolicy` | `matches(body, patterns, excluding code ranges) -> [Link]`, `shortForm(for url, patterns)` |
 | `PreviewPolicy` | the plain text of a note body (ADR 0032): blocks without Markdown marks; the preview (no code, joined by ` · `, first 200 characters) and the search text for `notes_fts.body` (one block per line) |
 | `TrashRetentionPolicy` | which items are due for purge |
@@ -290,7 +292,7 @@ The code has twenty-four ports: `keyValues`, `files`, `index`, `builder`, `watch
 | `AgentGuide` | S5: the text of the `CLAUDE.md` / `AGENTS.md` block, its markers and the registration line |
 | `ImageTypePolicy` | S5: PNG, JPEG, GIF, WebP or HEIC from the first bytes |
 | `NoteLinkPolicy` | S5: `slate://open?id=<id>` for Copy Link and `open_in_slate` |
-| `VaultEditPlanner` | ADR 0033: `preview(plan, tree:)` checks each step on the tree in memory, so a later step sees an earlier one; it resolves names without regard to case, keeps the rules of the app (the default folder, projects, protected folders, free names) and gives a refusal sentence (`VaultEditError`, `VaultError`) or the result per step. It is the dry run |
+| `VaultEditPlanner` | ADR 0033: `preview(plan, tree:)` checks each step on the tree in memory, so a later step sees an earlier one; it resolves names without regard to case, keeps the rules of the app (the default folder, projects, protected folders, free names) and gives a refusal sentence (`VaultEditError`, `VaultError`) or the result per step. It is the dry run. With `noteTexts` in the tree, a move, a rename or a delete runs `NoteLinkRewritePolicy` on those texts and lists the changed notes in `linksChanged` (`VaultEditPlanner+Links`) |
 | `SpaceOrderPolicy` | ADR 0033: the place of a top-level folder inside its group (folders or projects): `reordered(_:moving:to:)`, the neighbour for a move by one (`place(of:by:in:)`), the position shown in a list |
 
 Every policy has a test file with fixtures.
@@ -301,12 +303,14 @@ Every policy has a test file with fixtures.
 |---|---|---|
 | `CreateNoteUseCase` | config, templates, files, index, builder, clock | type defaults, title and ticket split, unique stem, template render, write, index, returns the document and the caret offset |
 | `SaveNoteUseCase` | files, index, builder, journal, clock | encode, `updated` only when changed, coordinated write with expected hash, index upsert, journal clear; returns `.saved(hash)` or `.conflict(diskHash)` |
-| `RenameNoteUseCase` | files, index, builder, save | per `STORAGE-FORMAT.md` 3.3, returns `RenameReport` (the save result, rewritten files, failures). A link is rewritten only when it resolves to the renamed note (`WikilinkPolicy.resolve`) |
-| `MoveNoteUseCase` | files, index, builder | move into a folder or sub-folder, unique stem, rewrite links into `_attachments/` when the depth changes (`AttachmentPolicy.rewriteLinks`), index update |
+| `RenameNoteUseCase` | files, index, builder, save, snapshot | per `STORAGE-FORMAT.md` 3.3, returns `RenameReport` (the save result, rewritten files, failures). A wikilink is rewritten only when it resolves to the renamed note (`WikilinkPolicy.resolve`); Markdown links to the old file follow through `NoteLinkRewritePolicy`. A version is kept before the first linking note changes |
+| `MoveNoteUseCase` | files, index, builder, links | move into a folder or sub-folder, unique stem, links follow (`RewriteNoteLinksUseCase`), index update of the note and of the notes whose links changed. `executeWithLinks` also returns the `LinkRewriteReport` |
+| `RewriteNoteLinksUseCase` | files, index, snapshot | ADR 0033 C5: `notes(in:)` and `linkingNotes(to:)` run before a move (the index per stem; more than 300 stems read every note); `execute(moves, linking:)` after it reads those notes, rewrites links into `_attachments/` (`AttachmentPolicy`) and between notes (`NoteLinkRewritePolicy`), keeps a version when a note changes, writes with the expected hash and returns a `LinkRewriteReport` |
 | `DeleteSpaceUseCase` | files, config, move | refuses the quick note folder; moves every note of the folder to the quick note folder, removes the folder and its entry; returns a `SpaceDeletion` for Undo |
 | `RestoreSpaceUseCase` | files, config, move | Undo of a deletion: the folder and its entry come back at the same place, notes that are still where the deletion put them move back (through `MoveNoteUseCase`, so image links follow) |
 | `CreateFolderUseCase` | files | a sub-folder inside a folder; the name follows `SpaceNamePolicy`, unique among its siblings (ADR 0011) |
-| `RenameFolderUseCase` | files, reindex | renames a sub-folder (not a top-level folder), even by case only, then reindexes |
+| `RenameFolderUseCase` | files, reindex, links | renames a sub-folder (not a top-level folder), even by case only, links follow, then reindexes |
+| `RenameSpaceUseCase`, `MoveFolderUseCase` | files, config, reindex, links | rename a top-level folder; move a folder into another one or to the top level (with `undo`). Both keep `spaces.json` in step, let links follow and reindex. `executeWithLinks` also returns the `LinkRewriteReport` |
 | `DeleteFolderUseCase` | files, move | moves every note in the sub-folder and below to its parent, removes the folder; returns a `FolderDeletion` for Undo |
 | `RestoreFolderUseCase` | files, move | Undo: makes the folders again and moves the notes back to their old paths |
 | `SetProjectUseCase` | config | ADR 0014: sets or removes the `project` object of a top-level folder, switches between the plain folder icon and `shippingbox.fill`, makes a new project writable for agents |
@@ -336,7 +340,7 @@ Every policy has a test file with fixtures.
 | `RestoreVersionUseCase` | history, save | write the old content through `SaveNoteUseCase` |
 | `RunActionUseCase` | actions, files, index | environment from the note, output routing |
 | `CleanAttachmentsUseCase` | index, attachments | unreferenced files to trash |
-| `ReadVaultTreeUseCase` | files, config, trash | ADR 0033: reads the `VaultTree` |
+| `ReadVaultTreeUseCase` | files, config, trash, links | ADR 0033: reads the `VaultTree`; `execute(for: plan)` also reads `noteTexts` for the notes the plan moves and the notes that link to them |
 | `ApplyVaultEditsUseCase` | readTree, `VaultEditSteps`, snapshot | ADR 0033: `preview(plan)` and `execute(plan, dryRun:, message:)`. A refused step or a dry run writes nothing. Else it keeps a version, runs each step through the use cases of the app (`VaultEditSteps`: `CreateSpace`, `CreateFolder`, `RenameSpace`, `RenameFolder`, `MoveFolder`, `DeleteSpace`, `DeleteFolder`, `SetSpaceLook`, `ReorderSpace`, `MoveNote`, `RenameNote`, `TrashNote`, `RestoreNote`, `UpdateHeader`, `MoveFile`, `trashFile`), stops at the first step that fails on disk, and keeps a version with the message. Used by the CLI and `slate mcp` |
 | `SetSpaceLookUseCase`, `ReorderSpaceUseCase` | config | ADR 0033: read `spaces.json` fresh, change the colour, the icon or the place of one top-level folder, save. `VaultStore` uses them too, so the app keeps a change made by a command a moment before |
 | `MoveFileUseCase` | files | ADR 0033: moves or renames a file that is not a note (`FileNamePolicy.renamed` keeps the extension); refuses a taken name without regard to case and a name ending in `.md`. `FolderFilesStore.commitRename` uses it |
