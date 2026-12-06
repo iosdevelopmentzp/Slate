@@ -53,11 +53,13 @@ extension RichTextController {
 
     private func topLine() -> Int {
         guard let layout = textView.textLayoutManager else { return 0 }
-        let y = visibleTop - textView.textContainerOrigin.y
+        let y = visibleTop - textView.textContainerOrigin.y + Self.lineProbeSlack
         guard y > 0, let fragment = layout.textLayoutFragment(for: CGPoint(x: 0, y: y)) else { return 0 }
         let start = layout.offset(from: layout.documentRange.location, to: fragment.rangeInElement.location)
         let inside = y - fragment.layoutFragmentFrame.minY
         let line = fragment.textLineFragments.first { $0.typographicBounds.maxY > inside }
         return start + (line?.characterRange.location ?? 0)
     }
+
+    private static let lineProbeSlack: CGFloat = 1
 }
