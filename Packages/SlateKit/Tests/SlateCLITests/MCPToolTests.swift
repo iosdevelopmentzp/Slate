@@ -61,7 +61,7 @@ import Testing
         return try object(answer.text)["id"] as? String ?? ""
     }
 
-    @Test func theCatalogHasTheThirtySevenTools() {
+    @Test func theCatalogKeepsItsToolNames() {
         #expect(MCPToolCatalog.tools.map(\.name) == [
             "list_folders", "list_notes", "search_notes", "read_note", "read_section", "list_backlinks", "create_note", "append_to_note",
             "replace_in_note", "update_section", "update_note", "batch_edit", "move_note", "rename_note", "trash_note", "list_trash", "restore_note",
@@ -69,6 +69,7 @@ import Testing
             "project_context", "start_task", "set_task_status", "list_questions", "answer_question", "set_plan_item", "log_progress", "add_file", "list_files",
             "read_file", "replace_in_file", "update_file", "trash_file", "save_version",
             "create_folder", "delete_folder", "set_folder_look",
+            "slate_guide",
         ])
         #expect(MCPToolCatalog.tools.allSatisfy { ($0.description ?? "").isEmpty == false })
     }

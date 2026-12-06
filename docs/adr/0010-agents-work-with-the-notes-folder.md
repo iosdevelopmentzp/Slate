@@ -58,6 +58,7 @@ Three layers, each useful on its own.
 | `replace_in_file` | `path`, `old`, `new`, `expectedHash?` | ADR 0020: one exact piece of a text file (`TextReplacePolicy`, `WriteTextFileUseCase`) |
 | `trash_file` | `path` | ADR 0020: a file that is not a note to the macOS Trash; needs `allowTrash` |
 | `update_file` | `path`, `text`, `expectedHash` | ADR 0020: the whole text of a text file; refused when the file changed since `read_file` |
+| `slate_guide` | `topic?` | ADR 0033: the guide to Slate (`SlateGuide`): the list of topics, or one topic as Markdown. Reads no note and needs no permission |
 
 - `replace_in_note` and `update_section` read the note again and retry when the file changed between the read and the write. With `expectedHash` they refuse instead. They keep a version before the change, like every other write (amendment, 2026-10-19).
 - Resources: `slate://note/<id>` returns the note text, so a client can attach a note as context without a tool call.

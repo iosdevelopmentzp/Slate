@@ -59,6 +59,7 @@ All code is in `Packages/SlateKit/Sources/`. Tests mirror it in `Packages/SlateK
 | Building the object graph | `SlatePresentation/Shared/PresentationAssembly.swift`, `SlateComposition/` |
 | `slate` CLI and `slate mcp` tools | `SlateCLI/` (`CommandGroups+<Area>` lists the commands, `MCPToolCatalog+<Area>` lists the tools, `MCPToolRunner+<Area>` runs them) |
 | The guide agents read in the notes folder | `SlateDomain` `AgentGuide` (written into the notes folder `CLAUDE.md`) |
+| The guide for the owner, `slate docs` and the MCP tool `slate_guide` (17 topics; keys, commands, tools, colours and header keys are checked by tests) | `SlateDomain/Guide/` (`SlateGuide`, one `SlateGuide+<Topic>.swift` per topic), `SlateCLI/DocsCommand.swift`, `MCPToolRunner+GuideTools.swift`, `ARCHITECTURE.md` 4.6 |
 | Spies and test helpers | `SlateTestSupport/` |
 
 To find a symbol, use the tokensave tools when the project has an index, or `grep -rn` over `Packages/SlateKit/Sources`.
@@ -84,6 +85,7 @@ The skills `add-feature`, `add-use-case`, `build-and-run` and `testing` were cop
 - `Scripts/test.sh` prints one passing line (`--skip integration` for a quick run, `--filter <Suite>` for one suite).
 - `CHANGELOG.md` has a line under `[Unreleased]`. `docs/STATUS.md` has a decision when a choice was made, and a manual check when the change needs a person to look at it.
 - A new agent-visible feature: a tool in `MCPToolCatalog` when agents need it, and a line in `AgentGuide`.
+- A change the owner can see: its topic in `SlateDomain/Guide/` (`update-docs` section 5).
 
 ## 5. Keep this map current
 

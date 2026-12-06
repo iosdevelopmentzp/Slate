@@ -7,7 +7,7 @@ description: "End-of-session documentation pass for Slate: add CHANGELOG.md entr
 
 # Update Docs
 
-Keeps history and current state readable for the next session. Seven checks, in this order.
+Keeps history and current state readable for the next session. Eight checks, in this order.
 
 ## 1. See what changed
 
@@ -47,7 +47,16 @@ Update only the parts that moved:
 - A new lookup protocol, event case or `AppActions` method is listed where its siblings are listed.
 - When `Scripts/check-layers.sh` needed a new exception, `Scripts/layer-exceptions.txt` has the reason.
 
-## 5. `CLAUDE.md` and skills
+## 5. The guide for the owner (`slate docs`)
+
+A change the owner can see updates its topic in `SlateDomain/Guide/` in the same commit (ADR 0033): a new or changed key, menu item, button, setting, folder rule, command, MCP tool, header key or file in the notes folder. The topics are listed in `docs/ARCHITECTURE.md` section 4.6; find the right one with `slate docs` or by its file `SlateGuide+<Topic>.swift`.
+
+- Describe the app as it is on `main`, in plain English and short sentences, with the words of `docs/UX.md` section 7. Never a parked feature of `SPEC.md` 0.9, never a plan.
+- Keys go into the topic `keys` in the order `⌃⌥⇧⌘` (`GuideKeysTests` reads the built main menu). A new command goes into the topic `cli`, a new MCP tool into `agents`, a new colour or icon into `look`, a new header key into `format`; the tests fail without them.
+- A rule that may surprise the owner also goes into `limits`.
+- The tests cannot catch a wrong sentence. Read the changed topic once with `slate docs <topic>` (or `swift run slate docs <topic>` in `Packages/SlateKit`).
+
+## 6. `CLAUDE.md` and skills
 
 - `Layout` table in `CLAUDE.md` when a folder or a key file was added.
 - `/slate-map` when a folder, a document, a skill or the home of a topic changed.
@@ -60,13 +69,13 @@ Update only the parts that moved:
 - `/xcode-toolchain` and `/panel-window` when a verified command, trap or window rule changed.
 - `/build-and-run` when a script, the layer check, a build setting or `Package.swift` changed.
 
-## 6. Tests
+## 7. Tests
 
 - New logic has a test: a policy, use case, parser, mapper or store action without a suite is a gap.
 - A test that pins wrong behaviour on purpose is listed in `docs/STATUS.md` (next steps 0b or known gaps).
 - `Scripts/test.sh` prints one passing line.
 
-## 7. Release (only when asked)
+## 8. Release (only when asked)
 
 1. Rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD` and add a fresh empty `## [Unreleased]` above it.
 2. Set `MARKETING_VERSION` in `Slate.xcodeproj/project.pbxproj` to the same version (two occurrences, Debug and Release).
@@ -77,5 +86,6 @@ Update only the parts that moved:
 - `git diff CHANGELOG.md` shows the new lines.
 - `docs/STATUS.md` says today's date.
 - Nothing in `CLAUDE.md`, `docs/ARCHITECTURE.md` or `.claude/rules/` contradicts the code.
+- A change the owner can see has its line in the guide (`SlateDomain/Guide/`).
 - `Scripts/build.sh` prints `layers: ok` and the app path.
 - `Scripts/test.sh` passes.

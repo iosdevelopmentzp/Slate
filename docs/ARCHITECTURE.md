@@ -111,6 +111,7 @@ Packages/SlateKit/
       Ports/                     one protocol per file (section 4.3)
       Policies/                  pure functions (section 4.4)
       Codec/                     NoteCodec, FrontmatterParser, FrontmatterWriter
+      Guide/                     SlateGuide (topic list, index, lookup) and one SlateGuide+<Topic> file per topic (section 4.6)
       UseCases/                  one struct per file (section 4.5)
       Errors/                    SlateError and friends, LocalizedError
       Assembly/                  Ports, UseCases(ports:)
@@ -167,8 +168,8 @@ Packages/SlateKit/
       Features/Assistant/        AssistantStore, AssistantState, Views/ (AssistantMenuItems, AssistantQuestionField, AssistantCard, AssistantCardSlot) (ADR 0027)
     SlateComposition/            AppContainer, URLCommandParser, URLCommandHandler, ServicesProvider, LoginItem
     SlateTestSupport/            Spy<Port> per port, PortSpies, Ports+Spies, TemporaryDirectory, WaitUntil, TestError, VaultFixture (writes a sample vault into a temporary folder)
-    SlateCLI/                    SlateCommand (root, sub-commands from CommandGroups: +Notes, +System, +Folders (FolderCommand and one Folder<Name>Command per sub-command), and +Items, +Plans, +Guide, empty until ADR 0033 fills them), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer (+Edits: `apply` of a plan), VaultCommand (a command that runs on a given container), VaultLookup (a note by id, path, link or title; a folder by path, absolute path or link), EditOptions (`--dry-run`), EditOutput (the answer of a changing command), EditRefused, FolderListing, FolderLookArguments;
-                                 MCPCommand (relay by default, `--worker` runs the server), MCPRelay, MCPWorker, ProcessMCPWorker, LineReader, JSONRPCLine, ExecutableStamp, MCPServerFactory, MCPToolCatalog (37 tools: coreTools, then +Folders with create_folder, delete_folder, set_folder_look, and +Items, +Plans, +Guide, empty for now), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects; a tool not in its switch goes to +FolderTools, +ItemTools, +PlanTools, +GuideTools, each returns nil for a tool that is not its own), MCPArguments, MCPArgumentCheck
+    SlateCLI/                    SlateCommand (root, sub-commands from CommandGroups: +Notes, +System, +Folders (FolderCommand and one Folder<Name>Command per sub-command), +Guide (`DocsCommand`), and +Items, +Plans, empty until ADR 0033 fills them), New, Open, Append, Today, Search, List, Path, MCP, CLIContainer (+Edits: `apply` of a plan), VaultCommand (a command that runs on a given container), VaultLookup (a note by id, path, link or title; a folder by path, absolute path or link), EditOptions (`--dry-run`), EditOutput (the answer of a changing command), EditRefused, FolderListing, FolderLookArguments;
+                                 MCPCommand (relay by default, `--worker` runs the server), MCPRelay, MCPWorker, ProcessMCPWorker, LineReader, JSONRPCLine, ExecutableStamp, MCPServerFactory, MCPToolCatalog (38 tools: coreTools, then +Folders with create_folder, delete_folder, set_folder_look, +Guide with slate_guide, and +Items, +Plans, empty for now), MCPToolRunner (+Read, +Write, +Sections, +Questions, +Files, +Folders, +Projects; a tool not in its switch goes to +FolderTools, +ItemTools, +PlanTools, +GuideTools, each returns nil for a tool that is not its own), MCPArguments, MCPArgumentCheck
   Tests/
     SlateDomainTests/ SlateDataTests/ (+ Integration/) SlateEditorTests/ SlateUITests/ SlatePresentationTests/
 Scripts/
@@ -342,6 +343,12 @@ Every policy has a test file with fixtures.
 | `ResolveConflictVersionUseCase` | cloud, files, index | keep current, keep other, keep both |
 
 A one-step action (search, list, load) is not a use case: the store calls the port. Use cases never log, toast or touch UI state.
+
+### 4.6 The guide (ADR 0033)
+
+`SlateGuide` in `SlateDomain/Guide/` is the guide for the owner: 17 topics (`start`, `folders`, `look`, `notes`, `editor`, `search`, `keys`, `quick-note`, `files`, `projects`, `versions`, `agents`, `cli`, `format`, `settings`, `updates`, `limits`). `SlateGuide.swift` holds the list, the index and the lookup (`topic(_:)`, which throws `GuideError.unknownTopic` with the list of topics); each topic is one `SlateGuide+<Topic>.swift` file with an id, a title, a one-line summary and the Markdown text. The text is Swift code, so it is inside the `slate` binary and always has the version of the installed Slate. `slate docs [topic]` (`DocsCommand`, `--json`) and the MCP tool `slate_guide` (`MCPToolRunner+GuideTools`) print it; `slate docs` needs no notes folder.
+
+The guide describes the app as it is on `main`, in plain English. Tests keep it equal to the code: `SlateGuideTests` (every topic has text, the ids, every reference to another topic names one that exists, `look` names every `SpaceColor` and `SpaceIcon`, `format` names every `NoteHeader.knownKeys`, no topic names a parked screen of `SPEC.md` 0.9), `DocsCommandTests` (the topic `cli` names every visible command of `SlateCommand`, the topic `agents` names every tool of `MCPToolCatalog`, the index and `--json`), `MCPGuideToolTests`, and `GuideKeysTests` (every key of the built main menu, and the keys the window handles, are in the topic `keys`). A change the owner can see updates its topic in the same commit (`update-docs`).
 
 ---
 
@@ -540,7 +547,7 @@ Keystroke → `SearchStore` → title matches from the in-memory summaries at on
 | A paste kind | `PasteKindPolicy`, `PasteHandler`, a handler closure |
 | A code language | one file in `SlateEditor/Highlighting/languages/` and a fixture test |
 | A new source of data (another tracker, a web clipper) | a port in Domain, a live type in Data, a mock, a spy, a use case when two ports meet, a store or an action |
-| A CLI command | one file in `SlateCLI` and a line in the `CommandGroups+<Area>` list, reuse a use case; never new file logic in the CLI |
+| A CLI command | one file in `SlateCLI` and a line in the `CommandGroups+<Area>` list, reuse a use case; never new file logic in the CLI; a line in the guide topic `cli` |
 | An MCP tool | a schema in `MCPToolCatalog` or its `+<Area>` list, a case in the area's `MCPToolRunner+<Area>Tools` function or a method in `MCPToolRunner+Read`, `+Write` or `+Files` (files that are not notes, ADR 0020); every write checks `AgentPermissions`, goes through a use case, and ends with `afterWrite` (an `AgentChange` and a snapshot `agent: <tool> <title>`); a test in `MCPToolTests` over a temporary notes folder |
 | A URL route | `URLCommandParser`, `URLCommandHandler`, tests |
 | A screen | `/add-feature` skill (copied from DevHub): store, models, views, assembly line, tests |
