@@ -16,6 +16,10 @@ package final class AppWindows: NSObject, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     package var onChangeVault: (URL) -> Void = { _ in }
     private let menuTarget = MenuTarget()
+    private lazy var menuKeeper = MainMenuKeeper { [weak self] in
+        guard let self else { return NSMenu() }
+        return mainMenu()
+    }
 
     private var layout: WindowLayout {
         assembly.layout
@@ -46,7 +50,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         }
         observeAppearance()
         registerHotkeys()
-        NSApp.mainMenu = mainMenu()
+        menuKeeper.install()
         assembly.settings.extraChecks = {
             let names: [(KeyboardShortcuts.Name, String)] = [(.togglePanel, "Open Slate"), (.capture, "Quick note"), (.newNote, "New note")]
             return names.map { name, title in
@@ -65,7 +69,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                NSApp.mainMenu = mainMenu()
+                menuKeeper.install()
             }
         }
         if layout.isWindowOpen {
@@ -89,7 +93,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
             window.orderOut(nil)
         }
         applyAppearance()
-        NSApp.mainMenu = mainMenu()
+        menuKeeper.install()
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         layout.isWindowOpen = true
@@ -222,6 +226,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
 
     package func stop() {
         KeyboardShortcuts.removeAllHandlers()
+        menuKeeper.stop()
         closeCapture()
         window?.close()
         settingsWindow?.close()

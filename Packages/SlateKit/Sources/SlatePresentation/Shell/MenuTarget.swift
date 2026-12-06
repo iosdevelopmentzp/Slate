@@ -12,7 +12,7 @@ final class MenuTarget: NSObject, NSMenuItemValidation {
         }
     }
 
-    @objc func perform(_ sender: NSMenuItem) {
+    @objc func runCommand(_ sender: NSMenuItem) {
         (sender.representedObject as? Action)?.run()
     }
 

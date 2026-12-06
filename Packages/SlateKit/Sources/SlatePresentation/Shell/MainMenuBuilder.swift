@@ -116,7 +116,7 @@ struct MainMenuBuilder {
     }
 
     private func item(_ command: Command) -> NSMenuItem {
-        let item = NSMenuItem(title: command.title, action: #selector(MenuTarget.perform(_:)), keyEquivalent: command.key)
+        let item = NSMenuItem(title: command.title, action: #selector(MenuTarget.runCommand(_:)), keyEquivalent: command.key)
         item.keyEquivalentModifierMask = command.modifiers
         item.target = target
         item.representedObject = MenuTarget.Action(run: command.run, isOn: command.isOn)

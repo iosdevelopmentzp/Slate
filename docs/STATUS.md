@@ -10,7 +10,9 @@ Phases 2 to 4 are built and in `main`: the simple v1 (S1 to S4, sub-folders), ag
 
 2026-12-05: quick notes go to a new folder Drafts; `Notes` is an ordinary folder (ADR 0030, decision 226). An existing notes folder whose quick notes go to `Notes` gets an empty `Drafts` at the top when Slate opens it.
 
-Next: the owner's manual checks (open from 40 on, new ones up to 166), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
+2026-12-06: the commands of the main menu run again when they are chosen with the mouse, and the full main menu shows right after launch (decision 229, manual check 168).
+
+Next: the owner's manual checks (open from 40 on, new ones up to 168), then the gaps below. `Scripts/build.sh` is clean; `Scripts/test.sh` passes except three `FSEventsVaultWatcherIntegrationTests` in a full run (Known gaps).
 
 ## Removed in S1 (ADR 0007)
 
@@ -345,6 +347,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 227. Full Width per note. The text of a note was capped at 720 pt, so a wide table scrolled inside a narrow column even on a wide screen. Now View → Full Width (`⇧⌘0`) or the `arrow.left.and.right` button in the title row lets the open note use the whole editor column: the title row, the Ask Claude card, the format bar and the text, with the usual side padding and no other limit. `EditorView` takes the width from `EditorStore.isWide`; `SlateEditor` did not change, because the text container already follows the view width. The state is kept per note id in the app settings (`WideNotes`, key `editor.wideNotes`), like collapsed sections (decision 163), so the note file does not change and a rename or a move keeps it. The switch has no animation. Tables, diagrams and code that grow past the text column on their own are a later step.
 
+229. The commands of the main menu run again, and the full menu stays after launch. FAULT-1: `MenuTarget` had `@objc func perform(_:)`, and `#selector(MenuTarget.perform(_:))` picked `NSObject.perform(_:)`, which is `performSelector:`. So every item made by `MainMenuBuilder.item` (Settings…, Check for Updates, New Note, New Folder, Quick Note, the Note, Go and View items, Appearance) sent `performSelector:` with the menu item as the selector; AppKit logged `NSForwarding: warning: selector … does not match selector known to Objective C runtime -- abort` and nothing ran. Keys that are also hidden buttons in `RootView` still worked; Back, Forward and Show in Folder did not. The method is now `runCommand(_:)`, a name `NSObject` does not have. `MainMenuBuilderTests` chooses every command item through `NSMenu.performActionForItem(at:)` and checks that its closure runs; on the old code it crashes with the same log line. FAULT-2: the SwiftUI `App` lifecycle installs its own main menu (Slate, View, Window, Help) after `applicationDidFinishLaunching`, so it replaced the menu that `AppWindows.start()` had set. The only repair was `didBecomeActiveNotification`, which can come before `start()` adds its observer. Now `MainMenuKeeper` sets the menu and watches `NSApp.mainMenu` with KVO: when another menu replaces it, the keeper builds and sets Slate's menu again on the next main actor turn. `AppWindows.stop()` stops the keeper, so after a change of notes folder the old keeper does not fight the new one. `MainMenuKeeperTests` covers both.
+
 ## Next steps
 
 1. The owner runs the open manual checks (40 on, and 156 to 159 for the work of 2026-11-17) and reports gaps; fixes come one numbered gap at a time.
@@ -659,6 +663,10 @@ Run these on the Release build (`Scripts/install.sh`), in light and dark mode. M
 ### Full Width (decision 227)
 
 167. Hide the folders and the list (`⌘0`, `⌥⌘0`) on a wide window and open a note with a table that scrolls sideways. Press `⇧⌘0`: the title, the format bar and the text use the whole column, and the table shows all its columns without a scroll. View → Full Width has a tick, and the button next to Headings shows the narrow icon; press it: the note is narrow again. A Mermaid diagram grows only up to its natural size; an image does not grow. The switch moves the text no more than a window resize does, and the caret and the scroll stay on the same line. Open another note: it is narrow. Come back, and quit and open Slate: the first note is still wide. Rename the wide note: it stays wide.
+
+### Main menu (decision 229)
+
+168. Quit Slate and open it again from the Dock, with the window open and once with the window closed: the menu bar shows Slate, File, Edit, Format, Note, Go, View and Window at once, without a click on Slate. With the mouse choose File → Quick Note: the quick note field opens. Choose File → New Note, Note → Copy Link, Go → Next Folder, View → Show or Hide the Folders and View → Appearance → Dark: each one works. Open a note from search, press `⌃⌘←` and `⌃⌘→`: Back and Forward move. Press `⌥⌘R`: Finder shows the folder of the note.
 
 ## Known gaps
 
