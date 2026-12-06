@@ -10,6 +10,7 @@ Read first, in this order: this file, the `slate-map` skill, `docs/STATUS.md`, `
 
 - Xcode project `Slate.xcodeproj`, one app target `Slate`, macOS 26.4+, Swift 6 language mode, default actor isolation `MainActor`. The target holds only `Slate/SlateApp.swift` and `Assets.xcassets` and links the product `SlateComposition`. `SlateApp` hands the app delegate to `AppContainer` through `@NSApplicationDelegateAdaptor`.
 - `Config/Slate-Info.plist` (`INFOPLIST_FILE`) holds the `slate://` URL scheme and the "Add to Slate" service; Xcode merges the generated keys into it (`GENERATE_INFOPLIST_FILE` stays on).
+- Two bundle ids (ADR 0031 point 13). Release is `local.slate.app`, the installed Slate. Debug is `local.slate.app.debug`, named "Slate Debug", with `Config/Slate-Debug-Info.plist`: the `slate-debug://` scheme and no Services entry. `AppBuildPolicy` says a build is the installed app only with `local.slate.app`; every other build has its own settings and support folder (`~/Library/Application Support/Slate Debug/`), no update check, no default global shortcuts, and proposes `~/Slate Debug` as its notes folder. The `slate` command and `slate mcp` keep `local.slate.app`.
 - Local package `Packages/SlateKit` (tools 6.2, Swift 6). `project.pbxproj` holds the package reference.
 - No App Sandbox. Xcode signs ad-hoc (`Sign to Run Locally`); `Scripts/install.sh` signs the installed app again with a local certificate from `~/.config/slate/sign-identity` when the file exists, so macOS keeps permissions between installs (ADR 0003 amendment). No notarization. Keep it this way: the app shells out to `screencapture`, `git` and `open`.
 - `INFOPLIST_KEY_LSUIElement = NO`: Slate has a Dock icon and one main window; the close button hides the window (ADR 0016). The menu bar icon and `⌥⌘N` show the window on the current desktop.
@@ -21,10 +22,14 @@ Read first, in this order: this file, the `slate-map` skill, `docs/STATUS.md`, `
 |---|---|
 | `Scripts/build.sh [Debug\|Release]` | Runs `Scripts/check-layers.sh` and `Scripts/check-deps.sh`, then builds with `xcodebuild -quiet` into `DerivedData/` and prints the `.app` path. `SKIP_LAYER_CHECK=1` skips the check |
 | `Scripts/test.sh [args]` | Runs `swift test -q` on the package and prints one summary line. `--skip integration` skips the process suites, `--filter <Suite>` runs one suite |
-| `Scripts/run.sh` | Builds Debug, quits a running Slate, opens the new build |
+| `Scripts/run.sh` | Builds Debug, quits the running Debug build (`Scripts/quit.sh`), starts "Slate Debug" as a binary, not with `open` (`docs/PLAYBOOK.md` section 14). Neither script touches the installed Slate |
+| `Scripts/ui-vault.sh <folder>` | Writes the sample notes folder for pictures (about 60 notes, fixed ids, dates relative to now). Refuses a folder that exists or looks like a real notes folder |
+| `Scripts/ui-shots.sh <out> [scene…]` | Builds its own copy (`local.slate.app.shots`) and takes the pictures of `docs/ui-redesign-plan.md` appendix D over a fresh sample folder. It takes the screen and the keyboard focus. Scenes are files in `Scripts/ui-scenes/`; the helper tool is `Scripts/ui-drive.swift`. See `docs/PLAYBOOK.md` section 15 |
 | `Scripts/install.sh` | Builds Release, copies to `/Applications/Slate.app`, installs the `slate` CLI to `~/.local/bin` |
 | `Scripts/update.sh` | Run by the app (Update Now in the sidebar): in the build clone `~/Library/Application Support/Slate/source`, fetches `main`, resets to it and runs `install.sh`, writing each step to `~/Library/Application Support/Slate/update/status.json` (ADR 0023). A commit no longer installs anything; the installed Slate offers the update once `main` is pushed |
 | `Scripts/generate-vault.sh <folder> <count>` | Writes sample notes for performance checks. `SLATE_PERF_VAULT=<folder> swift test --filter IndexPerformanceTests` times a full scan and a search over it |
+
+Manual checks stay on the Release build (`Scripts/install.sh`); the Debug build is for development only.
 
 Run `Scripts/build.sh` and `Scripts/test.sh` after every change. `build.sh` prints `layers: ok` and the app path; anything else is a layer violation, an error or a warning. `test.sh` prints one `Test run with … passed` line. A failing test, or a missing test for new logic, counts as a failure.
 
@@ -46,7 +51,7 @@ Modules, one direction: `Composition → Presentation → Domain ← Data`; Pres
 | `…/SlateTestSupport/` | spies and test helpers |
 | `…/SlateCLI/` | the `slate` command |
 | `Packages/SlateKit/Tests/` | six test targets (`SlateCLITests` runs the commands over a temporary folder), folders mirror `Sources/` |
-| `Scripts/` | `build.sh`, `test.sh`, `check-layers.sh`, `check-deps.sh`, `layer-exceptions.txt`, `run.sh`, `install.sh`, `generate-vault.sh` |
+| `Scripts/` | `build.sh`, `test.sh`, `check-layers.sh`, `check-deps.sh`, `layer-exceptions.txt`, `run.sh`, `quit.sh`, `install.sh`, `update.sh`, `generate-vault.sh`, `ui-vault.sh`, `ui-shots.sh`, `ui-drive.swift`, `ui-scenes/` |
 | `docs/` | `SPEC.md`, `STORAGE-FORMAT.md`, `ARCHITECTURE.md`, `UX.md`, `ROADMAP.md`, `PLAYBOOK.md`, `BOOTSTRAP.md`, `STATUS.md`, `ui-redesign-plan.md` (the phases of the new UI, ADR 0031), `adr/` |
 | `.claude/rules/` | `layers.md` (always), `domain.md`, `data.md`, `presentation.md`, `testing.md` (by path) |
 | `Skills/slate-task/` | The skill for agents in other repositories: keep task documentation in Slate through `slate mcp`. Linked into `~/.claude/skills/`, so a change here is live at once |

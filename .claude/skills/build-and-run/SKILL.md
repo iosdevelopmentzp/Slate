@@ -1,6 +1,6 @@
 ---
 name: build-and-run
-description: "Build, test, smoke-run and install Slate from the command line: Scripts/build.sh (layer check plus xcodebuild), Scripts/test.sh (swift test on the package), check-layers.sh, run.sh, install.sh, swift build and swift test on Packages/SlateKit, the headless launch check, and fixes for common xcodebuild, Swift 6 compiler, layer-check and menu bar app problems."
+description: "Build, test, smoke-run and install Slate from the command line: Scripts/build.sh (layer check plus xcodebuild), Scripts/test.sh (swift test on the package), check-layers.sh, run.sh, quit.sh, install.sh, the Debug bundle id, the picture script ui-shots.sh, swift build and swift test on Packages/SlateKit, the headless launch check, and fixes for common xcodebuild, Swift 6 compiler, layer-check and menu bar app problems."
 ---
 > Copied from DevHub at bootstrap. Examples still name DevHub features (worktrees, simulators, git commands). Read them as patterns; the Slate types are in `docs/ARCHITECTURE.md`. Update this file when the thing it describes changes in Slate.
 
@@ -17,8 +17,17 @@ description: "Build, test, smoke-run and install Slate from the command line: Sc
 | `Scripts/test.sh --filter WorktreesStoreTests` | One suite, a test target (`SlateDataTests`) or a test name. Any other `swift test` argument passes through |
 | `Scripts/check-layers.sh` | The lint only. Prints `layers: ok` or every violation |
 | `Scripts/build.sh Release` | Same as `build.sh` with the Release configuration |
-| `Scripts/run.sh` | Debug build, quits a running Slate, opens the new one. The hammer icon appears in the menu bar |
-| `Scripts/install.sh` | Release build copied to `/Applications/Slate.app` and opened. Use for daily use |
+| `Scripts/run.sh` | Debug build ("Slate Debug", `local.slate.app.debug`), quits the running Debug build with `Scripts/quit.sh`, starts the binary directly, not with `open` (a copy with a new bundle id started with `open` cannot read `~/Documents`). The installed Slate keeps running |
+| `Scripts/quit.sh` | Quits only the Debug build: found by the path of its binary, checked by its bundle id |
+| `Scripts/install.sh` | Release build copied to `/Applications/Slate.app` and opened. Use for daily use and for every manual check |
+| `Scripts/ui-vault.sh <folder>` | Writes the sample notes folder of the UI pictures |
+| `Scripts/ui-shots.sh <out> [scene…]` | Builds the picture copy (`local.slate.app.shots`) and takes the pictures of `docs/ui-redesign-plan.md` appendix D. Takes the screen for about 10 minutes; ask the owner first. `docs/PLAYBOOK.md` section 15 |
+
+Two bundle ids (ADR 0031 point 13): Release is `local.slate.app`, the installed Slate; Debug is `local.slate.app.debug`.
+A build that is not the installed app has its own settings, its own support folder
+(`~/Library/Application Support/Slate Debug/`), no update check, no default global shortcuts, the `slate-debug://`
+scheme and no Services entry. It asks for a notes folder at its first launch and proposes `~/Slate Debug`. Manual
+checks stay on the Release build.
 
 A clean `build.sh` prints `layers: ok` and the app path (plus at most one `IDERunDestination` noise line from
 xcodebuild). Any other output is an error or a warning and must be fixed. A clean `test.sh` prints one
@@ -61,7 +70,7 @@ pattern; widen a pattern only for a false match on a word inside a string.
 
 ## Headless smoke check
 
-Confirms the app starts and stays alive without opening it in the menu bar:
+Confirms the Debug build starts and stays alive. It has its own settings, so it shows the first launch window:
 
 ```sh
 APP="$(Scripts/build.sh | tail -1)"
@@ -79,7 +88,10 @@ App target, in `Slate.xcodeproj/project.pbxproj`:
 |---|---|---|
 | `ENABLE_APP_SANDBOX` | `NO` | shell commands |
 | `CODE_SIGN_STYLE` / identity | Automatic, no team | ad-hoc "Sign to Run Locally" |
-| `INFOPLIST_KEY_LSUIElement` | `YES` | no Dock icon |
+| `INFOPLIST_KEY_LSUIElement` | `NO` | a Dock icon and one main window (ADR 0016) |
+| `PRODUCT_BUNDLE_IDENTIFIER` | Release `local.slate.app`; Debug `$(SLATE_BUNDLE_IDENTIFIER)` = `local.slate.app.debug` | the Debug build never shares settings or data with the installed Slate |
+| `INFOPLIST_FILE` | Release `Config/Slate-Info.plist`; Debug `Config/Slate-Debug-Info.plist` | the Debug build has the scheme `$(SLATE_URL_SCHEME)` (`slate-debug`) and no Services entry |
+| `SLATE_BUNDLE_IDENTIFIER`, `SLATE_DISPLAY_NAME`, `SLATE_URL_SCHEME` | Debug only | `ui-shots.sh` overrides them for its copy (`local.slate.app.shots`, "Slate Shots", `slate-shots`) |
 | `MACOSX_DEPLOYMENT_TARGET` | `26.4` | |
 | `SWIFT_VERSION` | `6.0` | Swift 6 language mode |
 | `SWIFT_DEFAULT_ACTOR_ISOLATION` | `MainActor` | |
@@ -100,8 +112,9 @@ file reference sections. Package settings live in `Packages/SlateKit/Package.swi
 | "No such module" only in the editor | Index noise; build once. Trust `swift build` and `Scripts/build.sh` |
 | A test hangs or fails only sometimes | A `Task` inside a store is not awaited. Use `waitUntil { … }`, never `Task.sleep` (`/testing`) |
 | Integration suites fail on a machine without git setup | They need `git` in `PATH` and `/bin/sh`. `Scripts/test.sh --skip integration` |
-| Build ok, nothing visible | The app has no window and no Dock icon. Look for the hammer icon in the menu bar. `pgrep -x Slate` confirms it runs |
-| Two hammer icons | Two instances. `pkill -x Slate`, then `Scripts/run.sh` |
+| Build ok, nothing visible | The window may be hidden: click the Dock icon of "Slate Debug" |
+| Two Debug instances | `Scripts/quit.sh`, then `Scripts/run.sh`. Never `pkill -x Slate`: it also quits the installed Slate |
+| The Debug build shows no notes and says nothing | Its notes folder is under `~/Documents`, `~/Desktop` or `~/Downloads`, and the build was started with `open`. Start it with `Scripts/run.sh`, or use a folder outside them, such as `~/Slate Debug` (`docs/PLAYBOOK.md` section 14) |
 | `resource fork, Finder information, or similar detritus not allowed` | `xattr -cr Slate/` |
 | Preview fails to render | A screen preview must include `.previewEnvironment()`; a row preview uses `<Row>Model.preview`. Select the `Slate` scheme |
 | `layers: SlatePresentation imports SlateData` | The view or store reached past the port: inject the port or the use case through `init`, or add the call to `AppActions` |

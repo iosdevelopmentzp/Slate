@@ -264,7 +264,8 @@
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Config/Slate-Info.plist";
+				INFOPLIST_FILE = "Config/Slate-Debug-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(SLATE_DISPLAY_NAME)";
 				INFOPLIST_KEY_LSUIElement = NO;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -272,9 +273,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = local.slate.app;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SLATE_BUNDLE_IDENTIFIER)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
+				SLATE_BUNDLE_IDENTIFIER = local.slate.app.debug;
+				SLATE_DISPLAY_NAME = "Slate Debug";
+				SLATE_URL_SCHEME = "slate-debug";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;

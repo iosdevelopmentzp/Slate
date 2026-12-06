@@ -98,6 +98,7 @@ Slate.xcodeproj                  app target Slate, links SlateComposition
 Slate/
   SlateApp.swift                 @main, Settings { EmptyView() }, @NSApplicationDelegateAdaptor(AppContainer.self)
 Config/Slate-Info.plist          CFBundleURLTypes (slate) and NSServices (Add to Slate); merged with the generated Info.plist
+Config/Slate-Debug-Info.plist    the Debug build: CFBundleURLTypes ($(SLATE_URL_SCHEME), slate-debug), no NSServices
   Assets.xcassets
   Slate.entitlements             empty
 Packages/SlateKit/
@@ -259,7 +260,7 @@ The code has twenty-four ports: `keyValues`, `files`, `index`, `builder`, `watch
 | `TitlePolicy` | `titlePattern` rendering, split `ABC-123 Title` into ticket and title using the tracker regex |
 | `WikilinkPolicy` | `targets(in:)`, `parse(_:)`, `rewrite(_:from:to:)`, `resolve(_:candidates:from:)` |
 | `MarkdownText` | prose lines of a body (fences skipped, line numbers kept, inline code ranges) for the line-based policies |
-| `TagPolicy`, `CompletionPolicy`, `SearchMatchPolicy`, `SearchHighlightPolicy`, `IndexFactsPolicy`, `VaultIdentityPolicy` | inline and merged tags; note name and tag completion; in-memory matching and ranking for the spy, the mock and the CLI fallback; match ranges and the title score; the index facts of a note without swift-markdown; the vault id |
+| `TagPolicy`, `CompletionPolicy`, `SearchMatchPolicy`, `SearchHighlightPolicy`, `IndexFactsPolicy`, `VaultIdentityPolicy`, `AppBuildPolicy` | inline and merged tags; note name and tag completion; in-memory matching and ranking for the spy, the mock and the CLI fallback; match ranges and the title score; the index facts of a note without swift-markdown; the vault id; which build is the installed app (ADR 0031 point 13) |
 | `TodoLinePolicy` | `parse(line) -> TodoItem?`, `toggle(line) -> String`, `cycle(line) -> String` |
 | `SectionAppendPolicy` | `append(text, toSection:, in body:) -> String` per `STORAGE-FORMAT.md` 4 |
 | `DailyPolicy` | `stem(for date)`, `logLine(time, text)`, `carryOver(from previousBody) -> [String]` |
@@ -453,7 +454,8 @@ As DevHub: `<Row>Model` is a plain struct with display strings, `Tint`, icon nam
 | `PresentationAssembly(ports:useCases:kv:…)` | Presentation | builds shared objects and stores in dependency order |
 | `PresentationAssembly.preview()` | Presentation | mocks for previews |
 | `AppWindows(assembly:)` | Presentation | the main window, Settings, the Quick note panel and the menu bar icon |
-| `AppContainer` (app delegate) | Composition | `applicationDidFinishLaunching` launches; `application(_:open:)` takes URLs (queued until the windows exist); `applicationWillTerminate` runs the quit job. M1: reads `vault.path` from `UserDefaults`; without it shows `FirstLaunchWindow` (default `~/Documents/Slate`, Choose…, Start). Then runs `VaultBootstrap`, builds `Ports.live`, `UseCases`, `PresentationAssembly`, `AppWindows`, writes the default config and templates, and starts the change feed. On `willTerminate` (a selector observer, so it runs on the main actor) it runs `pendingSave()` off the main actor and waits up to 3 s. Later: `ShellRunner`, hotkeys (`KeyboardShortcuts`), `ServicesProvider`, `LoginItem`, `handle(urls:)` |
+| `AppContainer` (app delegate) | Composition | `applicationDidFinishLaunching` launches; `application(_:open:)` takes URLs (queued until the windows exist); `applicationWillTerminate` runs the quit job. M1: reads `vault.path` from `UserDefaults`; without it shows `FirstLaunchWindow` (default `~/Documents/Slate`, or `~/Slate Debug` for a build that is not the installed app; Choose…, Start). Then runs `VaultBootstrap`, builds `Ports.live`, `UseCases`, `PresentationAssembly`, `AppWindows`, writes the default config and templates, and starts the change feed. On `willTerminate` (a selector observer, so it runs on the main actor) it runs `pendingSave()` off the main actor and waits up to 3 s. Later: `ShellRunner`, hotkeys (`KeyboardShortcuts`), `ServicesProvider`, `LoginItem`, `handle(urls:)` |
+| `AppBuildPolicy` | Domain (ADR 0031 point 13) | a build is the installed app only with the bundle id `local.slate.app`. `AppContainer` asks it once (`Bundle.main.bundleIdentifier`). Every other build (Debug `local.slate.app.debug`, the picture copy `local.slate.app.shots`): its own support folder `~/Library/Application Support/Slate Debug/<vault-id>/` (`VaultSupportFolder.url(for:build:)`), no `ServicesProvider`, no update check and no default global shortcuts (`PresentationAssembly.start(build:)`), and `~/Slate Debug` as the proposed notes folder. `commandURL(_:)` turns the build's own scheme (`slate-debug://`) into `slate://` before `URLCommandParser` |
 | `URLCommandParser` | Domain (M6: pure, shared with the CLI and tested in `SlateDomainTests`) | `URL` → `URLCommand` enum (`new`, `open`, `append`, `capture`, `search`); rejects anything else, and folder names with `/`, a leading `.` or `_` |
 | URL handling | Composition, Presentation | `AppContainer.application(_:open:)` parses and passes the command to `AppWindows.handle(_:)`, which shows the panel and calls `NoteListStore.create/open/append`, `SearchStore` or the capture panel |
 | `ServicesProvider` | Composition | `@objc addToSlate(_:userData:error:)` → `AppWindows.addFromService` → `CaptureStore.addFromService` → `QuickCaptureUseCase` |
@@ -540,11 +542,14 @@ Must exist by the end of the milestone that introduces the type (`ROADMAP.md`):
 |---|---|
 | `Scripts/build.sh [Debug\|Release]` | `check-layers.sh`, then `xcodebuild -quiet` into `DerivedData/`; prints `layers: ok` and the `.app` path |
 | `Scripts/test.sh [--skip integration] [--filter Suite]` | `swift test -q` in the package |
-| `Scripts/run.sh` | Debug build, `quit.sh`, open |
+| `Scripts/run.sh` | Debug build (`local.slate.app.debug`), `quit.sh`, then starts the binary directly (not `open`, `PLAYBOOK.md` section 14); refuses a build with another bundle id |
 | `Scripts/install.sh` | Release build (in `DerivedData/Install` and `DerivedData/InstallCLI`) to `/Applications/Slate.app`, the `slate` CLI to `~/.local/bin/slate` |
-| `Scripts/quit.sh` | asks Slate to quit so it saves the open note; `pkill` after 10 seconds |
+| `Scripts/quit.sh [app]` | finds the Debug build by the path of its binary, checks its bundle id, asks it to quit so it saves the open note, `kill` after 10 seconds. Never the installed Slate |
 | `Scripts/update.sh` | started detached by the app (`GitAppUpdater.start`): one at a time (`update.lock` with its pid), fetches and resets the build clone to `origin/main`, runs `install.sh` from it; `update-status.sh` writes `status.json` (phase, start time, commit, message) for the app (ADR 0023) |
 | `Scripts/generate-vault.sh <folder> <count>` | writes `<count>` sample notes with headers, tags, todos, code and images for performance checks |
+| `Scripts/ui-vault.sh <folder>` | writes the sample notes folder of the UI pictures: about 60 notes with fixed ids, dates set back from now, sub-folders, a project with tasks in every status, tables, a diagram, pictures, files, every callout kind, the Trash |
+| `Scripts/ui-shots.sh <out> [scene…]` | builds the picture copy (`local.slate.app.shots`, `DerivedData/shots`), runs each scene of `Scripts/ui-scenes/` over a fresh sample folder with its own home folder, and writes the pictures of `docs/ui-redesign-plan.md` appendix D; `ok` or `FAIL` per picture (`PLAYBOOK.md` section 15) |
+| `Scripts/ui-drive.swift` | the helper of `ui-shots.sh`: Accessibility presses, window lists, ScreenCaptureKit captures, grey bars over a path |
 | `Scripts/check-layers.sh` | the rules below |
 
 `check-layers.sh` checks what the compiler cannot:

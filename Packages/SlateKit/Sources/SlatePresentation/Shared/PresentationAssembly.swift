@@ -1,4 +1,5 @@
 import Foundation
+import KeyboardShortcuts
 import SlateDomain
 import SlateUI
 
@@ -143,10 +144,13 @@ package final class PresentationAssembly {
         )
     }
 
-    package func start() {
+    package func start(build: AppBuildPolicy) {
         feed.start()
         history.start()
-        updates.start()
+        if build.isInstalledApp {
+            KeyboardShortcuts.Name.setInstalledDefaults()
+            updates.start()
+        }
         Task {
             await vault.refresh()
         }

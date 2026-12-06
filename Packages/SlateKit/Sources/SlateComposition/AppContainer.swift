@@ -7,6 +7,7 @@ import SlatePresentation
 @MainActor
 public final class AppContainer: NSObject, NSApplicationDelegate {
     private let keyValues: UserDefaultsKeyValueStore
+    private let build = AppBuildPolicy(bundleIdentifier: Bundle.main.bundleIdentifier)
     private let activity = ActivityLog()
     private let firstLaunch = FirstLaunchWindow()
     private var assembly: PresentationAssembly?
@@ -49,9 +50,11 @@ public final class AppContainer: NSObject, NSApplicationDelegate {
             guard let self else { return }
             windows?.addFromService(text)
         }
-        self.services = services
-        NSApp.servicesProvider = services
-        NSUpdateDynamicServices()
+        if build.isInstalledApp {
+            self.services = services
+            NSApp.servicesProvider = services
+            NSUpdateDynamicServices()
+        }
         if let stored = keyValues.string(forKey: Keys.vaultPath), FileManager.default.fileExists(atPath: stored) {
             open(URL(fileURLWithPath: stored, isDirectory: true))
         } else {
@@ -60,8 +63,9 @@ public final class AppContainer: NSObject, NSApplicationDelegate {
     }
 
     private func showFirstLaunch(problem: String? = nil) {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSHomeDirectory())
-        firstLaunch.show(defaultFolder: documents.appendingPathComponent("Slate", isDirectory: true), problem: problem) { [weak self] folder in
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? home
+        firstLaunch.show(defaultFolder: build.defaultVaultFolder(home: home, documents: documents), problem: problem) { [weak self] folder in
             guard let self else { return }
             open(folder)
         }
@@ -77,7 +81,7 @@ public final class AppContainer: NSObject, NSApplicationDelegate {
         }
         let ports: Ports
         do {
-            ports = try Ports.live(root: vault, support: VaultSupportFolder.url(for: vault), keyValues: keyValues, recorder: ActivityRecorder(log: activity))
+            ports = try Ports.live(root: vault, support: VaultSupportFolder.url(for: vault, build: build), keyValues: keyValues, recorder: ActivityRecorder(log: activity))
         } catch {
             showFirstLaunch(problem: "Slate cannot prepare its search data for this folder. \(error.localizedDescription)")
             return
@@ -101,7 +105,7 @@ public final class AppContainer: NSObject, NSApplicationDelegate {
         Task {
             try? await ports.config.ensureDefaults()
             try? await useCases.agentGuide.execute()
-            assembly.start()
+            assembly.start(build: build)
         }
     }
 
@@ -122,7 +126,7 @@ public final class AppContainer: NSObject, NSApplicationDelegate {
             pendingURLs.append(url)
             return
         }
-        guard let command = URLCommandParser.parse(url) else { return }
+        guard let command = AppBuildPolicy.commandURL(url).flatMap(URLCommandParser.parse) else { return }
         windows.handle(command)
     }
 

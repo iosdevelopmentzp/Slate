@@ -65,9 +65,15 @@ The owner takes these on a real screen and puts them in `docs/screenshots/`.
 ```sh
 Scripts/build.sh      # layer check, then xcodebuild; prints the .app path
 Scripts/test.sh       # swift test on Packages/SlateKit
-Scripts/run.sh        # build, quit the running app, open the new one
+Scripts/run.sh        # Debug build "Slate Debug": quit the running Debug build, start the new one
+Scripts/quit.sh       # quit the Debug build only
 Scripts/install.sh    # Release build to /Applications and the slate CLI to ~/.local/bin
+Scripts/ui-shots.sh <out folder> [scene…]   # pictures of the UI over a sample notes folder
 ```
+
+The Debug build has its own bundle id (`local.slate.app.debug`), so it runs next to the installed Slate and never touches it: it has its own settings, its own index and history in `~/Library/Application Support/Slate Debug/`, no update check, no global shortcuts until you set them, and the `slate-debug://` scheme instead of `slate://`. At its first launch it asks for a notes folder and proposes `~/Slate Debug`. Check a change for real on the Release build (`Scripts/install.sh`).
+
+`Scripts/ui-shots.sh` builds one more copy (`local.slate.app.shots`), writes a sample notes folder with `Scripts/ui-vault.sh`, and takes the pictures of every scene in `Scripts/ui-scenes/`. It moves the pointer and takes the keyboard focus for about 10 minutes, and refuses to run on a locked screen. See `docs/PLAYBOOK.md` section 15.
 
 Run `Scripts/install.sh` once. It also makes a separate clone of the repository in `~/Library/Application Support/Slate/source` and writes which commit is installed. From then on Slate checks the pushed `main` every 5 minutes. When there are new commits, the sidebar shows "Update available"; a click lists the changes and Update Now builds the new version from that clone, shows the step and the time, then closes Slate for a few seconds to install it and opens it again. Slate → Check for Updates checks at once. The update writes `~/Library/Application Support/Slate/update/update.log`.
 
@@ -80,7 +86,7 @@ ln -s "$PWD/Skills/slate-task" ~/.claude/skills/slate-task
 
 The first line gives Claude Code the Slate tools in every folder. The second adds the `slate-task` skill: in a repository linked to a Slate project (Link Repository…), the agent finds its task at the start of a session, keeps Overview, Status, Key facts, Questions, Plan and Log in the task note, rewrites Status and logs what is done at the end. The skill stays in this repository, so a change to it works in the next session. To use the tools without a question on each call, add `"mcp__slate"` to `permissions.allow` in `~/.claude/settings.json`.
 
-You need Xcode with the macOS 26.4 SDK. You do not need a developer account: the app is signed to run on this Mac only. After `Scripts/run.sh` the Slate window opens, with an icon in the Dock and a note icon in the menu bar. The close button hides the window; the Dock icon, the menu bar icon or `⌥⌘N` brings it back to the desktop you are on. To see the first launch window again, run `defaults delete local.slate.app vault.path`.
+You need Xcode with the macOS 26.4 SDK. You do not need a developer account: the app is signed to run on this Mac only. After `Scripts/install.sh` the Slate window opens, with an icon in the Dock and a note icon in the menu bar. The close button hides the window; the Dock icon, the menu bar icon or `⌥⌘N` brings it back to the desktop you are on. To see the first launch window of the Debug build again, run `defaults delete local.slate.app.debug vault.path`.
 
 ## Read in this order
 
