@@ -12,7 +12,6 @@ final class WindowLayout {
     static let defaultSidebarWidth: CGFloat = 220
     static let listWidths: ClosedRange<CGFloat> = 260...420
     static let defaultListWidth: CGFloat = 320
-    static let trafficLightsWidth: CGFloat = 80
     static let windowAutosaveName = "SlateMainWindow"
     static let screenInset: CGFloat = 12
 
@@ -30,24 +29,26 @@ final class WindowLayout {
         }
     }
 
-    var listWidth: CGFloat {
+    private(set) var listWidth: CGFloat
+    private(set) var sidebarWidth: CGFloat
+
+    private(set) var prefersSidebar: Bool {
         didSet {
-            guard listWidth != oldValue else { return }
-            store.set(Int(listWidth), forKey: Keys.listWidth)
+            guard prefersSidebar != oldValue else { return }
+            store.set(prefersSidebar ? "shown" : "hidden", forKey: Keys.sidebar)
         }
     }
 
-    var sidebarWidth: CGFloat {
-        didSet {
-            guard sidebarWidth != oldValue else { return }
-            store.set(Int(sidebarWidth), forKey: Keys.sidebarWidth)
-        }
-    }
+    private(set) var isNarrow = false
+    private var showsSidebarWhenNarrow = false
 
     var showsSidebar: Bool {
-        didSet {
-            guard showsSidebar != oldValue else { return }
-            store.set(showsSidebar ? "shown" : "hidden", forKey: Keys.sidebar)
+        get {
+            prefersSidebar && (isNarrow == false || showsSidebarWhenNarrow)
+        }
+        set {
+            prefersSidebar = newValue
+            showsSidebarWhenNarrow = newValue && isNarrow
         }
     }
 
@@ -74,9 +75,45 @@ final class WindowLayout {
         listWidth = storedWidth > 0 ? Self.clampedListWidth(CGFloat(storedWidth)) : Self.defaultListWidth
         let storedSidebarWidth = store.integer(forKey: Keys.sidebarWidth)
         sidebarWidth = storedSidebarWidth > 0 ? Self.clampedSidebarWidth(CGFloat(storedSidebarWidth)) : Self.defaultSidebarWidth
-        showsSidebar = store.string(forKey: Keys.sidebar) != "hidden"
+        prefersSidebar = store.string(forKey: Keys.sidebar) != "hidden"
         showsList = store.string(forKey: Keys.list) != "hidden"
         isWindowOpen = store.string(forKey: Keys.windowOpen) != "hidden"
+    }
+
+    func windowWidthChanged(to width: CGFloat) {
+        let narrow = width < TokenLayout.narrowWindow
+        guard narrow != isNarrow else { return }
+        isNarrow = narrow
+        showsSidebarWhenNarrow = false
+    }
+
+    func width(of column: WindowColumn) -> CGFloat {
+        switch column {
+        case .sidebar: sidebarWidth
+        case .list: listWidth
+        }
+    }
+
+    func resize(_ column: WindowColumn, to proposed: CGFloat) {
+        switch column {
+        case .sidebar: sidebarWidth = Self.clampedSidebarWidth(proposed)
+        case .list: listWidth = Self.clampedListWidth(proposed)
+        }
+    }
+
+    func finishResize(_ column: WindowColumn) {
+        switch column {
+        case .sidebar: store.set(Int(sidebarWidth), forKey: Keys.sidebarWidth)
+        case .list: store.set(Int(listWidth), forKey: Keys.listWidth)
+        }
+    }
+
+    func resetWidth(of column: WindowColumn) {
+        switch column {
+        case .sidebar: resize(.sidebar, to: Self.defaultSidebarWidth)
+        case .list: resize(.list, to: Self.defaultListWidth)
+        }
+        finishResize(column)
     }
 
     static func clampedListWidth(_ proposed: CGFloat) -> CGFloat {

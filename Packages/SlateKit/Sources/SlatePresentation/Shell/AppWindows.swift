@@ -125,7 +125,6 @@ package final class AppWindows: NSObject, NSWindowDelegate {
 
     private func mainMenu() -> NSMenu {
         let noteList = assembly.noteList
-        let updates = assembly.updates
         let search = assembly.search
         let layout = layout
         let spaces = assembly.vault.spaces
@@ -160,7 +159,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         let builder = MainMenuBuilder(
             app: [
                 Command(title: "Settings…", key: ",", modifiers: [.command]) { [weak self] in self?.openSettings() },
-                Command(title: "Check for Updates", key: "", modifiers: []) { Task { await updates.checkNow() } },
+                Command(title: "Check for Updates", key: "", modifiers: []) { [weak self] in self?.assembly.checkForUpdates() },
             ],
             file: [
                 Command(title: "New Note", key: "n", modifiers: [.command]) { Task { await noteList.createNote() } },
@@ -501,11 +500,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         window.setFrameAutosaveName(WindowLayout.windowAutosaveName)
         window.onCancel = { [weak self] in
             guard let self else { return }
-            guard assembly.search.isActive == false else {
-                assembly.search.clear()
-                return
-            }
-            assembly.noteList.showParent()
+            assembly.cancelInWindow()
         }
         return window
     }

@@ -151,7 +151,7 @@ Packages/SlateKit/
     SlatePresentation/
       Shared/                    Surface, ListSource, Navigator, ActivityLog, ActivityRecorder (CommandRecording → ActivityLog), Toaster (+ ToastAction for Undo), PasteboardWriter, PasteboardReader, WindowLayout, TextFocus, NoteDragPayload, RefreshTask, VaultChangeFeed, NoteLookup, PresentationAssembly (+Preview), View+Inject, View+PreviewEnvironment
       Shared/Events/             AppEvent, AppEvents, SubscriptionToken
-      Shell/                     AppWindows (status item, panel, window, capture panel), MenuBarPanel, CapturePanel, MainMenuBuilder, MenuTarget, MainMenuKeeper, FirstLaunchWindow, FirstLaunchView, RootView, SidebarView, ColumnResizer, drag and resize
+      Shell/                     AppWindows (status item, window, capture panel), MainWindow, CapturePanel, MainMenuBuilder, MenuTarget, MainMenuKeeper, FirstLaunchWindow, FirstLaunchView, RootView and the Shell* views of the frame (columns, page toolbar, toast, shortcuts), PanelToggles (window controls), SidebarView, ColumnResizer
       Features/Vault/            VaultStore, Models/ (FolderRowModel, FolderRowMapper, FolderTreeMapper, FolderNode, FolderEdit, FolderIcon, FolderTint), Views/ (FolderRow, FolderNameField, FolderMenu, FolderDeleteConfirmation)
       Features/NoteList/         NoteListStore, Models/ (NoteRowModel, NoteRowMapper, NoteRowActions, TrashRowModel, TrashRowMapper), Views/ (NoteListColumn, NoteListView, NoteCard, NoteRowMenu, TrashListView, TrashRow)
       Features/Editor/           EditorStore (+Attachments, +Journal), Models/ (SaveState, BodyFocus, MarkdownInsertion, FormatBarMapper, FormatButtonModel, FormatStyleModel), Views/ (EditorView, FormatBar, FormatButton, ConflictBanner, RecoveryBanner)
@@ -441,7 +441,18 @@ As DevHub: `<Row>Model` is a plain struct with display strings, `Tint`, icon nam
 
 ### 7.4 Windows
 
-`AppWindows` owns: the status item, the panel (`NSPanel` per `PLAYBOOK.md` section 1), the main windows (`NSWindow`, autosave frame name per window index), the capture panel (non-activating `NSPanel`, `PLAYBOOK.md` section 2), floating note windows (P1). All host `RootView().inject(assembly)` with an environment `Surface` value (`.panel`, `.window`, `.capture`, `.floating(NoteID)`).
+`AppWindows` owns: the status item, the one main window (`MainWindow`, an `NSWindow` with the autosave frame name `SlateMainWindow`; the close button hides it, ADR 0016), the capture panel (non-activating `NSPanel`, `PLAYBOOK.md` section 2) and the Settings window. The main window hosts `RootView().inject(assembly)`.
+
+The frame of the main window (ADR 0031, phase `P2`):
+
+- `MainWindow` has an empty `NSToolbar` with the style `.unifiedCompact` and a transparent title bar, so the window buttons sit in the top line of the content. `RootView` ignores the safe area: the content starts at the top edge of the window.
+- `RootView` reads only `WindowLayout`. It is split into small views that each read one store: `ShellColumns` (the columns), `ShellShortcuts` and `ShellSpaceShortcuts` (the hidden key buttons), `ShellObservers` (the `onChange` handlers that open a note or a file), `ShellHints`, and `ShellToast` (reads `Toaster`, bottom centre of the page column).
+- `ShellColumns` places the sidebar, the list and the page in a `ZStack` by offset (`ShellColumnGeometry`). A column shows and hides with `TokenMotion.layout`; the page keeps its old width during the motion and gets its new width once, when the motion ends, so the note text wraps once. The list stays in the view tree when hidden (the search field and its keys live in it); the sidebar leaves the tree with a move transition.
+- `PanelToggles` is the window controls: the folders button and the list button at two fixed places after the window buttons (`TokenLayout.windowButtons`). The toolbar of the first visible column leaves room for them through the environment value `shellToolbarInset` (`ShellColumnGeometry.toolbarInset(at:)`).
+- Every column starts with a 44 pt `BlockToolbar`: the sidebar (`SidebarView.topBar`), the list (`NoteListColumn`) and the page (`ShellPageToolbar`: Back and Forward in `ShellHistoryButtons`, the path in `NoteLocationBar`, a slot on the right that `EditorView` and `FileViewerView` fill). A double click on a toolbar zooms the window (`zoomsWindowOnDoubleClick()`).
+- `ColumnResizer` shows a thin line on hover, sets the cursor with `pointerStyle(.columnResize)` and calls `WindowLayout.resize(_:to:)` per drag step and `finishResize(_:)` at the end, which is the only write to the settings.
+- `WindowLayout` keeps the user's choice for the sidebar (`prefersSidebar`, saved) apart from the narrow rule (`isNarrow`, not saved): under `TokenLayout.narrowWindow` (900 pt) the sidebar hides by itself. `showsSidebar` is the visible state; setting it records the user's choice.
+- Esc in the main window calls `PresentationAssembly.cancelInWindow()`: it clears an active search and does nothing else.
 
 ### 7.5 Tokens and Theme
 

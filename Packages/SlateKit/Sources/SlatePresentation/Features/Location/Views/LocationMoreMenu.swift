@@ -13,10 +13,10 @@ struct LocationMoreMenu: View {
             }
         } label: {
             Text("…")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
-                .frame(height: IconButton.side)
+                .font(TokenFont.secondary)
+                .foregroundStyle(TokenColor.textSecondary)
+                .padding(.horizontal, TokenSpacing.xs)
+                .frame(height: TokenLayout.controlSmall)
                 .contentShape(Rectangle())
         }
         .menuStyle(.button)
@@ -31,13 +31,13 @@ struct LocationMoreMenu: View {
 #Preview("Light") {
     LocationMoreMenu(hidden: NoteLocationModel.preview.segments, onReveal: { _ in })
         .padding(12)
-        .background(Theme.surface)
+        .background(TokenColor.page)
         .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
     LocationMoreMenu(hidden: NoteLocationModel.preview.segments, onReveal: { _ in })
         .padding(12)
-        .background(Theme.surface)
+        .background(TokenColor.page)
         .preferredColorScheme(.dark)
 }

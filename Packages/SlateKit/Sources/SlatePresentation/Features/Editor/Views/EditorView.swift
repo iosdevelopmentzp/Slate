@@ -22,6 +22,17 @@ struct EditorView: View {
     static let sidePadding: CGFloat = 24
 
     var body: some View {
+        VStack(spacing: 0) {
+            ShellPageToolbar {
+                saveIndicator
+            }
+            page
+        }
+        .background(Theme.surface)
+    }
+
+    @ViewBuilder
+    private var page: some View {
         if let document = editor.document {
             VStack(alignment: .leading, spacing: 0) {
                 if editor.hasConflict {
@@ -90,9 +101,6 @@ struct EditorView: View {
                 .padding(.horizontal, Self.sidePadding - 4 - RichTextEditorView.sideMargin)
                 .frame(maxWidth: columnWidth)
                 .frame(maxWidth: .infinity)
-            }
-            .overlay(alignment: .topTrailing) {
-                saveIndicator
             }
             .animation(Theme.hoverAnimation, value: editor.hasConflict)
             .animation(Theme.hoverAnimation, value: editor.recovered)
@@ -165,7 +173,7 @@ struct EditorView: View {
             }
         }
         .padding(.horizontal, Self.sidePadding)
-        .padding(.top, 28)
+        .padding(.top, TokenSpacing.m)
         .padding(.bottom, 8)
     }
 

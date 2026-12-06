@@ -42,4 +42,39 @@ import Testing
         #expect(assembly.updates.state == .idle)
         assembly.stop()
     }
+
+    @Test func anotherBuildSaysItDoesNotCheckForUpdates() async {
+        let assembly = makeAssembly()
+        assembly.start(build: debug)
+
+        assembly.checkForUpdates()
+
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        #expect(spies.updater.checks == 0)
+        #expect(assembly.toaster.text == "This build does not check for updates.")
+        assembly.stop()
+    }
+
+    @Test func escapeClearsAnActiveSearch() {
+        let assembly = makeAssembly()
+        assembly.search.query = "plan"
+        #expect(assembly.search.isActive)
+
+        assembly.cancelInWindow()
+
+        #expect(assembly.search.isActive == false)
+    }
+
+    @Test func escapeWithoutASearchKeepsTheFolder() {
+        let assembly = makeAssembly()
+        let folder = FolderPath(rawValue: "Work/iOS")
+        assembly.noteList.show(.showing(folder))
+        let source = assembly.noteList.source
+
+        assembly.cancelInWindow()
+
+        #expect(assembly.noteList.source == source)
+    }
 }

@@ -7,7 +7,18 @@ description: "How Slate's menu bar item, panel and window work: NSStatusItem plu
 
 > ADR 0016: the panel is gone. Slate has one `MainWindow` (`NSWindow` with `.moveToActiveSpace`), a Dock icon (`LSUIElement = NO`), a close button that hides the window (`windowShouldClose` returns `false`), and `applicationShouldHandleReopen` in `AppContainer`. `Surface`, `MenuBarPanel`, `ResizeGrip` and `openAsWindow` no longer exist. The sections below about the panel are history; the parts about hot keys, appearance, hints and the Quick note panel still apply.
 
-Matches the code of phase 2 (S2 to S4). Hot keys, the capture panel and the login item follow `docs/PLAYBOOK.md` sections 1 to 3.
+Matches the code of phase 2 (S2 to S4), with the frame of the window from phase `P2` of ADR 0031 (below). Hot keys, the capture panel and the login item follow `docs/PLAYBOOK.md` sections 1 to 3.
+
+## The frame of the window (ADR 0031, phase `P2`)
+
+- One 44 pt line of controls is the title bar. `MainWindow` has an empty `NSToolbar` (`.unifiedCompact`, `titlebarSeparatorStyle = .none`, transparent title bar), so the window buttons sit at x 12, centred 20 pt from the top. `RootView` ignores the safe area. Do not move the window buttons by hand: AppKit lays them out again on every resize and after the hosting view's first layout (`PLAYBOOK.md` section 14).
+- `RootView` reads only `WindowLayout`; the small `Shell*` views read one store each (`docs/ARCHITECTURE.md` 7.4). Add a key button to `ShellShortcuts`, an `onChange` to `ShellObservers`.
+- Window controls: `PanelToggles` holds the folders button (`sidebar.left`) and the list button (`rectangle.split.3x1`) at two fixed places after the window buttons. The first visible column starts its toolbar after `TokenLayout.windowControls`; it reads the room from `@Environment(\.shellToolbarInset)` and puts a `Spacer` of that width first in the leading part of its `BlockToolbar`, so the drag area stays behind it.
+- Columns move by offset and opacity (`ShellColumns`, `ShellColumnGeometry`) with `TokenMotion.layout`. The page keeps its width during the motion and takes the new width once at the end. Never animate a column width: the note text would wrap on every frame (`WIN-5`).
+- The page toolbar is `ShellPageToolbar { trailing }`: Back, Forward and the path on the left, the slot on the right. `EditorView` puts the saved state in the slot; `P8` adds the note buttons.
+- `WindowLayout.showsSidebar` is the visible state: the user's saved choice (`prefersSidebar`) and the narrow rule (`isNarrow`, under 900 pt, never saved). Setting `showsSidebar` records the user's choice; in a narrow window the user may show the sidebar again until the window is wide.
+- Column widths: `resize(_:to:)` per drag step, `finishResize(_:)` writes the settings once, `resetWidth(of:)` on double click. The cursor comes from `pointerStyle(.columnResize)`, never `NSCursor.push` and `pop`.
+- The toast is `ShellToast` over the page column: `Toaster.show(_:action:role:)` with the roles `.success`, `.info` (default) and `.error`; Undo shows a line that runs out in five seconds.
 
 ## Why not `MenuBarExtra`
 
@@ -21,11 +32,9 @@ Matches the code of phase 2 (S2 to S4). Hot keys, the capture panel and the logi
 | `MainMenuBuilder`, `MenuTarget`, `MainMenuKeeper` (Shell) | the builder makes the main menu from `Command`s; each item sends `runCommand(_:)` to the `MenuTarget` that `AppWindows` keeps (the item holds it weakly). Never name the action `perform(_:)`: it becomes `performSelector:` (PLAYBOOK section 1). `MainMenuKeeper` sets `NSApp.mainMenu` and sets it again when SwiftUI replaces it after launch |
 | `MenuBarPanel: NSPanel` | borderless, `canBecomeKey` true, `isFloatingPanel`, `level = .statusBar`, `hidesOnDeactivate = false`, `isReleasedWhenClosed = false`, `collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]`, `animationBehavior = .none`, `isMovable = false`, clear background; `RootView` clips itself with a 12 pt rounded rectangle (`Theme.panelRadius`) |
 | `Surface` (Presentation/Shared) | `.panel` or `.window`, in the environment as `\.surface`. Both show the same three columns: sidebar (`⌘0` hides it, remembered), list, note. The panel adds the "Open as window" button and the resize grip; the window has a transparent title bar and the main menu |
-| `WindowLayout` (Presentation/Shared, `@Observable`) | `size` (default 1040 × 680, minimum 820 × 520), `listWidth` (260 to 420, default 320), `showsSidebar`, `panelTopLeft`, `openCount`; `panelFrame(anchor:anchorScreen:)`, `fit(window)`, `resize(to:in:)`, `reset()`; persisted through `KeyValueStore` (`window.size`, `window.panelTopLeft`) |
-| `WindowDragArea` (Shell, `NSViewRepresentable`) | moves the window in `mouseDragged` (`mouseDownCanMoveWindow` false), clamps to the usable area, reports the new top-left on mouse up |
-| `PanelDragArea` (Shell) | `WindowDragArea` behind the sidebar title and the list title; saves `panelTopLeft`; a double-click puts the panel back under the icon. Does nothing in the window |
-| `ResizeGrip` (Shell) | drag changes `layout.size`; double-click resets to the default size |
-| `ColumnResizer` (Shell) | the drag edge between the list and the note; sets `layout.listWidth`; a double-click resets it |
+| `WindowLayout` (Presentation/Shared, `@Observable`) | `size` (default 1040 × 680, minimum 820 × 520), `sidebarWidth` (180 to 300, default 220), `listWidth` (260 to 420, default 320), `showsSidebar` (visible: `prefersSidebar` and the narrow rule), `showsList`, `isWindowOpen`, `openCount`; `windowWidthChanged(to:)`, `resize(_:to:)`, `finishResize(_:)`, `resetWidth(of:)`; persisted through `KeyValueStore` (`window.size`, `window.sidebarWidth`, `window.listWidth`, `window.sidebar`, `window.list`, `window.open`) |
+| `BlockToolbar` (SlateUI) | the 44 pt line of each column; `WindowDragGesture` behind its controls moves the window. `zoomsWindowOnDoubleClick()` (Shell) adds the double click. `WindowDragArea` and `HeaderDragArea` are gone |
+| `ColumnResizer` (Shell) | the edge after the sidebar and after the list: a thin line on hover, `pointerStyle(.columnResize)`, a write to the settings only when the drag ends; a double-click resets the width |
 | `WindowFrame` (Shell, modifier) | panel: fixed `frame(width:height:)` from `layout.size`; window: `frame(minWidth:idealWidth:maxWidth:…)` |
 | `HostWindowReader` (SlateUI) | gives a view its `NSWindow` |
 
@@ -47,7 +56,7 @@ Matches the code of phase 2 (S2 to S4). Hot keys, the capture panel and the logi
 
 ## Window
 
-`NSWindow` with `[.titled, .closable, .miniaturizable, .resizable]`, normal level, `isReleasedWhenClosed = false`, `contentMinSize = WindowLayout.minimumSize`, `setFrameAutosaveName(WindowLayout.windowAutosaveName)` (`"SlateMainWindow"`). `NSHostingController.sizingOptions = [.minSize]`.
+`MainWindow` (`NSWindow`) with `[.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]`, an empty `.unifiedCompact` toolbar, normal level, `isReleasedWhenClosed = false`, `contentMinSize = WindowLayout.minimumSize`, `setFrameAutosaveName(WindowLayout.windowAutosaveName)` (`"SlateMainWindow"`). `NSHostingController.sizingOptions = [.minSize]`.
 
 ## Appearance
 

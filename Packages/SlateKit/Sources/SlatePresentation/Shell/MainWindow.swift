@@ -18,6 +18,9 @@ final class MainWindow: NSWindow {
         title = "Slate"
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
+        titlebarSeparatorStyle = .none
+        toolbar = NSToolbar(identifier: "SlateMainWindow")
+        toolbarStyle = .unifiedCompact
         isReleasedWhenClosed = false
         contentMinSize = WindowLayout.minimumSize
         collectionBehavior.insert(.moveToActiveSpace)

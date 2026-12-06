@@ -17,12 +17,12 @@ struct LocationPath: View {
     }
 
     private func row(_ items: [LocationItem]) -> some View {
-        HStack(spacing: 1) {
+        HStack(spacing: TokenSpacing.xxs) {
             ForEach(Array(items.enumerated()), id: \.element.id) { position, item in
                 if position > 0 {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.tertiary)
+                        .font(TokenFont.tag)
+                        .foregroundStyle(TokenColor.textTertiary)
                 }
                 switch item {
                 case .folder(let segment):
@@ -39,7 +39,7 @@ struct LocationPath: View {
     LocationPath(model: .preview, actions: .none)
         .frame(width: 360, alignment: .leading)
         .padding(12)
-        .background(Theme.surface)
+        .background(TokenColor.page)
         .preferredColorScheme(.light)
 }
 
@@ -47,6 +47,6 @@ struct LocationPath: View {
     LocationPath(model: .preview, actions: .none)
         .frame(width: 160, alignment: .leading)
         .padding(12)
-        .background(Theme.surface)
+        .background(TokenColor.page)
         .preferredColorScheme(.dark)
 }

@@ -27,6 +27,7 @@ package final class PresentationAssembly {
     let versions: VersionsStore
     let backlinks: BacklinksStore
     let assistant: AssistantStore
+    private var build = AppBuildPolicy.installed
 
     package init(ports: Ports, useCases: UseCases, activity: ActivityLog, vaultRoot: URL) {
         events = AppEvents()
@@ -145,6 +146,7 @@ package final class PresentationAssembly {
     }
 
     package func start(build: AppBuildPolicy) {
+        self.build = build
         feed.start()
         history.start()
         if build.isInstalledApp {
@@ -154,6 +156,19 @@ package final class PresentationAssembly {
         Task {
             await vault.refresh()
         }
+    }
+
+    func checkForUpdates() {
+        guard build.isInstalledApp else {
+            toaster.show("This build does not check for updates.")
+            return
+        }
+        Task { await updates.checkNow() }
+    }
+
+    func cancelInWindow() {
+        guard search.isActive else { return }
+        search.clear()
     }
 
     package func stop() {

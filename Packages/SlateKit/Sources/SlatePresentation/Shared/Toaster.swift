@@ -1,5 +1,6 @@
 import Observation
 import SlateDomain
+import SlateUI
 
 @MainActor
 @Observable
@@ -10,6 +11,8 @@ final class Toaster {
     @ObservationIgnored private let write: (String) -> Void
 
     private(set) var text: String?
+    private(set) var role: ToastRole = .info
+    private(set) var serial = 0
     @ObservationIgnored private(set) var action: ToastAction?
 
     @ObservationIgnored private var hideTask: Task<Void, Never>?
@@ -22,16 +25,22 @@ final class Toaster {
         text == nil ? nil : action?.title
     }
 
-    func copy(_ value: String, label: String) {
-        write(value)
-        show("\(label) copied")
+    var countdown: Duration? {
+        actionTitle == nil ? nil : Self.undoDuration
     }
 
-    func show(_ message: String, action: ToastAction? = nil) {
+    func copy(_ value: String, label: String) {
+        write(value)
+        show("\(label) copied", role: .success)
+    }
+
+    func show(_ message: String, action: ToastAction? = nil, role: ToastRole = .info) {
         hideTask?.cancel()
         self.action = action
+        self.role = role
+        serial += 1
         text = message
-        let duration = action == nil ? Self.duration : Self.undoDuration
+        let duration = Self.lifetime(hasAction: action != nil)
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: duration)
             guard Task.isCancelled == false else { return }
@@ -50,5 +59,9 @@ final class Toaster {
         hideTask?.cancel()
         action = nil
         text = nil
+    }
+
+    static func lifetime(hasAction: Bool) -> Duration {
+        hasAction ? undoDuration : duration
     }
 }

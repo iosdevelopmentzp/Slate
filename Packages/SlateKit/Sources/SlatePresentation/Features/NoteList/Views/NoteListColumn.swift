@@ -7,6 +7,7 @@ struct NoteListColumn: View {
     @Environment(SearchStore.self) private var search
     @Environment(WindowLayout.self) private var layout
     @Environment(EditorStore.self) private var editor
+    @Environment(\.shellToolbarInset) private var toolbarInset
     @FocusState private var isSearchFocused: Bool
     @State private var showsChanges = false
 
@@ -14,48 +15,48 @@ struct NoteListColumn: View {
         @Bindable var store = store
         @Bindable var search = search
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                if layout.showsSidebar == false {
-                    IconButton(systemImage: "sidebar.left", help: "Show the folders (⌘0)") { layout.showsSidebar = true }
-                        .accessibilityLabel("Show the folders")
-                }
-                if case .folder(let folder) = store.source, let parent = folder.parent {
-                    IconButton(systemImage: "chevron.left", help: "Back to \(parent.name)") {
-                        search.clear()
-                        store.show(.showing(parent))
+            BlockToolbar {
+                HStack(spacing: TokenSpacing.xs) {
+                    Spacer(minLength: 0)
+                        .frame(width: toolbarInset)
+                    if case .folder(let folder) = store.source, let parent = folder.parent {
+                        BlockIconButton(systemImage: "chevron.left", hint: "Back to \(parent.name)") {
+                            search.clear()
+                            store.show(.showing(parent))
+                        }
                     }
-                    .accessibilityLabel("Back to \(parent.name)")
                 }
+            } center: {
                 Text(title)
                     .font(.title2.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .hintWhenTruncated(title)
-                Spacer(minLength: 8)
-                if store.source != .trash {
-                    sortMenu
-                }
-                if let folder = store.source.folder {
-                    IconButton(systemImage: "clock.arrow.circlepath", help: "Changes in this folder") {
-                        showsChanges.toggle()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } trailing: {
+                HStack(spacing: TokenSpacing.m) {
+                    if store.source != .trash {
+                        sortMenu
                     }
-                    .popover(isPresented: $showsChanges, arrowEdge: .bottom) {
-                        ChangesView(folder: folder) { path in
-                            showsChanges = false
-                            store.open(path)
+                    if let folder = store.source.folder {
+                        IconButton(systemImage: "clock.arrow.circlepath", help: "Changes in this folder") {
+                            showsChanges.toggle()
                         }
+                        .popover(isPresented: $showsChanges, arrowEdge: .bottom) {
+                            ChangesView(folder: folder) { path in
+                                showsChanges = false
+                                store.open(path)
+                            }
+                        }
+                        .accessibilityLabel("Changes")
                     }
-                    .accessibilityLabel("Changes")
+                    RoundButton(systemImage: "plus", help: "New note (⌘N)", isProminent: true) {
+                        Task { await store.createNote() }
+                    }
+                    .disabled(store.source == .trash)
                 }
-                RoundButton(systemImage: "plus", help: "New note (⌘N)", isProminent: true) {
-                    Task { await store.createNote() }
-                }
-                .disabled(store.source == .trash)
             }
-            .padding(.leading, layout.showsSidebar == false ? WindowLayout.trafficLightsWidth : 16)
-            .padding(.trailing, Theme.columnPadding)
-            .frame(height: 44)
-            .background(HeaderDragArea())
+            .zoomsWindowOnDoubleClick()
             SearchField(prompt: store.source == .trash ? "Search the Trash" : "Search", text: store.source == .trash ? $store.filterText : $search.query, focus: $isSearchFocused)
                 .onSubmit { search.openFirst() }
                 .hint("Search all notes (⌘F, or ⇧⌘F from a note). Enter opens the first result, Esc clears.")

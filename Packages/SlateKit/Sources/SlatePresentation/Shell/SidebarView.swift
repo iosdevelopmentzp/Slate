@@ -10,6 +10,7 @@ struct SidebarView: View {
     @Environment(WindowLayout.self) private var layout
     @Environment(Navigator.self) private var navigator
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.shellToolbarInset) private var toolbarInset
 
     @State private var dropTarget: FolderPath?
     @State private var isProjectDropTarget = false
@@ -29,7 +30,7 @@ struct SidebarView: View {
             newFolderButton
         }
         .frame(maxHeight: .infinity)
-        .background(Theme.base)
+        .background(TokenColor.planeSidebar)
     }
 
     private var folderList: some View {
@@ -193,21 +194,22 @@ struct SidebarView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 4) {
-            Text("Folders")
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Spacer()
-            IconButton(systemImage: "sidebar.left", help: "Hide the folders (⌘0)") { layout.showsSidebar = false }
-                .accessibilityLabel("Hide the folders")
-            IconButton(systemImage: "gearshape", help: "Settings (⌘,)") { openSettings() }
-                .accessibilityLabel("Settings")
+        BlockToolbar {
+            Spacer(minLength: 0)
+                .frame(width: toolbarInset)
+        } center: {
+            ViewThatFits(in: .horizontal) {
+                Text("Folders")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear
+            }
+        } trailing: {
+            BlockIconButton(systemImage: "gearshape", hint: "Settings (⌘,)") { openSettings() }
         }
-        .padding(.leading, WindowLayout.trafficLightsWidth)
-        .padding(.trailing, 10)
-        .frame(height: 44)
-        .background(isTopDropTarget ? Theme.selection.opacity(0.18) : .clear)
-        .background(HeaderDragArea())
+        .zoomsWindowOnDoubleClick()
+        .background(isTopDropTarget ? TokenColor.dropFill : .clear)
         .dropDestination(for: String.self) { items, _ in
             drop(items, on: nil)
         } isTargeted: { isTopDropTarget = $0 }

@@ -1,66 +1,44 @@
-import AppKit
 import SwiftUI
 import SlateUI
 
 struct ColumnResizer: View {
-    enum Column {
-        case sidebar
-        case list
-    }
-
-    let column: Column
+    let column: WindowColumn
 
     @Environment(WindowLayout.self) private var layout
 
     @State private var startWidth: CGFloat?
+    @State private var isHovered = false
 
     var body: some View {
         Color.clear
-            .frame(width: 8)
+            .frame(width: TokenSpacing.m)
             .contentShape(Rectangle())
-            .onHover { isHovered in
-                if isHovered {
-                    NSCursor.resizeLeftRight.push()
-                } else {
-                    NSCursor.pop()
-                }
+            .overlay {
+                TokenColor.separator
+                    .frame(width: TokenSpacing.xxs)
+                    .opacity(isHovered || startWidth != nil ? 1 : 0)
+                    .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
+                    .allowsHitTesting(false)
             }
+            .onHover { isHovered = $0 }
+            .pointerStyle(.columnResize)
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .onChanged { value in
-                        let start = startWidth ?? width
+                        let start = startWidth ?? layout.width(of: column)
                         startWidth = start
-                        width = start + value.translation.width
+                        layout.resize(column, to: start + value.translation.width)
                     }
-                    .onEnded { _ in startWidth = nil }
+                    .onEnded { _ in
+                        startWidth = nil
+                        layout.finishResize(column)
+                    }
             )
             .onTapGesture(count: 2) {
-                width = defaultWidth
+                layout.resetWidth(of: column)
             }
             .hint(hint)
             .accessibilityHidden(true)
-    }
-
-    private var width: CGFloat {
-        get {
-            switch column {
-            case .sidebar: layout.sidebarWidth
-            case .list: layout.listWidth
-            }
-        }
-        nonmutating set {
-            switch column {
-            case .sidebar: layout.sidebarWidth = WindowLayout.clampedSidebarWidth(newValue)
-            case .list: layout.listWidth = WindowLayout.clampedListWidth(newValue)
-            }
-        }
-    }
-
-    private var defaultWidth: CGFloat {
-        switch column {
-        case .sidebar: WindowLayout.defaultSidebarWidth
-        case .list: WindowLayout.defaultListWidth
-        }
     }
 
     private var hint: String {

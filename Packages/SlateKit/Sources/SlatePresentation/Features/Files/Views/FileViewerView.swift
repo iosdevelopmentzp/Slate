@@ -11,6 +11,7 @@ struct FileViewerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            ShellPageToolbar()
             if viewer.hasConflict {
                 ConflictBanner(
                     onKeepMine: { Task { await viewer.keepMine() } },
@@ -64,7 +65,7 @@ struct FileViewerView: View {
             .accessibilityLabel("Versions")
         }
         .padding(.horizontal, EditorView.sidePadding)
-        .padding(.top, 28)
+        .padding(.top, TokenSpacing.m)
         .padding(.bottom, 12)
     }
 
