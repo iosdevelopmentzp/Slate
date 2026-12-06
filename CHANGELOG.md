@@ -211,6 +211,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Note kinds and the New menu, tasks, ticket and branch chips, status, `⌘⇧D`, Today and daily notes (`⌥⌘T`, `⌘[`, `⌘]`), snippets, meetings, tags and tag chips, Insert Template, saved searches, Open TODOs, the palette (`⌘K`), actions, Copy for Slack, Copy as Markdown, Save as HTML and PDF, Float on Top and note windows, the outline, ticket details, the Links and History pages of Settings, the history and push state and the Activity button in the footer. The files and the command line keep working; the code for them is in commit `545e0d6`.
 
 ### Fixed
+- The numbers next to the folders in the sidebar showed 0 until Slate was opened again: the sidebar read them once, before the notes were loaded, and was not told when they arrived. They now follow the notes.
 - A click on a note card, a folder, a file or a search result selects it again, and a note card can be dragged onto a folder again. Since the new list and sidebar, the grey press look took the click and the drag away from the row. VoiceOver can now open a note card and a folder row as a button.
 - A list in a popover no longer gets cut when its rows arrive after the popover opens (for example Versions of a file showed half a row). The list is as tall as its rows, up to 320 pt, and then scrolls.
 - The tests of `MainMenuKeeper` no longer crash a test run at random: it uses `NSApplication.shared`, which is never empty, instead of `NSApp`, which is empty until the app object exists.

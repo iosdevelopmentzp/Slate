@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import SlateDomain
 import SlateMocks
 import SlateTestSupport
@@ -24,6 +25,22 @@ import Testing
         harness.seed("Tasks/Update the text.md", id: "d", type: "task")
         try await harness.index()
         await store.refresh()
+    }
+
+    @Test func aFolderCountShownBeforeTheNotesLoadUpdatesWhenTheyArrive() async throws {
+        let folder = FolderPath(rawValue: "Tasks")
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = store.count(in: folder)
+            _ = store.count(in: SpaceName(rawValue: "Tasks"))
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+
+        try await seed()
+
+        #expect(changed.withLock { $0 })
+        #expect(store.count(in: folder) == 2)
     }
 
     @Test func aSelectionDoesNotRebuildTheList() async throws {

@@ -49,7 +49,7 @@ final class NoteListStore: NoteLookup {
     @ObservationIgnored private let refreshTask = RefreshTask()
     @ObservationIgnored private var subscription: SubscriptionToken?
     @ObservationIgnored private var confirmationTask: Task<Void, Never>?
-    @ObservationIgnored private var folderTable = NoteListFolderTable([])
+    private var folderTable = NoteListFolderTable([])
     @ObservationIgnored private var listing = NoteListing()
     @ObservationIgnored private(set) var listBuildCount = 0
     @ObservationIgnored var now: () -> Date = { .now }
