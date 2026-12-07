@@ -225,6 +225,7 @@ Copy `ShellRunner`, `ShellResult`, `LineBatcher`, `CommandFormatter` from `../De
 - `WindowDragGesture` moves the window but does not zoom it on a double click. `zoomsWindowOnDoubleClick()` adds `.onTapGesture(count: 2)` on the toolbar; a double click on a button inside does not reach it.
 - A column that hides must not animate its width: the page would lay out the note text on every frame. `ShellColumns` animates offsets and opacity and gives the page its new width in the completion of `withAnimation`.
 - A `Spacer` of fixed width in the leading part of `BlockToolbar` keeps the drag area behind it; `.padding` outside the block has no drag area.
+- Trap: a `.fixedSize()` view with a long text (a folder name) inside a column is wider than the column. The column then lays out all its content at that width and centres it, so the search field and the title slide out to the left, under the sidebar. Let such a view shrink (`.fixedSize(horizontal: false, vertical: true)`, `lineLimit(1)`, `.truncationMode(.middle)`, `.hintWhenTruncated`).
 
 ## 17. Keys, focus and rows — verified (ADR 0031, phase `P10`)
 

@@ -21,6 +21,8 @@ package struct BlockChipButton: View {
                 }
                 Text(title)
                     .lineLimit(1)
+                    .truncationMode(.middle)
+                    .hintWhenTruncated(title)
             }
         }
         .buttonStyle(BlockChipButtonStyle(isSelected: isSelected))
@@ -53,7 +55,7 @@ private struct BlockChipButtonFace: View {
             .background(TokenColor.cardFill, in: Capsule())
             .overlay(Capsule().fill(state.fill))
             .contentShape(Capsule())
-            .fixedSize()
+            .fixedSize(horizontal: false, vertical: true)
             .opacity(isEnabled ? 1 : TokenColor.disabledOpacity)
             .animation(TokenMotion.hover(isHovered: isHovered), value: isHovered)
             .onHover { isHovered = $0 }
@@ -72,10 +74,17 @@ private struct BlockChipButtonFace: View {
 
 private struct BlockChipButtonPreview: View {
     var body: some View {
-        HStack(spacing: TokenSpacing.xs) {
-            BlockChipButton("In Projects", systemImage: "folder", isSelected: true) {}
-            BlockChipButton("All notes", isSelected: false) {}
-            BlockChipButton("Files", isSelected: false) {}.disabled(true)
+        VStack(alignment: .leading, spacing: TokenSpacing.m) {
+            HStack(spacing: TokenSpacing.xs) {
+                BlockChipButton("In Projects", systemImage: "folder", isSelected: true) {}
+                BlockChipButton("All notes", isSelected: false) {}
+                BlockChipButton("Files", isSelected: false) {}.disabled(true)
+            }
+            HStack(spacing: TokenSpacing.xs) {
+                BlockChipButton("ABC-123 A long folder name that does not fit", systemImage: "folder", isSelected: true) {}
+                BlockChipButton("All notes", isSelected: false) {}.fixedSize()
+            }
+            .frame(width: 240, alignment: .leading)
         }
         .padding(TokenSpacing.xl)
         .background(TokenColor.planeList)

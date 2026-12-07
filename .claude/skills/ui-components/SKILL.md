@@ -66,7 +66,7 @@ Read Reduce Motion in the screen (`@Environment(\.accessibilityReduceMotion)`) a
 | `BlockBanner` | `BlockBanner(role:icon:text:) { actions }` | A notice under the toolbar; roles `.info`, `.warning`, `.danger`, `.agent`, `.update` (accent); fill is the role colour at 12 %, radius 10 | the editor banners, the red delete block, `InlineConfirmation` |
 | `BlockConfirm` | `BlockConfirm(question:confirmTitle:role: .destructive, onConfirm:onCancel:)` | "Move to the Trash?" with two real small buttons, for the trailing slot of a row. It takes the focus; Esc and five seconds (`BlockConfirmTimeout`) call `onCancel` | the three copies of "Yes · No" |
 | `BlockChip` | `BlockChip(_ text:, systemImage: nil, tint: TokenColor.textSecondary)` | A capsule for a status or a count, `tag` font, fill the tint at 12 % | `Tag`, hand-made capsules |
-| `BlockChipButton` | `BlockChipButton(_ title:, systemImage: nil, isSelected:, action:)` | A capsule that switches something (a search scope), 24 pt, `meta` font; selected is accent text on `selectionFill` | hand-made scope capsules |
+| `BlockChipButton` | `BlockChipButton(_ title:, systemImage: nil, isSelected:, action:)` | A capsule that switches something (a search scope), 24 pt, `meta` font; selected is accent text on `selectionFill`. Its width can shrink: a long title is cut in the middle and shows in full on hover. Give a short neighbour `.fixedSize()` so the long one shrinks first | hand-made scope capsules |
 | `BlockEmpty` | `BlockEmpty(systemImage:title:actionTitle: nil, shortcut: nil, size: .page, action:)` | An empty state: `.page` (centred, large icon, primary button, key hint) or `.compact` (one line in a list) | `EmptyStateView`, plain texts |
 | `BlockPopover` | `BlockPopover(title:width: .regular, isFloating: false) { content }` | The frame of a popover: padding 16, `columnTitle` title, widths `.narrow` 320, `.regular` 400, `.wide` 640, `page` background. `isFloating: true` draws its own panel radius and `TokenShadow.floating` (a card the app places itself) | six popovers with their own padding and title |
 | `BlockKeyHint` | `BlockKeyHint(_ keys:)` | Keys as quiet text ("⌘N"), `meta` font, third text colour | typed strings |
@@ -221,7 +221,7 @@ anything else gets `.hint("…")`. Never `.help`: the system tooltip is slow. `.
 while the pointer is over it. A hint says what happens and names the shortcut ("Find in Note (⌥⌘F)").
 
 Nothing a user acts on may be cut: buttons keep their size (`.fixedSize()` is built into `BlockButton`,
-`BlockChip`, `BlockKeyHint`). Text may truncate (`lineLimit(1)`, `.truncationMode(.middle)` for names and paths) and
+`BlockChip`, `BlockKeyHint`). `BlockChipButton` keeps only its height: its title is a name that can be long. Text may truncate (`lineLimit(1)`, `.truncationMode(.middle)` for names and paths) and
 then shows the full text on hover with `.hintWhenTruncated(text)`.
 
 ## Copy and toast

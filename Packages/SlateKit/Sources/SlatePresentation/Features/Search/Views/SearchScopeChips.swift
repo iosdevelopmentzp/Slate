@@ -16,6 +16,7 @@ struct SearchScopeChips: View {
                     search.setScope(.all)
                 }
                 .accessibilityLabel("Search all notes")
+                .fixedSize()
                 Spacer(minLength: 0)
             }
         }
